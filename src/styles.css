@@ -80,10 +80,13 @@ code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); 
   border-bottom: 1px solid var(--border);
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-.brand { display: inline-flex; align-items: center; gap: 1px; color: var(--text); text-decoration: none; font-family: var(--serif); font-weight: 500; letter-spacing: .01em; }
+.brand { display: inline-flex; align-items: center; gap: 0; color: var(--text); text-decoration: none; font-family: var(--serif); font-weight: 500; letter-spacing: .01em; }
 .brand:hover { color: var(--text); }
-.logo-mark { width: 30px; height: 30px; flex: none; }
-.brand-name { font-size: 1.45rem; line-height: 1; position: relative; top: .1em; } /* sits on the same line as the bottom of the S */
+.logo-mark { height: 26px; width: 41px; flex: none; } /* viewBox aspect 1.56 */
+.brand-name { height: 26px; width: 79px; flex: none; margin-left: 10px; color: var(--text); } /* viewBox aspect 3.04 */
+.logo-cursor { animation: logo-blink 1.1s steps(1) infinite; }
+@keyframes logo-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo-cursor { animation: none; } }
 .nav-list { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .nav-list a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .95rem; font-weight: 500; transition: color .2s, background .2s; }
 .nav-list a:hover { color: var(--text); background: var(--surface); }
@@ -328,6 +331,7 @@ a.news-item:hover .news-arrow { transform: translateX(3px); }
   .nav-list a { padding: 8px 9px; font-size: .9rem; }
   .nav-wide-only { display: none; }
   .brand-name { display: none; }
+  .logo-mark { height: 19px; width: 30px; }
   .actions .btn { flex: 1 1 100%; }
   .info-list > div { flex-direction: column; gap: 2px; }
   .info-list dd { text-align: left; }

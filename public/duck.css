@@ -41,6 +41,13 @@
 .dk.is-bathing .dk-body svg { animation: dk-splash .6s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 .dk.is-bathing .dk-shadow { opacity: 0; }
 
+/* The parachute: hidden until he floats down under it. */
+.dk-chute { position: absolute; left: 50%; bottom: 46px; width: 96px; height: 68px; margin-left: -48px; pointer-events: none; opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .2s, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.dk-chute svg { display: block; width: 100%; height: 100%; }
+.dk.is-chuting .dk-chute { opacity: 1; transform: scale(1); }
+.dk.is-chuting .dk-shadow { opacity: 0; }
+.dk.is-chuting .dk-leg { animation: dk-step .9s ease-in-out infinite alternate; }
+
 /* Little symbols that float up from his head. */
 .dk-fx { position: absolute; left: 0; right: 0; bottom: 48px; height: 0; pointer-events: none; }
 .dk-emote { position: absolute; bottom: 0; font: 700 16px/1 var(--font); transform: translateX(-50%); animation: dk-float 1.4s ease-out forwards; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }

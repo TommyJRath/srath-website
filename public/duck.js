@@ -23,7 +23,7 @@
   var base = local ? 'http://127.0.0.1:8787' : (script.getAttribute('data-relay') || '').replace(/^ws/, 'http');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var IDEAS = ['An app for my phone', 'A game to play', 'Help finding a bug'];
+  var IDEAS = ['An app for my phone', 'A game to play', 'I\u2019m a recruiter', 'I need to get in touch', 'Help finding a bug in my code'];
   var GREETINGS = {
     Devoted: '*doffs deerstalker* My dearest friend, you have returned! Inspector Bill, entirely at your service. Now then, what are you looking for on the site today?',
     Friendly: '*adjusts monocle* Ah, a familiar face! Capital. Inspector Bill of the Yard, at your service. What are you looking for on the site today? An app, a tool, a game?',
@@ -96,10 +96,24 @@
 
   // Paths like /tools/faktura/ in his replies become links.
   var PATH = /(\/(?:apps|tools|games|design|privacy|contact|partners)\/(?:[a-z0-9-]+\/)*)/g;
+  // Only pages that really exist become links (from the sitemap), so a page he imagines isn't a broken link.
+  var pages = null;
+  function loadPages() {
+    if (pages) return;
+    pages = {};
+    fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (xml) {
+      xml.replace(/<loc>https?:\/\/[^/<]+(\/[^<]*)<\/loc>/g, function (m, path) { pages[path] = true; return m; });
+    }).catch(function () { /* no sitemap: section pages still link */ });
+  }
+  function isPage(path) {
+    return /^\/[a-z]+\/$/.test(path) || !!(pages && pages[path]);   // a section like /contact/, or a page in the sitemap
+  }
+
   function withLinks(text) {
     var frag = document.createDocumentFragment();
     var last = 0;
     text.replace(PATH, function (m, p, i) {
+      if (!isPage(m)) return m;
       frag.appendChild(document.createTextNode(text.slice(last, i)));
       var a = el('a', null, m);
       a.href = m;
@@ -278,6 +292,13 @@
   var spin = el('span', 'dk-spin');
   spin.innerHTML = '<span class="dk-body">' + DUCK_SVG + '</span>';
   duck.appendChild(spin);
+  // A red and cream parachute, opened when you lift him up and let go gently.
+  var chute = el('span', 'dk-chute');
+  chute.setAttribute('aria-hidden', 'true');
+  chute.innerHTML = '<svg viewBox="0 0 100 70"><g stroke="#5a4329" stroke-width="1" fill="none"><path d="M6 30 L44 68 M30 22 L46 68 M70 22 L54 68 M94 30 L56 68"/></g>' +
+    '<path d="M4 31 Q4 2 50 2 Q96 2 96 31 Q84 25 72 31 Q61 24 50 31 Q39 24 28 31 Q16 25 4 31 Z" fill="#c8402f" stroke="#5a2018" stroke-width="2"/>' +
+    '<path d="M28 31 Q30 8 50 2 Q38 10 39 28 Z M72 31 Q70 8 50 2 Q62 10 61 28 Z" fill="#f3e6c8"/></svg>';
+  duck.appendChild(chute);
   var fx = el('span', 'dk-fx');
   fx.setAttribute('aria-hidden', 'true');
   duck.appendChild(fx);
@@ -295,7 +316,8 @@
   var facing = 1;
   var pauseUntil = 0;
   var lastT = 0;
-  var mode = 'walk';                    // walk | held | fly | dazed | busy
+  var mode = 'walk';                    // walk | held | fly | chute | dazed | busy
+  var chuteT = 0;
   var speedBoost = 1;
   var chase = null;                     // { prop, onCatch } while he goes after something
   var cursorX = null;
@@ -342,6 +364,7 @@
     mode = m;
     duck.classList.toggle('is-held', m === 'held');
     duck.classList.toggle('is-flying', m === 'fly');
+    duck.classList.toggle('is-chuting', m === 'chute');
     duck.classList.toggle('is-dazed', m === 'dazed');
     if (m !== 'walk') duck.classList.remove('is-walking');
   }
@@ -374,6 +397,7 @@
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
     lastT = now;
     if (mode === 'fly') return fly(dt);
+    if (mode === 'chute') return floatDown(dt);
     if (mode !== 'walk' || panelOpen || now < pauseUntil) return;
     if (chase) {
       target = clamp(chase.prop.x - W / 2 + chase.prop.w / 2, 8, maxX());
@@ -398,6 +422,7 @@
 
   duck.addEventListener('pointerdown', function (e) {
     if (mode === 'busy' || mode === 'fly') return;
+    if (mode === 'chute') { rot = 0; }
     // When he holds a grudge, he sometimes dodges.
     if (tier() === 'Grudge' && mode === 'walk' && Math.random() < 0.4) {
       x = clamp(x + (e.clientX > x + W / 2 ? -90 : 90), 8, maxX());
@@ -459,6 +484,14 @@
     vx = b && a ? (b.x - a.x) / dt : 0;
     vy = b && a ? (a.y - b.y) / dt : 0;     // up is positive
     var speed = Math.hypot(vx, vy);
+    if (speed <= 300 && y > 60) {           // let go gently, up in the air: out comes the parachute
+      vx = clamp(vx * 0.2, -40, 40);
+      chuteT = 0;
+      setMode('chute');
+      say(pick(['*pulls the ripcord* Tally-ho!', 'Parachute deployed! Most civilised.', '*floats* I say, what a splendid view.']), 2600);
+      sound('squeak');
+      return;
+    }
     if (speed > 650 || y > 30) {
       flight = { thrown: speed > 650, top: y };
       vx = clamp(vx, -2500, 2500);
@@ -498,6 +531,25 @@
         land();
         return;
       }
+    }
+    place();
+  }
+
+  // Drifting down under the parachute, swaying gently.
+  function floatDown(dt) {
+    chuteT += dt;
+    y -= 70 * dt;
+    x = clamp(x + (vx + Math.sin(chuteT * 1.6) * 22) * dt, 0, vw() - W);
+    rot = Math.sin(chuteT * 1.6) * 9;
+    if (y <= 0) {
+      y = 0; rot = 0; vx = 0;
+      target = x;
+      setMode('walk');
+      pauseUntil = performance.now() + 1500;
+      say(pick(['*lands softly* Thank you for the lift.', 'A textbook landing, if I say so myself.', '*folds parachute neatly*']), 2600);
+      place();
+      save();
+      return;
     }
     place();
   }
@@ -934,6 +986,7 @@
   function open() {
     if (mode !== 'walk') return;
     if (!chat) buildChat();
+    loadPages();
     panelOpen = true;
     duck.classList.remove('is-walking');
     duck.classList.add('is-chatting');
@@ -1040,6 +1093,6 @@
 
   place();
   if (!still) requestAnimationFrame(step);
-  else requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (mode === 'fly') { var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now; fly(dt); } else lastT = now; });
+  else requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now; if (mode === 'fly') fly(dt); else if (mode === 'chute') floatDown(dt); });
   if (saved.open && !over) open();
 })();

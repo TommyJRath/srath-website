@@ -25,6 +25,9 @@ if (projects.length) {
   lines.push('', 'Other projects:');
   for (const p of projects) lines.push(`- ${p.name}${p.status ? ` (${p.status})` : ''}: ${String(p.description).split('\n')[0]}${p.url && p.url.startsWith('/') ? ` ${p.url}` : ''}`);
 }
+if (site.about) lines.push('', 'About SRATH and Tommy: ' + site.about.replace(/\n+/g, ' '));
+lines.push('', 'Getting in touch, for anyone (customers, businesses, recruiters): the contact page /contact/ has the email address' +
+  (site.email ? ` (${site.email})` : '') + ' and business details' + (site.linkedin ? `; Tommy is also on LinkedIn: ${site.linkedin}` : '') + '.');
 lines.push('', 'Other pages: /design/ (web design), /privacy/ (privacy policies), /contact/ (contact and business information).');
 
 const text = lines.join('\n');

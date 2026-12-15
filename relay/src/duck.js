@@ -22,6 +22,8 @@ const EVENTS = {
   bathed: 'given you a bath',
   played: 'let you chase a bug',
   kind: 'said something kind or apologised',
+  woken: 'woken you from a nap',
+  solved: 'found your daily hidden clue with you',
   rude: 'been rude to you',
 };
 
@@ -121,13 +123,28 @@ function readConversation(body) {
       const page = typeof m.page === 'string' && PAGE.test(m.page) ? m.page : '/';
       turn++;
       const last = i === list.length - 1;
-      const mood = last ? ' ' + readAttitude(body.attitude) : '';
+      const mood = last ? ' ' + readAttitude(body.attitude) + (body.style === 'interrogate' ? ' ' + INTERROGATE : '') : '';
       messages.push({ role: 'user', content: `${text}\n\n[Visitor is on page ${page}. Messages left after this one: ${MAX_TURNS - turn}.${mood}]` });
     } else {
       messages.push({ role: 'assistant', content: m.content.slice(0, MAX_REPLY_CHARS) || '…' });
     }
   }
   return { messages, turn };
+}
+
+const INTERROGATE = 'Interrogation mode: the visitor switched on the lamp. Question them about their bug like a hard-boiled ' +
+  'detective in a smoky interrogation room: short, punchy sentences and pointed questions, still in your old English voice, and friendly underneath.';
+
+// The visitor found today's hidden clue (a footprint on one page of the site): one short, silly case report.
+function readSolved(body) {
+  const page = typeof body.solved === 'string' && PAGE.test(body.solved) ? body.solved : '/';
+  return {
+    solved: true,
+    turn: 1,
+    messages: [{ role: 'user', content: `[The visitor has just found today's hidden clue, a tiny muddy footprint, on the page ${page}. ` +
+      'Announce that the case is solved with a short, silly Victorian case report, under 60 words: reveal who left the footprint ' +
+      '(someone or something harmless and funny that fits that page) and congratulate the visitor. Feeling: +4. ' + readAttitude(body.attitude) + ']' }],
+  };
 }
 
 function done(state, reply, feeling) {
@@ -139,10 +156,12 @@ const BILL = {
   system: SYSTEM,
   format: FORMAT,
   maxTokens: 1500,
-  read: readConversation,
+  read: (body) => (body && typeof body.solved === 'string' ? readSolved(body) : readConversation(body)),
   mock(state) {
     // Local testing without an API key: canned replies, with a rough guess at the feeling.
     const said = state.messages[state.messages.length - 1].content.toLowerCase();
+    if (state.solved) return done(state, '*snaps casebook shut* CASE CLOSED! The footprint belonged to a lost goose. (Test reply.)', 4);
+    if (said.includes('interrogation mode')) return done(state, '*leans into the lamp* Where were you when the loop ran forever? Talk. (Test reply.)', 0);
     if (/sorry|undskyld|apolog/.test(said)) return done(state, '*sniffs* Your apology is... noted, my good fellow. (Test reply.)', 8);
     if (/stupid|dumb|hate|dum/.test(said)) return done(state, '*drops monocle* I say! How frightfully rude. (Test reply.)', -8);
     return done(state, `*adjusts monocle* Quack. A test reply, case ${state.turn}, my dear fellow. Have you inspected /tools/faktura/ or /games/gremlin/?`, 1);

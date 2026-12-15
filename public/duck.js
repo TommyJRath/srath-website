@@ -57,21 +57,34 @@
     '<circle cx="42" cy="26" r="12" fill="#f2c94c"/>' +
     '<ellipse class="dk-blush" cx="39" cy="31" rx="3.6" ry="2" fill="#e8806a" opacity="0"/>' +
     '<path class="dk-beak" d="M52 27 Q62 26 61 30 Q58 33 51 31 Z" fill="#e8a33d"/>' +
-    '<circle cx="45" cy="23" r="2.2" fill="#1b1916"/>' +
+    '<circle class="dk-eye" cx="45" cy="23" r="2.2" fill="#1b1916"/>' +
     // Monocle: a dark rim so it shows against his yellow head, tinted glass with a glint, and a chain.
-    '<path d="M44 29 Q43 35 36 37" fill="none" stroke="#4a3a24" stroke-width="1.1" stroke-dasharray="1.6 .9"/>' +
+    '<g class="dk-mono"><path d="M44 29 Q43 35 36 37" fill="none" stroke="#4a3a24" stroke-width="1.1" stroke-dasharray="1.6 .9"/>' +
     '<circle class="dk-monocle" cx="45.5" cy="23" r="5.4" fill="#cfe3f2" fill-opacity=".35" stroke="#3d2f1c" stroke-width="2"/>' +
-    '<path d="M42.6 20.6 Q44 19 46 19.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"/>' +
+    '<path d="M42.6 20.6 Q44 19 46 19.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"/></g>' +
+    // Sunglasses, in summer, instead of the monocle.
+    '<g class="dk-shades"><path d="M35 21.5 H56" stroke="#1b1916" stroke-width="1.4"/><path d="M38.5 20 H50.5 Q51 27 45 27.5 Q38.5 27 38.5 20 Z" fill="#1b1916"/><path d="M41 21.5 L44 21.5" stroke="#7aa7d6" stroke-width="1.2" stroke-linecap="round"/></g>' +
     // An angry brow over the monocle, shown when he's Wary or holds a Grudge.
     '<path class="dk-brow" d="M39.5 17.6 L51.5 19.6" stroke="#3d2f1c" stroke-width="2.4" stroke-linecap="round" opacity="0"/>' +
     // Deerstalker: checked crown, peaks at the front and back, a band, and the ear flaps tied in a bow on top.
-    '<path d="M33 15.5 Q25 14.2 21.5 17.6 Q27 19.4 33.5 17.6 Z" fill="#6f5434"/>' +
+    '<g class="dk-hat dk-hat-deer"><path d="M33 15.5 Q25 14.2 21.5 17.6 Q27 19.4 33.5 17.6 Z" fill="#6f5434"/>' +
     '<path d="M51 15.5 Q59 14.2 62.5 17.6 Q57 19.4 50.5 17.6 Z" fill="#6f5434"/>' +
     '<path d="M31 16.5 Q30.5 4 42 4 Q53.5 4 53 16.5 Z" fill="#9a7448"/>' +
     '<path d="M36.5 16.5 Q35.5 8 42 4.2 M47.5 16.5 Q48.5 8 42 4.2 M42 4.2 V16.5 M31.3 12 Q42 9.6 52.7 12 M32.6 7.8 Q42 5.6 51.4 7.8" fill="none" stroke="#6f5434" stroke-width=".7" opacity=".85"/>' +
     '<path d="M30.6 14.6 H53.4 V17.6 H30.6 Z" fill="#5a4329"/>' +
     '<path d="M42 4.4 Q37.5 0 37.6 3.6 Q38.4 5.4 42 4.4 Z M42 4.4 Q46.5 0 46.4 3.6 Q45.6 5.4 42 4.4 Z" fill="#6f5434"/>' +
-    '<circle cx="42" cy="4.3" r="1" fill="#5a4329"/>' +
+    '<circle cx="42" cy="4.3" r="1" fill="#5a4329"/></g>' +
+    // Santa hat (December): a red cap drooping backwards, a white band and a bobble.
+    '<g class="dk-hat dk-hat-santa"><path d="M31 17 Q30 5 42 4 Q50 4 52 10 Q46 6 36 9 Q28 13 24 20 L31 17 Z" fill="#c8402f"/><path d="M31 17 Q31 6 42 4.5 Q52 5 53 17 Z" fill="#c8402f"/>' +
+    '<path d="M30 14.6 H54 Q55 18.5 54 19 H30 Q29 18.5 30 14.6 Z" fill="#fff6ea"/><circle cx="23.5" cy="20.5" r="3" fill="#fff6ea"/></g>' +
+    // Night cap (late at night): striped, with a long floppy tip.
+    '<g class="dk-hat dk-hat-night"><path d="M31 17 Q31 6 42 5 Q48 5 51 9 Q40 7 32 14 Q24 21 19 30 Q17 22 24 16 Z" fill="#5b7fb8"/><path d="M31 17 Q31 6 42 5 Q52 5 53 17 Z" fill="#5b7fb8"/>' +
+    '<path d="M33 10 Q42 7 51 10 M31.5 14 Q42 11 53 14 M25 18 Q22 22 21 26" stroke="#dfe8f5" stroke-width="1.6" fill="none"/><circle cx="19" cy="30.5" r="2.6" fill="#dfe8f5"/></g>' +
+    // A jack-o’-lantern under his wing (Halloween) and a cup of coffee (Monday mornings).
+    '<g class="dk-pumpkin"><ellipse cx="19" cy="49" rx="7.5" ry="6.5" fill="#e8822a" stroke="#a9551a" stroke-width="1"/><path d="M19 43 Q19 40 21 39" stroke="#5c7a2e" stroke-width="1.6" fill="none"/>' +
+    '<path d="M15 47 L17 45 L18 47 Z M20 47 L22 45 L23 47 Z M15 51 Q19 54 23 51 Q19 52.5 15 51 Z" fill="#3a1d08"/></g>' +
+    '<g class="dk-coffee"><path d="M23 41 H31 L30 49 H24 Z" fill="#f4efe6" stroke="#5a4329" stroke-width="1"/><path d="M31 43 Q34 43 33.5 46 Q33 47.5 30.6 47" stroke="#5a4329" stroke-width="1" fill="none"/>' +
+    '<path d="M25 39 Q24 37 25.5 35.5 M28 39 Q27 37 28.5 35" stroke="#c9c2b6" stroke-width=".9" fill="none" stroke-linecap="round"/></g>' +
     '</g></svg>';
 
   var PROP_SVG = {
@@ -168,6 +181,7 @@
 
   // Little sounds, made on the spot with the Web Audio API (no sound files). Only after you've clicked something.
   var audio = null;
+  var soft = false;                     // quieter squeaks while he's in the pond
   function sound(kind) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -176,12 +190,12 @@
       if (kind === 'squeak') {            // rubber duck squeak
         o.type = 'triangle';
         o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.06); o.frequency.exponentialRampToValueAtTime(700, t + 0.18);
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(soft ? 0.03 : 0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
         o.start(t); o.stop(t + 0.21);
       } else {                            // quack
         o.type = 'sawtooth';
         o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.22);
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(soft ? 0.025 : 0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
         o.start(t); o.stop(t + 0.26);
       }
     } catch (e) { /* no sound, no problem */ }
@@ -263,10 +277,10 @@
   // His memory of you. What you did, in his words.
   var DID = {
     thrown: 'You threw me across the screen', dropped: 'You dropped me from a great height', shaken: 'You shook me like a cocktail',
-    socked: 'You tried to feed me an old sock', rude: 'You were frightfully rude to me',
+    socked: 'You tried to feed me an old sock', rude: 'You were frightfully rude to me', woken: 'You woke me from my nap', solved: 'You solved a mystery with me',
     fed: 'You gave me bread', bathed: 'You ran me a bubble bath', petted: 'You gave me a pat', played: 'You let me chase a bug', kind: 'You said such kind things',
   };
-  var BAD = { thrown: 1, dropped: 1, shaken: 1, socked: 1, rude: 1 };
+  var BAD = { thrown: 1, dropped: 1, shaken: 1, socked: 1, rude: 1, woken: 1 };
   var NUMBERS = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times', 'ten times'];
 
   function ago(t) {
@@ -311,8 +325,8 @@
   }
 
   // Now and then, while he wanders, he brings up something you did.
-  var BAD_IDLE = { thrown: 'My tail feathers still ache from that throw.', dropped: 'Still dizzy from that fall.', shaken: 'Still seasick from all that shaking.', socked: 'I can still smell that sock.', rude: 'I haven\u2019t forgotten what you said.' };
-  var GOOD_IDLE = { fed: 'Still thinking about that bread\u2026', bathed: 'Still squeaky clean, thanks to you.', petted: '*remembers the pat fondly*', played: 'That bug chase was capital sport!', kind: 'You said such kind things.' };
+  var BAD_IDLE = { thrown: 'My tail feathers still ache from that throw.', dropped: 'Still dizzy from that fall.', shaken: 'Still seasick from all that shaking.', socked: 'I can still smell that sock.', woken: '*yawns pointedly*', rude: 'I haven\u2019t forgotten what you said.' };
+  var GOOD_IDLE = { fed: 'Still thinking about that bread\u2026', bathed: 'Still squeaky clean, thanks to you.', petted: '*remembers the pat fondly*', played: 'That bug chase was capital sport!', solved: 'What a splendid bit of detective work that was!', kind: 'You said such kind things.' };
   function idleLine(t) {
     var last = null;
     for (var i = att.log.length - 1; i >= 0 && !last; i--) {
@@ -320,6 +334,9 @@
       if ((t === 'Wary' || t === 'Grudge') && BAD_IDLE[e]) last = BAD_IDLE[e];
       if ((t === 'Friendly' || t === 'Devoted') && GOOD_IDLE[e]) last = GOOD_IDLE[e];
     }
+    if (!clue.found && cluePage && Math.random() < 0.15) return cluePage === location.pathname ? '*sniffs* I smell a clue nearby...' : 'I\u2019ve mislaid a clue somewhere on this site...';
+    var dressed = outfitLines();
+    if (dressed.length && Math.random() < 0.4) return pick(dressed);
     return last && Math.random() < 0.5 ? last : pick(IDLE_LINES[t]);
   }
 
@@ -378,6 +395,38 @@
   function showTier() { duck.setAttribute('data-tier', tier().toLowerCase()); }
   showTier();
 
+  // What he wears depends on the time and date: a night cap late at night, a Santa hat in December, sunglasses
+  // in summer, a pumpkin at Halloween and coffee on Monday mornings. (On this computer, ?duckdate=2026-10-31T23:00
+  // pretends it's another time, for testing.)
+  var fakeNow = local && /[?&]duckdate=([^&]+)/.exec(location.search);
+  function clock() { return fakeNow ? new Date(decodeURIComponent(fakeNow[1])) : new Date(); }
+  var outfit = {};
+  function dress() {
+    var d = clock(), m = d.getMonth(), day = d.getDate(), h = d.getHours();
+    outfit = {
+      night: h >= 22 || h < 6,
+      santa: m === 11,
+      shades: m >= 5 && m <= 7 && h >= 8 && h < 20,
+      pumpkin: m === 9 && day >= 24,
+      coffee: d.getDay() === 1 && h >= 6 && h < 12,
+    };
+    duck.setAttribute('data-hat', outfit.night ? 'night' : outfit.santa ? 'santa' : 'deer');
+    duck.classList.toggle('has-shades', outfit.shades);
+    duck.classList.toggle('has-pumpkin', outfit.pumpkin);
+    duck.classList.toggle('has-coffee', outfit.coffee);
+  }
+  dress();
+  setInterval(dress, 60000);
+  function outfitLines() {
+    var l = [];
+    if (outfit.night) l.push('*yaaawn*', 'Is it bedtime yet?', '*rubs eyes with a wing*');
+    if (outfit.santa) l.push('Season\u2019s greetings!', 'Ho ho... I mean, quack.', '*jingles faintly*');
+    if (outfit.shades) l.push('*adjusts sunglasses* Splendid weather.', 'Too bright for deduction.');
+    if (outfit.pumpkin) l.push('*holds up pumpkin* Spooky, what?', 'Boo. Quack.');
+    if (outfit.coffee) l.push('*sips coffee* Mondays.', 'Not before my coffee, please.');
+    return l;
+  }
+
   function say(line, ms) {
     quip.textContent = line;
     duck.classList.add('is-quipping');
@@ -386,7 +435,7 @@
   }
 
   // Hearts, anger marks, dizzy stars, music notes, bubbles: little symbols that float up from his head.
-  var EMOTES = { heart: '♥', anger: '✖', note: '♪', star: '✦', bubble: '○', crumb: '•' };
+  var EMOTES = { heart: '♥', anger: '✖', note: '♪', star: '✦', bubble: '○', crumb: '•', z: 'z' };
   function emote(kind, count) {
     count = count || (kind === 'heart' ? 3 : 1);
     for (var i = 0; i < count; i++) {
@@ -407,7 +456,11 @@
     duck.classList.toggle('is-flying', m === 'fly');
     duck.classList.toggle('is-chuting', m === 'chute');
     duck.classList.toggle('is-dazed', m === 'dazed');
+    duck.classList.toggle('is-napping', m === 'sleep' || (m === 'perch' && napOnPerch));
     if (m !== 'walk') duck.classList.remove('is-walking');
+    if (m === 'fly' || m === 'chute') platforms = findPlatforms();
+    clearInterval(setMode.z);
+    if (m === 'sleep' || (m === 'perch' && napOnPerch)) setMode.z = setInterval(function () { if (!document.hidden) emote('z'); }, 1100);
   }
 
   // Where he wanders next depends on how he feels about you.
@@ -420,6 +473,10 @@
       target = clamp(x + (x > near ? 220 : -220), 8, maxX());    // keeps his distance
       return;
     }
+    // Late at night he sometimes nods off mid-walk.
+    if (outfit.night && Math.random() < 0.2) { fallAsleep(); return; }
+    // Now and then he hops up onto a heading or a card and has a nap there.
+    if (!still && Math.random() < 0.06 && hopUp()) return;
     if (Math.random() < 0.35) {
       pauseUntil = now + 2500 + Math.random() * 5000;
       duck.classList.remove('is-walking');
@@ -443,6 +500,7 @@
     if (mode === 'walk' && y > 0) { flight = { thrown: false, top: y }; vx = vy = 0; setMode('fly'); return; }
     if (mode === 'walk' && rot) { rot = 0; place(); }
     if (mode !== 'walk' || panelOpen || now < pauseUntil) return;
+    if (!chase && lostHat && lostHat.landed) chase = { prop: lostHat, onCatch: hatBackOn };
     if (chase) {
       target = clamp(chase.prop.x - W / 2 + chase.prop.w / 2, 8, maxX());
       if (Math.abs(target - x) < 10 && (!chase.prop.y || chase.prop.y < 20)) { var c = chase; chase = null; c.onCatch(); return; }
@@ -510,6 +568,9 @@
       if (Math.hypot(e.clientX - grab.px, e.clientY - grab.py) < 6) return;
       grab.moved = true;
       dragged = true;
+      if (mode === 'sleep' || (mode === 'perch' && napOnPerch)) wake(true);
+      clearTimeout(perch.t);
+      perchedOn = null;
       if (panelOpen) close();
       chase = null;
       setMode('held');
@@ -586,9 +647,23 @@
 
   // Flying through the air, bouncing off the edges of the screen.
   function fly(dt) {
+    var prevY = y;
     vy -= GRAVITY * dt;
     x += vx * dt;
     y += vy * dt;
+    // Headings, buttons and cards are platforms: falling onto one, he bounces off it, or settles there for a nap.
+    if (vy < 0) {
+      var mid = x + W / 2;
+      for (var i = 0; i < platforms.length; i++) {
+        var pl = platforms[i];
+        if (prevY >= pl.y && y < pl.y && mid > pl.left && mid < pl.right) {
+          y = pl.y;
+          if (vy < -420 && !flight.gentle) { vy = -vy * 0.45; vx *= 0.8; sound('squeak'); }
+          else { perch(pl); return; }
+          break;
+        }
+      }
+    }
     rot += vx * dt * 0.9;
     flight.top = Math.max(flight.top, y);
     var right = vw() - W, top = innerHeight - W;
@@ -613,9 +688,15 @@
   // Drifting down under the parachute, swaying gently.
   function floatDown(dt) {
     chuteT += dt;
+    var prevY = y;
     y -= 70 * dt;
     x = clamp(x + (vx + Math.sin(chuteT * 1.6) * 22) * dt, 0, vw() - W);
     rot = Math.sin(chuteT * 1.6) * 9;
+    // Floating down onto a heading or a card: he lands on it.
+    for (var i = 0; i < platforms.length; i++) {
+      var pl = platforms[i], mid = x + W / 2;
+      if (prevY >= pl.y && y < pl.y && mid > pl.left + 10 && mid < pl.right - 10) { y = pl.y; perch(pl); return; }
+    }
     if (y <= 0) {
       y = 0; rot = 0; vx = 0;
       target = x;
@@ -633,13 +714,19 @@
     sound('squeak');
     var hard = Math.abs(speed);
     if (hard > 350) shed(Math.min(7, 1 + Math.round(hard / 350)));
+    if (hard > 1100) knockHat(speed);
   }
 
   function land() {
     var f = flight;
     flight = null;
+    // Came down upside down after a spin: for a moment, the whole page turns upside down too.
+    var angle = ((rot % 360) + 360) % 360;
+    if (f.thrown && angle > 160 && angle < 200) flipPage();
+    if (f.thrown && Math.random() < 0.35) knockHat(vx);
     vx = vy = 0;
     rot = 0;
+    if (f.gentle) { target = x; setMode('walk'); place(); save(); return; }
     target = x;
     place();
     if (f.thrown || f.top > 160) {
@@ -655,6 +742,207 @@
     }
     save();
   }
+
+  // ---------------------------------------------------------------------------
+  // Platforms, perching and naps
+
+  var platforms = [];
+  var napOnPerch = false;
+  var perchedOn = null;
+
+  // The tops of headings, buttons and cards on screen, in his coordinates (height above the bottom of the screen).
+  function findPlatforms() {
+    var list = [];
+    var els = document.querySelectorAll('main h1, main h2, main h3, main .card, main .btn, main button, header h1');
+    for (var i = 0; i < els.length && list.length < 40; i++) {
+      var e = els[i];
+      if (e.closest('.dk-chat')) continue;
+      var r = e.getBoundingClientRect();
+      if (r.width < 70 || r.height < 12 || r.top < 40 || r.top > innerHeight - W - 10 || r.right < 0 || r.left > vw()) continue;
+      list.push({ el: e, left: r.left, right: r.right, y: innerHeight - r.top });
+    }
+    return list;
+  }
+
+  function perch(pl) {
+    flight = null;
+    vx = vy = 0; rot = 0;
+    perchedOn = pl;
+    napOnPerch = outfit.night || Math.random() < 0.6;
+    setMode('perch');
+    place();
+    say(napOnPerch ? pick(['*settles in for a nap*', 'A fine spot for forty winks.', '*yawns* Just resting my eyes.']) : pick(['A splendid vantage point!', '*surveys the page*', 'I can see my office from here.']), 2600);
+    // He stays a while, then hops down by parachute.
+    clearTimeout(perch.t);
+    perch.t = setTimeout(function () { if (mode === 'perch') hopDown(); }, 20000 + Math.random() * 25000);
+  }
+
+  // Hop up onto something nearby: a jump aimed at the top of a heading or a card.
+  function hopUp() {
+    var list = findPlatforms().filter(function (p) { return p.y < innerHeight * 0.7 && p.y > 80; });
+    if (!list.length) return false;
+    var pl = pick(list);
+    var tx = clamp(pl.left + Math.random() * (pl.right - pl.left) - W / 2, 0, vw() - W);
+    var apex = pl.y + 30;
+    var up = Math.sqrt(2 * GRAVITY * apex), t = up / GRAVITY + Math.sqrt(2 * 30 / GRAVITY);
+    vx = (tx - x) / t; vy = up;
+    flight = { thrown: false, top: y, gentle: true };
+    say(pick(['Hup!', '*boing*', 'Up we go!']));
+    setMode('fly');
+    return true;
+  }
+
+  function hopDown(line) {
+    clearTimeout(perch.t);
+    perchedOn = null;
+    vx = 0;
+    if (line) say(line, 2600);
+    if (y > 60) { chuteT = 0; setMode('chute'); } else { flight = { thrown: false, top: y, gentle: true }; vy = 0; setMode('fly'); }
+  }
+
+  // Scrolling moves what he sits on: he slides off with a squawk, and the parachute opens.
+  addEventListener('scroll', function () {
+    if (mode !== 'perch') return;
+    sound('squeak');
+    hopDown(pick(['WHOA! *squawk*', 'I say! The ground moved!', 'Earthquake! Women and ducks first!']));
+  }, { passive: true });
+
+  // Late at night he dozes off. A gentle click wakes him; grabbing him doesn't go down well.
+  function fallAsleep() {
+    setMode('sleep');
+    say('*nods off* zzz...', 2200);
+    clearTimeout(fallAsleep.t);
+    fallAsleep.t = setTimeout(function () { if (mode === 'sleep') wake(false); }, 10000 + Math.random() * 15000);
+  }
+  function wake(rudely) {
+    clearTimeout(fallAsleep.t);
+    clearTimeout(perch.t);
+    var was = mode;
+    if (was === 'sleep') setMode('walk');
+    if (rudely) {
+      say(pick(['*startled* I was having the loveliest dream about bread!', 'GAH! Who goes there?!', 'Can a duck not nap in peace?!']), 2800);
+      feel(-3, 'woken');
+    } else if (was === 'sleep') {
+      say(pick(['*snort* Wha-? On duty, on duty!', '*yawns* I was merely resting my eyes.', 'Hm? Oh! Good evening.']), 2600);
+      pauseUntil = performance.now() + 1500;
+    }
+    duck.classList.remove('is-napping');
+    clearInterval(setMode.z);
+  }
+
+  // Thrown hard enough, his hat flies off. He has to go and fetch it, muttering.
+  var lostHat = null;
+  function knockHat(speed) {
+    if (lostHat || duck.classList.contains('no-hat')) return;
+    var kind = duck.getAttribute('data-hat') || 'deer';
+    var hat = duck.querySelector('.dk-hat-' + kind);
+    if (!hat) return;
+    var h = { kind: kind, w: 46, x: x + W * 0.35, y: y + W * 0.75, vx: (speed > 0 ? -1 : 1) * (120 + Math.random() * 200), vy: 420 + Math.random() * 250, spin: 0, landed: false };
+    h.el = el('span', 'dk-lost-hat');
+    h.el.innerHTML = '<svg viewBox="16 -2 50 26" aria-hidden="true">' + hat.outerHTML.replace('class="dk-hat ', 'class="') + '</svg>';
+    document.body.appendChild(h.el);
+    duck.classList.add('no-hat');
+    lostHat = h;
+    setTimeout(function () { say(pick(['My HAT!', 'Good heavens, my hat!']), 1800); }, 500);
+    var last = performance.now();
+    (function tick(now) {
+      if (!lostHat || lostHat !== h) return;
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      h.vy -= 1800 * dt;
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.spin += h.vx * dt * 2;
+      if (h.x < 0) { h.x = 0; h.vx = Math.abs(h.vx) * 0.5; }
+      if (h.x > vw() - h.w) { h.x = vw() - h.w; h.vx = -Math.abs(h.vx) * 0.5; }
+      if (h.y <= 0) {
+        h.y = 0;
+        if (h.vy < -260) { h.vy = -h.vy * 0.35; h.vx *= 0.6; }
+        else { h.landed = true; h.spin = 0; }
+      }
+      h.el.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + (-h.y).toFixed(1) + 'px) rotate(' + h.spin.toFixed(0) + 'deg)';
+      if (!h.landed) requestAnimationFrame(tick);
+    })(last);
+  }
+  function hatBackOn() {
+    if (!lostHat) return;
+    lostHat.el.remove();
+    lostHat = null;
+    duck.classList.remove('no-hat');
+    sound('squeak');
+    say(pick(['*mutters* Fetch your own hat, they said...', '*plonks hat back on* Now, where was I?', 'A detective is nothing without his hat.']), 2600);
+    pauseUntil = performance.now() + 1500;
+  }
+
+  // The page turns upside down for a moment.
+  function flipPage() {
+    if (still) return;
+    var b = document.body;
+    b.style.transformOrigin = '50% ' + (scrollY + innerHeight / 2) + 'px';
+    document.documentElement.classList.add('dk-flipped');
+    setTimeout(function () { document.documentElement.classList.remove('dk-flipped'); }, 1300);
+    setTimeout(function () { b.style.transformOrigin = ''; say('...Did the whole world just turn upside down?', 3000); }, 2000);
+  }
+
+  // All those loose feathers tickle his beak.
+  setInterval(function () {
+    if (document.hidden || mode !== 'walk' || feathers.length < 3 || Math.random() > 0.3) return;
+    var near = feathers.some(function (f) { return Math.abs(f.x - (x + W / 2)) < 160 && f.y < 120; });
+    if (!near || performance.now() - (sneezeAt || 0) < 6000) return;
+    sneezeAt = performance.now();
+    say('*ACHOO!*', 1400);
+    sound('squeak');
+    duck.classList.add('is-sneezing');
+    setTimeout(function () { duck.classList.remove('is-sneezing'); }, 450);
+    if (feathers.length < 25) shed(2);
+  }, 1000);
+  var sneezeAt = 0;
+
+  // He waves when you come back to the tab after a while.
+  var awayAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { awayAt = Date.now(); return; }
+    if (awayAt && Date.now() - awayAt > 20000 && mode === 'walk' && !panelOpen) {
+      duck.classList.add('is-waving');
+      setTimeout(function () { duck.classList.remove('is-waving'); }, 1600);
+      say(pick(['Ah, you\u2019ve returned. I\u2019ve been minding the shop.', 'Welcome back! Nothing suspicious happened. Probably.']), 3200);
+    }
+  });
+
+  // A long read: after three minutes on one page, he offers tea.
+  setTimeout(function () {
+    if (!document.hidden && mode === 'walk' && !panelOpen) say('You\u2019ve been reading this for quite some time. Shall I fetch tea?', 4000);
+  }, 180000);
+
+  // Typing in a form on the page: he comes over to have a look.
+  var peekedAt = 0;
+  document.addEventListener('input', function (e) {
+    var f = e.target;
+    if (!f || !f.closest || f.closest('.dk-chat') || mode !== 'walk' || panelOpen || Date.now() - peekedAt < 90000) return;
+    peekedAt = Date.now();
+    var r = f.getBoundingClientRect();
+    target = clamp(r.left + r.width / 2 - W / 2, 8, maxX());
+    pauseUntil = 0;
+    var path = location.pathname;
+    say(/faktura/.test(path) ? 'Writing an invoice, are we? Mind the VAT.' : /^\/tools\//.test(path) ? '*peers at your figures* Carry the one, I presume?' : '*peers over your shoulder* Do go on.', 3200);
+  });
+
+  // A click somewhere on the page: sometimes he waddles over to investigate.
+  var probedAt = 0;
+  document.addEventListener('click', function (e) {
+    if (mode !== 'walk' || panelOpen || chase || Date.now() - probedAt < 20000 || Math.random() > 0.3) return;
+    if (e.target.closest && e.target.closest('a, button, input, textarea, select, label, .dk, .dk-chat, .dk-prop')) return;
+    probedAt = Date.now();
+    var spot = { x: e.clientX - 10, w: 20, y: 0 };
+    chase = { prop: spot, onCatch: function () {
+      facing = spot.x > x ? 1 : -1;
+      place();
+      duck.classList.add('is-inspecting');
+      setTimeout(function () { duck.classList.remove('is-inspecting'); }, 1600);
+      say(pick(['*peers through magnifying glass* Hmm, a click. Most suspicious.', 'Fingerprints! ...No, just a click.', 'Nothing here but a click. I shall make a note.']), 3000);
+    } };
+    pauseUntil = 0;
+  });
 
   // ---------------------------------------------------------------------------
   // Props: things that appear on the page. Food can be dragged to him; on the ground he goes and gets it.
@@ -830,6 +1118,24 @@
       sound('quack');
       return tier() === 'Grudge' ? '...quack. *pointedly*' : 'QUACK! *ahem* I do beg your pardon.';
     } },
+    pond: { help: 'fill a pond for him to swim in', run: function () {
+      if (!fillPond()) return 'I am already rather wet, thank you.';
+      say('A pond! How delightful.', 2400);
+      return true;
+    } },
+    dave: { help: 'summon Constable Dave', run: function () {
+      if (dave) return 'Dave is already here. Somewhere. *sighs*';
+      daveVisit();
+      return true;
+    } },
+    case: { help: 'read his casebook about you', run: function () { return casebook(); } },
+    interrogate: { help: 'interrogation mode, about your bug', run: function () {
+      interrogating = !interrogating;
+      chat.classList.toggle('is-interrogating', interrogating);
+      positionBubbles();
+      return interrogating ? '*switches on the lamp* Sit down. Now then. Tell me about this bug. From the beginning.' : '*switches off the lamp* Very well. You are free to go.';
+    } },
+    clue: { help: 'a hint about today\u2019s hidden clue', run: function () { return clueHint(); } },
     help: { help: 'this list', run: function () {
       return 'My repertoire, at your service: ' + Object.keys(COMMANDS).map(function (k) { return '/' + k; }).join(', ') + '. Or simply converse with me, of course.';
     } },
@@ -893,6 +1199,179 @@
       }
       requestAnimationFrame(crawl);
     })(last);
+  }
+
+  // Constable Dave: Bill's well-meaning, hopeless colleague. Turns up now and then, walks the wrong way,
+  // bumps into things and leaves again.
+  var DAVE_SVG = DUCK_SVG.replace(/#f2c94c/g, '#f7df84').replace(/<\/g><\/svg>$/,
+    '<g class="dv-helmet"><path d="M30.5 17.5 Q30 1 42 -3 Q54 1 53.5 17.5 Z" fill="#1f2a44"/><path d="M29 16 H55 V19 H29 Z" fill="#141c30"/>' +
+    '<circle cx="42" cy="-3" r="1.7" fill="#c9ced8"/><path d="M42 6 L44.5 9.8 L42 13.6 L39.5 9.8 Z" fill="#c9ced8"/></g></g></svg>');
+  var DAVE_LINES = ['Has anyone seen my notebook?', 'I\u2019ve arrested a stapler, sir.', 'Is this the way to the station?', 'Evening all.', 'I\u2019m on the case! Which case?', 'Hello hello hello, what\u2019s all this then?'];
+  var dave = null;
+  function daveSay(line) {
+    if (!dave) return;
+    dave.quip.textContent = line;
+    dave.el.classList.add('is-quipping');
+    clearTimeout(dave.qt);
+    dave.qt = setTimeout(function () { if (dave) dave.el.classList.remove('is-quipping'); }, 2400);
+  }
+  function daveVisit() {
+    if (dave || document.hidden) return;
+    var fromLeft = x > vw() / 2;
+    var d = { x: fromLeft ? -W : vw(), dir: fromLeft ? 1 : -1, t: 0, el: el('div', 'dk dk-dave is-walking'), quip: el('span', 'dk-quip'), leaving: false, bumpAt: 0 };
+    d.el.setAttribute('aria-hidden', 'true');
+    d.el.innerHTML = '<span class="dk-spin"><span class="dk-body">' + DAVE_SVG + '</span></span>';
+    d.el.appendChild(d.quip);
+    document.body.appendChild(d.el);
+    dave = d;
+    daveSay('Evening all.');
+    setTimeout(function () { if (mode === 'walk') say('*sighs* Constable Dave.', 2600); }, 1800);
+    var last = performance.now(), nextLine = last + 5000, turnAt = last + 4000 + Math.random() * 4000;
+    (function walk(now) {
+      if (dave !== d) return;
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      d.t += dt;
+      if (!d.leaving && now > turnAt) { d.dir = -d.dir; turnAt = now + 3000 + Math.random() * 4000; }   // the wrong way, again
+      if (!d.leaving && d.t > 24) { d.leaving = true; daveSay('Right you are, Inspector! Off I go.'); }
+      d.x += d.dir * 32 * dt;
+      if (!d.leaving) {
+        if (d.x < 4) { d.x = 4; d.dir = 1; daveSay('Oof.'); }
+        if (d.x > vw() - W - 4) { d.x = vw() - W - 4; d.dir = -1; daveSay('Oof.'); }
+        if (Math.abs(d.x - x) < W * 0.6 && y === 0 && now - d.bumpAt > 6000) {
+          d.bumpAt = now;
+          d.dir = d.x < x ? -1 : 1;
+          daveSay('Oof. Sorry, guv.');
+          if (mode === 'walk' && !panelOpen) say(pick(['Watch where you\u2019re going, Dave!', '*sighs deeply*', 'Dave. DAVE.']), 2400);
+        }
+      }
+      if (now > nextLine && !d.leaving) { daveSay(pick(DAVE_LINES)); nextLine = now + 5500 + Math.random() * 3000; }
+      d.el.style.transform = 'translateX(' + d.x.toFixed(1) + 'px)';
+      d.el.classList.toggle('is-left', d.dir < 0);
+      if (d.leaving && (d.x < -W - 20 || d.x > vw() + 20)) { d.el.remove(); dave = null; return; }
+      requestAnimationFrame(walk);
+    })(last);
+  }
+  setInterval(function () { if (!dave && Math.random() < 0.06) daveVisit(); }, 60000);   // about every quarter of an hour
+
+  // The pond: water along the bottom of the screen for a while. He swims, and squeaks quietly.
+  var pond = null;
+  function fillPond() {
+    if (pond) return false;
+    pond = el('div', 'dk-pond');
+    pond.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(pond);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (pond) pond.classList.add('is-full'); }); });
+    duck.classList.add('is-swimming');
+    soft = true;
+    clearTimeout(fillPond.t);
+    fillPond.t = setTimeout(drainPond, 30000);
+    return true;
+  }
+  function drainPond() {
+    if (!pond) return;
+    var p = pond;
+    pond = null;
+    p.classList.remove('is-full');
+    duck.classList.remove('is-swimming');
+    soft = false;
+    setTimeout(function () { p.remove(); }, 1000);
+    say('*shakes off the water* Bracing!', 2400);
+  }
+
+  // His casebook: everything you've ever done to him, as a police report.
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  function counted(n, thing, things) { return (WORDS[n] || n) + ' (' + n + ') ' + (n === 1 ? thing : things); }
+  function casebook() {
+    var T = att.total || {}, ex = [];
+    var EXHIBITS = [
+      ['thrown', function (n) { return 'subject threw the inspector across the screen, ' + (NUMBERS[n] || n + ' times'); }],
+      ['dropped', function (n) { return 'dropped him from a height, ' + (NUMBERS[n] || n + ' times'); }],
+      ['shaken', function (n) { return 'shook him like a cocktail, ' + (NUMBERS[n] || n + ' times'); }],
+      ['socked', function (n) { return counted(n, 'sock', 'socks') + ', offered as food'; }],
+      ['woken', function (n) { return 'disturbed his nap, ' + (NUMBERS[n] || n + ' times'); }],
+      ['rude', function (n) { return counted(n, 'rude remark', 'rude remarks'); }],
+      ['fed', function (n) { return counted(n, 'slice of bread', 'slices of bread') + ', gratefully received'; }],
+      ['bathed', function (n) { return counted(n, 'bubble bath', 'bubble baths'); }],
+      ['petted', function (n) { return counted(n, 'pat on the head', 'pats on the head'); }],
+      ['played', function (n) { return counted(n, 'bug', 'bugs') + ' caught together'; }],
+      ['kind', function (n) { return counted(n, 'kind word', 'kind words') + ', or an apology'; }],
+      ['solved', function (n) { return counted(n, 'mystery', 'mysteries') + ' solved together'; }],
+    ];
+    EXHIBITS.forEach(function (e) { if (T[e[0]]) ex.push(e[1](T[e[0]])); });
+    if (!ex.length) return '*opens casebook* My file on you is blank. Suspiciously blank.';
+    var verdict = { Devoted: 'a thoroughly splendid sort. Case dismissed, with affection.', Friendly: 'of good character, mostly.', Neutral: 'insufficient evidence. The file remains open.', Wary: 'a person of interest. I am watching you.', Grudge: 'GUILTY. Sentence: one (1) apology, or bread.' }[tier()];
+    return '*opens casebook* CASE FILE, subject: you.\n' + ex.slice(0, 7).map(function (t, i) { return 'Exhibit ' + 'ABCDEFG'.charAt(i) + ': ' + t + '.'; }).join('\n') + '\nVerdict: ' + verdict;
+  }
+
+  // Interrogation mode: a lamp in your face, and he questions you about your bug in hard-boiled style.
+  var interrogating = false;
+
+  // The daily mystery: each day a tiny muddy footprint is hidden somewhere on one page of the site, the same
+  // for everyone. Find it and click it, and he solves the case. Which page comes from the sitemap and the date.
+  var CLUE_STORE = 'duck:clue';
+  function dayKey() { var d = clock(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var clue = loadJSON(localStorage, CLUE_STORE);
+  if (clue.day !== dayKey()) clue = { day: dayKey(), found: false };
+  var cluePage = null;
+  var FOOTPRINT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 Q9 22 8.5 18 L3 9 Q2.5 7.5 4 8 L9 12 L10 3.5 Q11 2 12 3.5 Q13 2 14 3.5 L15 12 L20 8 Q21.5 7.5 21 9 L15.5 18 Q15 22 12 22 Z" fill="#6b4a2b"/></svg>';
+  fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (xml) {
+    var list = [];
+    xml.replace(/<loc>https?:\/\/[^/<]+(\/[^<]*)<\/loc>/g, function (m, path) { if (!/privacy/.test(path)) list.push(path); return m; });
+    if (!list.length) return;
+    list.sort();
+    cluePage = list[hash(dayKey()) % list.length];
+    if (!clue.found && cluePage === location.pathname) hideFootprint();
+  }).catch(function () { /* no clue today */ });
+
+  function hideFootprint() {
+    var spots = [].filter.call(document.querySelectorAll('main h2, main h3, main p, main li'), function (e) {
+      // Visible text only: not inside a closed <details>, a hidden tab or the chat.
+      return e.textContent.trim().length > 20 && !e.closest('.dk-chat, details:not([open]), [hidden]') && e.getClientRects().length > 0;
+    });
+    if (!spots.length) return;
+    var spot = spots[hash(dayKey() + '/spot') % spots.length];
+    var fp = el('button', 'dk-footprint');
+    fp.type = 'button';
+    fp.setAttribute('aria-label', 'A tiny muddy footprint. Today\u2019s hidden clue!');
+    fp.title = 'A tiny muddy footprint\u2026';
+    fp.innerHTML = FOOTPRINT_SVG;
+    fp.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); solveClue(fp); });
+    spot.appendChild(fp);
+  }
+
+  function clueHint() {
+    if (clue.found) return 'Today\u2019s case is closed, thanks to you! A fresh clue turns up tomorrow.';
+    if (!cluePage) return 'I have mislaid a clue somewhere on this site... do give me a moment to think.';
+    if (cluePage === location.pathname) return 'Warm... very warm! It is on this very page. Look closely for a tiny muddy footprint.';
+    var section = cluePage === '/' ? 'the home page' : '/' + cluePage.split('/')[1] + '/';
+    return 'I have lost a clue somewhere on this site today: a tiny muddy footprint. My hunch? Look around ' + section + '.';
+  }
+
+  function solveClue(fp) {
+    if (clue.found) return;
+    clue.found = true;
+    try { localStorage.setItem(CLUE_STORE, JSON.stringify(clue)); } catch (e) { /* private mode */ }
+    fp.classList.add('is-found');
+    setTimeout(function () { fp.remove(); }, 700);
+    sound('quack');
+    emote('star', 4);
+    feel(5, 'solved');
+    var fallback = '*snaps casebook shut* CASE CLOSED! The footprint was mine all along: I stepped in the jam. Elementary. Splendid work, my dear fellow.';
+    if (mode !== 'walk') { say('A footprint! Case solved!', 3000); return; }
+    open();
+    youBubble.hidden = true;
+    thinkBill();
+    if (!base) { sayBill(fallback); return; }
+    fetch(base + '/duck', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ solved: location.pathname, attitude: { score: att.score, counts: att.counts, total: att.total } }),
+    }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (data) {
+      sayBill(data.reply || fallback);
+      setTimeout(function () { if (panelOpen) showYou(); }, still ? 0 : 900);
+    });
   }
 
   function runCommand(text) {
@@ -994,6 +1473,9 @@
     note.appendChild(shoo);
     youBubble.appendChild(note);
 
+    var lamp = el('div', 'dk-lamp');
+    lamp.setAttribute('aria-hidden', 'true');
+    chat.appendChild(lamp);
     chat.appendChild(billBubble);
     chat.appendChild(youBubble);
     chat.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); duck.focus(); } });
@@ -1082,6 +1564,7 @@
 
   function close() {
     panelOpen = false;
+    if (interrogating) { interrogating = false; if (chat) chat.classList.remove('is-interrogating'); }
     if (chat) chat.hidden = true;
     duck.classList.remove('is-chatting');
     duck.setAttribute('aria-expanded', 'false');
@@ -1112,11 +1595,17 @@
     youBubble.style.left = yLeft + 'px';
     youBubble.style.bottom = (bBottom + billBubble.offsetHeight + 26) + 'px';
     youBubble.classList.toggle('is-tail-right', !towardsLeft);
+    // The interrogation lamp shines on your bubble.
+    chat.style.setProperty('--lx', (yLeft + yw / 2) + 'px');
+    chat.style.setProperty('--ly', (innerHeight - (bBottom + billBubble.offsetHeight + 26) - youBubble.offsetHeight / 2) + 'px');
   }
   addEventListener('resize', function () { place(); positionBubbles(); });
 
   duck.addEventListener('click', function () {
-    if (dragged || mode !== 'walk') return;
+    if (dragged) return;
+    if (mode === 'sleep') { wake(false); return; }
+    if (mode === 'perch') { hopDown('*yawns* Oh, is it time? Down I come.'); return; }
+    if (mode !== 'walk') return;
     if (panelOpen) close(); else open();
   });
 
@@ -1144,7 +1633,7 @@
     fetch(base + '/duck', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: convo, attitude: { score: att.score, counts: att.counts, total: att.total,
+      body: JSON.stringify({ messages: convo, style: interrogating ? 'interrogate' : undefined, attitude: { score: att.score, counts: att.counts, total: att.total,
         recent: att.log.slice(-6).map(function (it) { return { e: it.e, m: Math.round((Date.now() - it.t) / 60000) }; }) } }),
     }).then(function (res) {
       return res.json().catch(function () { return { error: 'busy' }; });

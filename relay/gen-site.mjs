@@ -23,7 +23,7 @@ lines.push('', 'Browser games (/games/):');
 for (const g of games) lines.push(`- ${g.name}, /games/${g.slug}/: ${g.tagline}`);
 if (projects.length) {
   lines.push('', 'Other projects:');
-  for (const p of projects) lines.push(`- ${p.name}${p.status ? ` (${p.status})` : ''}: ${String(p.description).split('\n')[0]}${p.url && p.url.startsWith('/') ? ` ${p.url}` : ''}`);
+  for (const p of projects) lines.push(`- ${p.name}${p.status ? ` (${p.status})` : ''}: ${String(p.description).split('\n')[0]}${p.url && p.url.startsWith('/') ? ` ${p.url}` : p.slug ? ` /projects/${p.slug}/` : ''}`);
 }
 if (site.about) lines.push('', 'About SRATH and Tommy: ' + site.about.replace(/\n+/g, ' '));
 lines.push('', 'Getting in touch, for anyone (customers, businesses, recruiters): the contact page /contact/ has the email address' +

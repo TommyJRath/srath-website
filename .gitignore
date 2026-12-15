@@ -5,3 +5,4 @@ Thumbs.db
 .wrangler/
 .dev.vars
 relay/src/answers.js
+relay/src/site.js

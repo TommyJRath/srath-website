@@ -1,0 +1,181 @@
+/* Inspector Bill, the rubber duck (public/duck.js). Uses the site's tokens from /assets/styles.css. */
+
+.dk {
+  position: fixed; left: 0; bottom: 0; z-index: 60; width: 64px; height: 64px; padding: 0;
+  background: none; border: 0; cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+.dk-spin { display: block; width: 100%; height: 100%; transition: transform .25s var(--ease); }
+.dk-body { display: block; width: 100%; height: 100%; transition: transform .2s var(--ease); }
+.dk-body svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dk.is-left .dk-body { transform: scaleX(-1); }
+.dk.is-walking .dk-body svg { animation: dk-waddle .42s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+/* Legs swing from the hip, one after the other. */
+.dk-leg { transform-box: fill-box; transform-origin: 50% 0; }
+.dk.is-walking .dk-leg-front { animation: dk-step .42s ease-in-out infinite alternate; }
+.dk.is-walking .dk-leg-back { animation: dk-step .42s ease-in-out infinite alternate-reverse; }
+.dk.is-held .dk-leg, .dk.is-flying .dk-leg { animation: dk-step .18s ease-in-out infinite alternate; }
+.dk:hover .dk-body svg, .dk.is-chatting .dk-body svg { animation: dk-hop .5s var(--ease); transform-origin: 50% 90%; }
+.dk.is-held { cursor: grabbing; }
+.dk.is-held .dk-spin, .dk.is-flying .dk-spin { transition: none; }
+.dk.is-held .dk-shadow, .dk.is-flying .dk-shadow { opacity: 0; }
+.dk.is-leaving { transition: opacity .5s; opacity: 0; }
+
+/* His mood shows on his face: an angry brow when Wary (more so with a Grudge), rosy cheeks when he likes you. */
+.dk-brow, .dk-blush { transition: opacity .4s; }
+.dk-brow { transform-box: fill-box; transform-origin: 100% 50%; }
+.dk[data-tier="wary"] .dk-brow { opacity: 1; }
+.dk[data-tier="grudge"] .dk-brow { opacity: 1; transform: rotate(14deg); }
+.dk[data-tier="friendly"] .dk-blush { opacity: .55; }
+.dk[data-tier="devoted"] .dk-blush { opacity: .9; }
+
+/* Dazed after being thrown: tilted, with stars. */
+.dk.is-dazed .dk-body svg { animation: dk-dizzy 1.3s ease-in-out infinite; transform-origin: 50% 90%; }
+/* Eating, disgusted, dancing, bathing. */
+.dk.is-eating .dk-body svg { animation: dk-chomp .2s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+.dk.is-disgusted .dk-body svg { animation: dk-recoil .3s ease-in-out 2; transform-origin: 50% 90%; }
+.dk.is-dancing .dk-body svg { animation: dk-dance .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+.dk.is-dancing .dk-leg-front { animation: dk-step .25s ease-in-out infinite alternate; }
+.dk.is-dancing .dk-leg-back { animation: dk-step .25s ease-in-out infinite alternate-reverse; }
+.dk.is-bathing .dk-spin { transform: translateY(-16px); }
+.dk.is-bathing .dk-body svg { animation: dk-splash .6s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+.dk.is-bathing .dk-shadow { opacity: 0; }
+
+/* Little symbols that float up from his head. */
+.dk-fx { position: absolute; left: 0; right: 0; bottom: 48px; height: 0; pointer-events: none; }
+.dk-emote { position: absolute; bottom: 0; font: 700 16px/1 var(--font); transform: translateX(-50%); animation: dk-float 1.4s ease-out forwards; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.dk-emote-heart { color: #e8606a; font-size: 18px; }
+.dk-emote-anger { color: #d4573f; font-size: 15px; }
+.dk-emote-note { color: #7aa7d6; }
+.dk-emote-star { color: #f2c94c; animation-name: dk-orbit; }
+.dk-emote-bubble { color: #cfe3f2; font-size: 14px; }
+.dk-emote-crumb { color: #e3c88e; animation-name: dk-crumb; bottom: -26px; }
+
+.dk-quip {
+  position: absolute; bottom: 62px; left: 50%; transform: translate(-50%, 4px); white-space: nowrap;
+  font: 600 .78rem var(--font); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 4px 9px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+}
+.dk.is-quipping .dk-quip { opacity: 1; transform: translate(-50%, 0); }
+
+/* Props from the commands: bread, a sock, a bug, and the bathtub. */
+.dk-prop {
+  position: fixed; left: 0; bottom: 0; z-index: 59; cursor: grab; touch-action: none; user-select: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .4));
+}
+.dk-prop svg { display: block; width: 100%; height: 100%; }
+.dk-prop.is-held { cursor: grabbing; z-index: 62; filter: drop-shadow(0 10px 6px rgba(0, 0, 0, .4)); }
+.dk-prop-bread svg, .dk-prop-sock svg { animation: dk-bob 1.6s ease-in-out infinite; }
+.dk-prop-bug { cursor: default; }
+.dk-prop-bug svg { animation: dk-scuttle .16s linear infinite alternate; }
+.dk-prop-bug.is-flipped svg { transform: scaleX(-1); animation: none; }
+.dk-prop.is-eaten { transition: opacity .3s, scale .3s; opacity: 0; scale: .3; }
+.dk-prop.is-caught { transition: opacity .4s, scale .4s; opacity: 0; scale: 1.6; }
+.dk-prop.is-fading { transition: opacity .5s; opacity: 0; }
+.dk-prop.is-kicked { transition: translate .7s cubic-bezier(.2, .6, .4, 1), rotate .7s, opacity .7s; translate: var(--kick) -160px; rotate: 540deg; opacity: 0; }
+.dk-tub { position: fixed; left: 0; bottom: 0; z-index: 60; width: 120px; height: 70px; pointer-events: none; animation: dk-boing .38s cubic-bezier(.3, 1.6, .5, 1); }
+.dk-tub svg { display: block; width: 100%; height: 100%; }
+.dk-tub.is-fading { transition: opacity .5s; opacity: 0; }
+
+/* Chat: two cartoon speech bubbles (duck.js). The layer covers the screen but only the bubbles take clicks. */
+.dk.is-chatting .dk-quip { display: none; }
+.dk-chat { position: fixed; inset: 0; z-index: 61; pointer-events: none; }
+.dk-chat[hidden], .dk-chat [hidden] { display: none !important; }
+
+.dk-bubble {
+  --ink: #1b1916; --paper: #fffaf0; --tail: 50%;
+  position: absolute; pointer-events: auto; box-sizing: border-box;
+  width: max-content; max-width: min(320px, calc(100vw - 16px)); min-width: 120px;
+  padding: 12px 16px; color: var(--ink); background: var(--paper);
+  border: 3px solid var(--ink); border-radius: 24px; box-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
+  font: 600 .95rem/1.4 var(--font);
+}
+/* The tail: a dark triangle with a smaller paper-coloured one on top, so it keeps the outline. */
+.dk-bubble::before, .dk-bubble::after { content: ""; position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; }
+.dk-bubble::before { bottom: -19px; left: var(--tail); margin-left: -11px; border-width: 19px 11px 0; border-top-color: var(--ink); }
+.dk-bubble::after { bottom: -13px; left: var(--tail); margin-left: -7px; border-width: 13px 7px 0; border-top-color: var(--paper); }
+
+.dk-bubble-bill { transform-origin: var(--tail) 110%; }
+.dk-who { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a6a43; margin-bottom: 2px; }
+.dk-line { margin: 0; overflow-wrap: anywhere; }
+.dk-line a { color: #a3480f; text-decoration: underline; text-decoration-thickness: 2px; }
+.dk-close {
+  position: absolute; top: -13px; right: -13px; width: 28px; height: 28px; border-radius: 50%;
+  font: 700 1.05rem/1 var(--font); color: var(--paper); background: var(--ink); border: 2px solid var(--paper); cursor: pointer;
+}
+.dk-close:hover { background: #a3480f; }
+
+/* While he thinks, his bubble is a thought cloud: a round bubble with two little circles for a tail. */
+.dk-bubble-bill.is-thinking { border-radius: 40px; min-width: 96px; text-align: center; }
+.dk-bubble-bill.is-thinking::before { bottom: -16px; left: var(--tail); margin-left: -8px; width: 16px; height: 13px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.dk-bubble-bill.is-thinking::after { bottom: -29px; left: var(--tail); margin-left: -2px; width: 9px; height: 8px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.dk-dots { display: inline-flex; gap: 6px; padding: 6px 0; }
+.dk-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); animation: dk-dot 1s infinite ease-in-out; }
+.dk-dots i:nth-child(2) { animation-delay: .15s; }
+.dk-dots i:nth-child(3) { animation-delay: .3s; }
+
+/* Your bubble: amber, its tail pointing down and out at the reader. */
+.dk-bubble-you { --paper: #ffe2a8; --tail: 28px; width: min(320px, calc(100vw - 16px)); transform-origin: 20% 110%; }
+.dk-bubble-you::before { transform: skewX(30deg); }
+.dk-bubble-you::after { transform: skewX(30deg); }
+.dk-bubble-you.is-tail-right { --tail: calc(100% - 28px); transform-origin: 80% 110%; }
+.dk-bubble-you.is-tail-right::before, .dk-bubble-you.is-tail-right::after { transform: skewX(-30deg); }
+.dk-said { font-style: italic; }
+
+.dk-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.dk-idea {
+  font: 700 .78rem var(--font); color: var(--ink); background: var(--paper); border: 2px solid var(--ink);
+  border-radius: 99px; padding: 3px 10px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink);
+}
+.dk-idea:hover { background: #fff3d6; }
+.dk-idea:active { transform: translate(2px, 2px); box-shadow: none; }
+
+.dk-form { display: flex; gap: 8px; align-items: flex-end; }
+.dk-input {
+  flex: 1; min-width: 0; font: 600 .95rem/1.4 var(--font); color: var(--ink); background: rgba(255, 255, 255, .55);
+  border: 2px dashed rgba(27, 25, 22, .45); border-radius: 14px; padding: 7px 10px; resize: none;
+}
+.dk-input::placeholder { color: rgba(27, 25, 22, .5); }
+.dk-input:focus { outline: none; border-style: solid; border-color: var(--ink); background: rgba(255, 255, 255, .8); }
+.dk-send {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; font: 700 1.1rem/1 var(--font);
+  color: var(--paper); background: var(--ink); border: 0; cursor: pointer; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
+}
+.dk-send:hover { background: #a3480f; }
+.dk-send:disabled { opacity: .45; cursor: default; }
+.dk-again {
+  font: 700 .9rem var(--font); color: var(--paper); background: var(--ink); border: 0; border-radius: 99px;
+  padding: 8px 16px; cursor: pointer;
+}
+.dk-note { margin: 8px 0 0; font-size: .7rem; font-weight: 500; line-height: 1.35; color: rgba(27, 25, 22, .7); }
+.dk-note a, .dk-link { color: inherit; }
+.dk-link { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+
+.dk-bubble.is-pop { animation: dk-boing .38s cubic-bezier(.3, 1.6, .5, 1); }
+
+@keyframes dk-boing { from { transform: scale(.4); opacity: 0; } 60% { opacity: 1; } }
+@keyframes dk-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+@keyframes dk-dizzy { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } }
+@keyframes dk-chomp { from { transform: rotate(0); } to { transform: rotate(14deg) translateY(2px); } }
+@keyframes dk-recoil { 50% { transform: rotate(-18deg) translateX(-6px); } }
+@keyframes dk-dance { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(14deg) translateY(-8px); } }
+@keyframes dk-splash { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes dk-float { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -46px; } }
+@keyframes dk-orbit { from { opacity: 1; translate: -18px 0; } 50% { translate: 18px -10px; } to { opacity: 0; translate: -18px -4px; } }
+@keyframes dk-crumb { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 12px 18px; } }
+@keyframes dk-bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+@keyframes dk-scuttle { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes dk-waddle { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-2px); } }
+@keyframes dk-step { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes dk-hop { 40% { transform: translateY(-9px); } }
+@keyframes dk-pop { from { opacity: 0; transform: translateY(8px); } }
+@keyframes dk-pulse { 50% { opacity: .55; } }
+
+@media (max-width: 560px) {
+  .dk { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk *, .dk-bubble, .dk-bubble *, .dk-prop svg { animation: none !important; transition: none !important; }
+  .dk-emote { animation: dk-float 1.4s linear forwards !important; }
+}
+@media print { .dk, .dk-chat, .dk-prop, .dk-tub { display: none !important; } }

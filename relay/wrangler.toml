@@ -5,13 +5,19 @@ compatibility_date = "2026-01-01"
 workers_dev = true
 preview_urls = false
 
-# Copies Gridword's answers into the Worker before every dev run and deploy.
+# Copies Gridword's answers, and a guide to the site's pages for the duck, into the Worker before every dev run and deploy.
 [build]
-command = "node gen-answers.mjs"
+command = "node gen-answers.mjs && node gen-site.mjs"
 
 [vars]
 # Pages allowed to open games. Local development overrides this (see package.json "dev").
 ALLOWED_ORIGINS = "https://srath.dk,https://www.srath.dk"
+# The AI characters, Sprocket the gremlin and the Rubber Duck Inspector (src/ai.js), sharing one budget.
+# The API key is a secret: npx wrangler secret put ANTHROPIC_API_KEY
+AI_MODEL = "claude-haiku-5-5"
+DAILY_BUDGET_USD = "1"       # the characters stop answering for the rest of the day (UTC) at this spend
+MONTHLY_BUDGET_USD = "10"    # ...and for the rest of the month at this one
+AI_ENABLED = "1"             # "0" switches them off without a code change
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -20,6 +26,10 @@ class_name = "TrailsRoom"
 [[durable_objects.bindings]]
 name = "STATS"
 class_name = "Stats"
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "Budget"
 
 # SQLite-backed Durable Objects are the kind included in the Workers Free plan.
 [[migrations]]
@@ -30,3 +40,8 @@ new_sqlite_classes = ["TrailsRoom"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Stats"]
+
+# The AI characters' spending cap.
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Budget"]

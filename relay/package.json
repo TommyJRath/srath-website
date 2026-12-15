@@ -5,10 +5,14 @@
   "description": "Cloudflare Worker that relays online Trails games for srath.dk.",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://127.0.0.1:4321,http://localhost:4321",
+    "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://127.0.0.1:4321,http://localhost:4321 --var AI_MOCK:1",
+    "dev:real": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://127.0.0.1:4321,http://localhost:4321",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.80.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
   }
 }

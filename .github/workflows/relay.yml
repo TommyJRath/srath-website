@@ -5,7 +5,7 @@ name: Deploy the Trails relay to Cloudflare
 on:
   push:
     branches: [main]
-    paths: ['relay/**', '.github/workflows/relay.yml', 'public/games/gridword/words.js']
+    paths: ['relay/**', '.github/workflows/relay.yml', 'public/games/gridword/words.js', 'content/*.json']
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,12 @@ jobs:
         if: steps.secrets.outputs.ok == 'true'
         with:
           node-version: 24
+
+      # The AI characters use the Anthropic SDK, which wrangler bundles into the Worker.
+      - name: Install the Worker's packages
+        if: steps.secrets.outputs.ok == 'true'
+        working-directory: relay
+        run: npm ci
 
       - name: Deploy the Worker
         id: deploy

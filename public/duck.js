@@ -1,0 +1,1045 @@
+// Inspector Bill, the rubber duck who waddles along the bottom of srath.dk. Click him to chat.
+// Plain JavaScript, no dependencies. Loaded on every page by the site template when content/site.json has "duck".
+//
+// - Chat: his replies come from the SRATH relay on Cloudflare (relay/src/duck.js), which asks Claude, Anthropic's
+//   AI model, and caps how much it can spend. The conversation is kept in this tab's sessionStorage, so it follows
+//   you from page to page and is gone when the tab closes.
+// - Commands: typing /bread, /pet and so on in your bubble plays with him right here in the browser. They never
+//   reach the server and cost nothing.
+// - Attitude: how you treat him (throwing him, feeding him bread...) moves a score from -100 to 100 that is kept
+//   in this browser's localStorage, so he remembers you next time. It slowly drifts back to neutral. The score and
+//   today's counts are sent along with your chat messages, so his replies match his mood.
+(function () {
+  'use strict';
+
+  var script = document.currentScript;
+  if (!script || document.querySelector('.game-root')) return;   // stays out of the way on game pages
+  var STORE = 'duck:v1';
+  var ATT_STORE = 'duck:attitude';
+  var MAX_CHARS = 400;
+  var SPEED = 38;                       // walking, pixels per second
+  var GRAVITY = 2200;                   // pixels per second², when he's thrown
+  var local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  var base = local ? 'http://127.0.0.1:8787' : (script.getAttribute('data-relay') || '').replace(/^ws/, 'http');
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var IDEAS = ['An app for my phone', 'A game to play', 'Help finding a bug'];
+  var GREETINGS = {
+    Devoted: '*doffs deerstalker* My dearest friend, you have returned! Inspector Bill, entirely at your service. Now then, what are you looking for on the site today?',
+    Friendly: '*adjusts monocle* Ah, a familiar face! Capital. Inspector Bill of the Yard, at your service. What are you looking for on the site today? An app, a tool, a game?',
+    Neutral: '*adjusts monocle* Good day. Inspector Bill of the Yard, at your service. Pray tell, what are you looking for on this site? An app, a tool, a game, or a culprit in your code?',
+    Wary: '*eyes you through his monocle* Inspector Bill. Keep your hands where I can see them, if you please. What are you looking for on this site?',
+    Grudge: '*turns his back* Hmph. You again. I suppose you want help finding something on the site. An apology might help. Or bread.',
+  };
+  var IDLE_LINES = {
+    Devoted: ['*hums a music-hall tune*', 'A splendid fellow, you are!', '*doffs his hat to you*', 'Quack! ♥'],
+    Friendly: ['Quack.', '*polishes monocle*', 'Elementary.', 'I say, any bugs to report?', '*consults pocket watch*'],
+    Neutral: ['Quack.', '*examines a crumb*', 'Hmm… most singular.', '*polishes monocle*', 'Elementary.', '*consults pocket watch*', 'The game is afoot!'],
+    Wary: ['*keeps a beady eye on you*', 'Hmph.', 'I have my eye on you.', '*mutters about ruffians*'],
+    Grudge: ['*ignores you pointedly*', 'Hmph!', 'I am still awaiting your apology.', '*sulks magnificently*'],
+  };
+  var ERRORS = {
+    'budget day': '*yawns* The inspector has closed his casebook for the day. Do call again tomorrow!',
+    'budget month': '*snores* The inspector is taking the sea air until next month.',
+    'slow down': '*raises a wing* One clue at a time, my dear fellow. Pray try again shortly.',
+    asleep: '*snores softly* The inspector is off duty at present.',
+    unreachable: '*raps on the door* Good heavens, the inspector’s office isn’t answering. He may be off duty; do try again later.',
+  };
+
+  var DUCK_SVG = '<svg viewBox="-2 -4 68 68" aria-hidden="true">' +
+    '<ellipse class="dk-shadow" cx="32" cy="62" rx="18" ry="2.5" fill="#000" opacity=".25"/>' +
+    // Legs and webbed feet, behind the body; they step in turn while he walks (duck.css).
+    '<g class="dk-leg dk-leg-back"><path d="M27 48 V59.5" stroke="#c97f22" stroke-width="2.4" stroke-linecap="round"/><path d="M24.5 61 H33.5 L30.5 57.5 Q27.5 57.5 24.5 61 Z" fill="#c97f22"/></g>' +
+    '<g class="dk-leg dk-leg-front"><path d="M37 48 V59.5" stroke="#e8a33d" stroke-width="2.4" stroke-linecap="round"/><path d="M34.5 61 H43.5 L40.5 57.5 Q37.5 57.5 34.5 61 Z" fill="#e8a33d"/></g>' +
+    '<g transform="translate(0 -4)">' +
+    '<path d="M10 40 Q8 28 18 30 Q26 32 30 36 L48 36 Q56 40 52 50 Q48 58 32 58 Q14 58 10 40 Z" fill="#f2c94c"/>' +
+    '<path class="dk-wing" d="M18 42 Q26 40 34 46 Q26 50 18 46 Z" fill="#e0b23a"/>' +
+    '<circle cx="42" cy="26" r="12" fill="#f2c94c"/>' +
+    '<ellipse class="dk-blush" cx="39" cy="31" rx="3.6" ry="2" fill="#e8806a" opacity="0"/>' +
+    '<path class="dk-beak" d="M52 27 Q62 26 61 30 Q58 33 51 31 Z" fill="#e8a33d"/>' +
+    '<circle cx="45" cy="23" r="2.2" fill="#1b1916"/>' +
+    // Monocle: a dark rim so it shows against his yellow head, tinted glass with a glint, and a chain.
+    '<path d="M44 29 Q43 35 36 37" fill="none" stroke="#4a3a24" stroke-width="1.1" stroke-dasharray="1.6 .9"/>' +
+    '<circle class="dk-monocle" cx="45.5" cy="23" r="5.4" fill="#cfe3f2" fill-opacity=".35" stroke="#3d2f1c" stroke-width="2"/>' +
+    '<path d="M42.6 20.6 Q44 19 46 19.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"/>' +
+    // An angry brow over the monocle, shown when he's Wary or holds a Grudge.
+    '<path class="dk-brow" d="M39.5 17.6 L51.5 19.6" stroke="#3d2f1c" stroke-width="2.4" stroke-linecap="round" opacity="0"/>' +
+    // Deerstalker: checked crown, peaks at the front and back, a band, and the ear flaps tied in a bow on top.
+    '<path d="M33 15.5 Q25 14.2 21.5 17.6 Q27 19.4 33.5 17.6 Z" fill="#6f5434"/>' +
+    '<path d="M51 15.5 Q59 14.2 62.5 17.6 Q57 19.4 50.5 17.6 Z" fill="#6f5434"/>' +
+    '<path d="M31 16.5 Q30.5 4 42 4 Q53.5 4 53 16.5 Z" fill="#9a7448"/>' +
+    '<path d="M36.5 16.5 Q35.5 8 42 4.2 M47.5 16.5 Q48.5 8 42 4.2 M42 4.2 V16.5 M31.3 12 Q42 9.6 52.7 12 M32.6 7.8 Q42 5.6 51.4 7.8" fill="none" stroke="#6f5434" stroke-width=".7" opacity=".85"/>' +
+    '<path d="M30.6 14.6 H53.4 V17.6 H30.6 Z" fill="#5a4329"/>' +
+    '<path d="M42 4.4 Q37.5 0 37.6 3.6 Q38.4 5.4 42 4.4 Z M42 4.4 Q46.5 0 46.4 3.6 Q45.6 5.4 42 4.4 Z" fill="#6f5434"/>' +
+    '<circle cx="42" cy="4.3" r="1" fill="#5a4329"/>' +
+    '</g></svg>';
+
+  var PROP_SVG = {
+    bread: '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M8 18 Q2 4 16 3 Q24 0 32 3 Q46 4 40 18 L38 40 Q38 42 36 42 H12 Q10 42 10 40 Z" fill="#c98a3d" stroke="#7a4e1d" stroke-width="2"/><path d="M12 19 Q8 8 18 7 Q24 5 30 7 Q40 8 36 19 L34.5 38 H13.5 Z" fill="#f6e0b0"/><g fill="#e3c88e"><circle cx="19" cy="18" r="1.3"/><circle cx="27" cy="24" r="1.1"/><circle cx="22" cy="31" r="1.2"/><circle cx="30" cy="14" r="1"/></g></svg>',
+    sock: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 4 H30 V26 Q30 30 33 32 L40 36 Q46 40 41 45 Q38 47 33 44 L18 36 Q14 34 14 28 V4 Z" fill="#d8d0c0" stroke="#5a5144" stroke-width="2"/><path d="M14 8 H30 M14 13 H30" stroke="#7aa7d6" stroke-width="3"/><path d="M33 37 Q37 39 38 42" stroke="#b5a98f" stroke-width="2" fill="none"/><path d="M6 10 Q3 6 6 2 M9 16 Q5 12 8 8 M40 8 Q43 4 40 0" stroke="#93b86e" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+    bug: '<svg viewBox="0 0 40 28" aria-hidden="true"><g stroke="#1b1916" stroke-width="1.6" stroke-linecap="round"><path d="M12 18 L6 24 M18 20 L16 27 M24 20 L26 27 M28 18 L34 24 M14 12 L7 9 M26 12 L33 9"/></g><ellipse cx="20" cy="15" rx="11" ry="8" fill="#d4573f" stroke="#1b1916" stroke-width="1.6"/><path d="M20 7 V23" stroke="#1b1916" stroke-width="1.3"/><circle cx="16" cy="13" r="1.8" fill="#1b1916"/><circle cx="24" cy="17" r="1.6" fill="#1b1916"/><circle cx="31.5" cy="14" r="4" fill="#1b1916"/><path d="M33 10 Q36 6 39 6 M34 11 Q38 9 40 10" stroke="#1b1916" stroke-width="1.2" fill="none"/></svg>',
+    tub: '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 26 H112 Q112 54 92 60 H28 Q8 54 8 26 Z" fill="#e3e9ee" stroke="#5a6470" stroke-width="3"/><path d="M4 22 H116 V30 H4 Z" fill="#f4f7f9" stroke="#5a6470" stroke-width="3" rx="3"/><path d="M28 60 L22 69 M92 60 L98 69" stroke="#5a6470" stroke-width="4" stroke-linecap="round"/><g fill="#fff" stroke="#b8c4cf" stroke-width="1.2"><circle cx="20" cy="20" r="7"/><circle cx="32" cy="16" r="9"/><circle cx="46" cy="20" r="6"/><circle cx="80" cy="18" r="8"/><circle cx="94" cy="15" r="10"/><circle cx="106" cy="20" r="6"/></g></svg>',
+  };
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function vw() { return document.documentElement.clientWidth; }
+
+  // Paths like /tools/faktura/ in his replies become links.
+  var PATH = /(\/(?:apps|tools|games|design|privacy|contact|partners)\/(?:[a-z0-9-]+\/)*)/g;
+  function withLinks(text) {
+    var frag = document.createDocumentFragment();
+    var last = 0;
+    text.replace(PATH, function (m, p, i) {
+      frag.appendChild(document.createTextNode(text.slice(last, i)));
+      var a = el('a', null, m);
+      a.href = m;
+      frag.appendChild(a);
+      last = i + m.length;
+      return m;
+    });
+    frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+
+  // Little sounds, made on the spot with the Web Audio API (no sound files). Only after you've clicked something.
+  var audio = null;
+  function sound(kind) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.connect(g); g.connect(audio.destination);
+      if (kind === 'squeak') {            // rubber duck squeak
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.06); o.frequency.exponentialRampToValueAtTime(700, t + 0.18);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.start(t); o.stop(t + 0.21);
+      } else {                            // quack
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.22);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.start(t); o.stop(t + 0.26);
+      }
+    } catch (e) { /* no sound, no problem */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // State: the conversation for this tab only, the attitude for this browser.
+
+  var saved = loadJSON(sessionStorage, STORE);
+  var convo = saved.convo || [];        // [{ role, content, page? }]
+  var over = !!saved.over;
+  if (saved.gone) return;               // "Shoo" hides him until the tab is closed
+
+  function loadJSON(store, key) {
+    try { return JSON.parse(store.getItem(key)) || {}; } catch (e) { return {}; }
+  }
+  function save(extra) {
+    var data = { convo: convo, over: over, open: panelOpen, x: x };
+    for (var k in extra) data[k] = extra[k];
+    try { sessionStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* private mode */ }
+  }
+
+  // Attitude: { score, t (last update), day, counts: { thrown: n, ... } for today }.
+  var att = loadJSON(localStorage, ATT_STORE);
+  function today() { return new Date().toISOString().slice(0, 10); }
+  (function settle() {
+    if (!Number.isFinite(att.score)) att = { score: 0, t: Date.now(), day: today(), counts: {} };
+    // Grudges and crushes fade: one point closer to neutral for every 15 minutes away.
+    var steps = Math.floor((Date.now() - (att.t || Date.now())) / (15 * 60 * 1000));
+    if (steps > 0) att.score = att.score > 0 ? Math.max(0, att.score - steps) : Math.min(0, att.score + steps);
+    if (att.day !== today()) { att.day = today(); att.counts = {}; }
+    att.t = Date.now();
+    att.recent = att.recent || {};      // when each kind of treat last counted in full: { fed: [times], ... }
+    att.total = att.total || {};        // everything you've ever done to him: { thrown: 7, ... }
+    att.log = att.log || [];            // the last few things you did, newest last: [{ e: 'thrown', t }]
+  })();
+
+  function tier() {
+    var s = att.score;
+    return s >= 60 ? 'Devoted' : s >= 20 ? 'Friendly' : s > -20 ? 'Neutral' : s > -60 ? 'Wary' : 'Grudge';
+  }
+
+  // Treats help less the more often you give them: the same kind within 10 minutes counts for less.
+  function diminished(kind, full) {
+    var now = Date.now();
+    var times = (att.recent[kind] || []).filter(function (t) { return now - t < 10 * 60 * 1000; });
+    times.push(now);
+    att.recent[kind] = times;
+    return Math.max(1, Math.round(full / times.length));
+  }
+
+  // Something happened to him: move the score, write it in his casebook, and let it show.
+  function feel(delta, event) {
+    var before = tier();
+    att.score = clamp(att.score + delta, -100, 100);
+    att.t = Date.now();
+    if (event) {
+      att.counts[event] = (att.counts[event] || 0) + 1;
+      att.total[event] = (att.total[event] || 0) + 1;
+      att.log.push({ e: event, t: Date.now() });
+      if (att.log.length > 12) att.log.shift();
+    }
+    try { localStorage.setItem(ATT_STORE, JSON.stringify(att)); } catch (e) { /* private mode */ }
+    showTier();
+    if (delta >= 3) emote('heart');
+    else if (delta <= -3) emote('anger');
+    var after = tier();
+    if (after !== before) {
+      var better = delta > 0;
+      // When his mood changes, he says why: it's about what you did, not his temper.
+      var why = event ? whatYouDid(event, true) : '';
+      setTimeout(function () {
+        say(better ? { Devoted: 'My dearest friend! ♥', Friendly: 'You are a decent sort after all.', Neutral: 'Very well. We are square.', Wary: '...An improvement. Marginally.' }[after] || 'Hmph.'
+          : { Friendly: 'Steady on.', Neutral: 'I say, that was uncalled for!', Wary: why ? why + ' I shall remember that.' : 'I shall remember that.', Grudge: why ? 'That is quite enough! ' + why + ' It\u2019s all in my casebook.' : 'That is quite enough! It\u2019s all in my casebook.' }[after] || 'Hmph!', 3200);
+      }, 900);
+    }
+  }
+
+  // His memory of you. What you did, in his words.
+  var DID = {
+    thrown: 'You threw me across the screen', dropped: 'You dropped me from a great height', shaken: 'You shook me like a cocktail',
+    socked: 'You tried to feed me an old sock', rude: 'You were frightfully rude to me',
+    fed: 'You gave me bread', bathed: 'You ran me a bubble bath', petted: 'You gave me a pat', played: 'You let me chase a bug', kind: 'You said such kind things',
+  };
+  var BAD = { thrown: 1, dropped: 1, shaken: 1, socked: 1, rude: 1 };
+  var NUMBERS = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times', 'ten times'];
+
+  function ago(t) {
+    var mins = (Date.now() - t) / 60000;
+    if (mins < 3) return 'just now';
+    if (mins < 60) return 'a few minutes ago';
+    if (new Date(t).toDateString() === new Date().toDateString()) return 'earlier today';
+    if (mins < 48 * 60) return 'yesterday';
+    return Math.round(mins / 1440) + ' days ago';
+  }
+
+  // "You threw me across the screen earlier today. Three times, in fact." withCount adds how often.
+  function whatYouDid(event, withCount) {
+    var n = att.counts[event] || 0;
+    var line = DID[event] || '';
+    if (withCount && n >= 2) line += ' ' + (NUMBERS[n] || n + ' times') + ' today!';
+    else if (!withCount) line += '!';
+    return line;
+  }
+
+  // The latest bad (or good) thing you did, as a sentence he can bring up, or '' if there's nothing.
+  function remember(bad) {
+    for (var i = att.log.length - 1; i >= 0; i--) {
+      var it = att.log[i];
+      if (!!BAD[it.e] !== bad || !DID[it.e]) continue;
+      var line = DID[it.e] + ' ' + ago(it.t) + '.';
+      var n = att.total[it.e] || 0;
+      if (n >= 2) line += ' ' + (NUMBERS[n] || n + ' times').replace(/^./, function (c) { return c.toUpperCase(); }) + ', all told.';
+      return line;
+    }
+    return '';
+  }
+
+  // Greetings: the opener depends on his mood, and he tells you what you did to earn it.
+  function greeting() {
+    var t = tier(), bad = remember(true), good = remember(false);
+    if (t === 'Grudge') return bad ? '*turns his back* Hmph. I have not forgotten, you know. ' + bad + ' It is all written down in my casebook. An apology might help. Or bread.' : GREETINGS.Grudge;
+    if (t === 'Wary') return bad ? '*eyes you through his monocle* Ah. It\u2019s you. ' + bad + ' Keep your hands where I can see them, if you please. What are you looking for on this site?' : GREETINGS.Wary;
+    if (t === 'Devoted' && good) return '*doffs deerstalker* My dearest friend! ' + good + ' What a splendid fellow you are. Now then, what are you looking for on the site today?';
+    if (t === 'Friendly' && good) return '*adjusts monocle* Ah, I remember you! ' + good + ' Capital. What are you looking for on the site today? An app, a tool, a game?';
+    return GREETINGS[t];
+  }
+
+  // Now and then, while he wanders, he brings up something you did.
+  var BAD_IDLE = { thrown: 'My tail feathers still ache from that throw.', dropped: 'Still dizzy from that fall.', shaken: 'Still seasick from all that shaking.', socked: 'I can still smell that sock.', rude: 'I haven\u2019t forgotten what you said.' };
+  var GOOD_IDLE = { fed: 'Still thinking about that bread\u2026', bathed: 'Still squeaky clean, thanks to you.', petted: '*remembers the pat fondly*', played: 'That bug chase was capital sport!', kind: 'You said such kind things.' };
+  function idleLine(t) {
+    var last = null;
+    for (var i = att.log.length - 1; i >= 0 && !last; i--) {
+      var e = att.log[i].e;
+      if ((t === 'Wary' || t === 'Grudge') && BAD_IDLE[e]) last = BAD_IDLE[e];
+      if ((t === 'Friendly' || t === 'Devoted') && GOOD_IDLE[e]) last = GOOD_IDLE[e];
+    }
+    return last && Math.random() < 0.5 ? last : pick(IDLE_LINES[t]);
+  }
+
+  // ---------------------------------------------------------------------------
+  // The duck
+
+  var duck = el('button', 'dk');
+  duck.type = 'button';
+  duck.setAttribute('aria-label', 'Inspector Bill, the rubber duck. Click to chat with him, or drag to pick him up.');
+  duck.setAttribute('aria-expanded', 'false');
+  var spin = el('span', 'dk-spin');
+  spin.innerHTML = '<span class="dk-body">' + DUCK_SVG + '</span>';
+  duck.appendChild(spin);
+  var fx = el('span', 'dk-fx');
+  fx.setAttribute('aria-hidden', 'true');
+  duck.appendChild(fx);
+  var quip = el('span', 'dk-quip');
+  quip.setAttribute('aria-hidden', 'true');
+  duck.appendChild(quip);
+  document.body.appendChild(duck);
+
+  var W = 64;
+  var x = typeof saved.x === 'number' ? saved.x : 16 + Math.random() * Math.max(0, innerWidth - W - 32);
+  var y = 0;                            // height above the bottom of the screen
+  var rot = 0;
+  var vx = 0, vy = 0;
+  var target = x;
+  var facing = 1;
+  var pauseUntil = 0;
+  var lastT = 0;
+  var mode = 'walk';                    // walk | held | fly | dazed | busy
+  var speedBoost = 1;
+  var chase = null;                     // { prop, onCatch } while he goes after something
+  var cursorX = null;
+  var flight = null;                    // { thrown, top } during a flight
+
+  function maxX() { return Math.max(0, vw() - W - 8); }
+
+  function place() {
+    W = duck.offsetWidth || 64;   // smaller on phones (duck.css)
+    if (mode !== 'fly') x = clamp(x, 8, maxX());
+    duck.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (-y).toFixed(1) + 'px)';
+    spin.style.transform = rot ? 'rotate(' + rot.toFixed(1) + 'deg)' : '';
+    duck.classList.toggle('is-left', facing < 0);
+    if (panelOpen) positionBubbles();
+  }
+
+  function showTier() { duck.setAttribute('data-tier', tier().toLowerCase()); }
+  showTier();
+
+  function say(line, ms) {
+    quip.textContent = line;
+    duck.classList.add('is-quipping');
+    clearTimeout(say.t);
+    say.t = setTimeout(function () { duck.classList.remove('is-quipping'); }, ms || 2200);
+  }
+
+  // Hearts, anger marks, dizzy stars, music notes, bubbles: little symbols that float up from his head.
+  var EMOTES = { heart: '♥', anger: '✖', note: '♪', star: '✦', bubble: '○', crumb: '•' };
+  function emote(kind, count) {
+    count = count || (kind === 'heart' ? 3 : 1);
+    for (var i = 0; i < count; i++) {
+      (function (i) {
+        setTimeout(function () {
+          var e = el('span', 'dk-emote dk-emote-' + kind, EMOTES[kind]);
+          e.style.left = (35 + Math.random() * 40) + '%';
+          fx.appendChild(e);
+          setTimeout(function () { e.remove(); }, 1400);
+        }, i * 180);
+      })(i);
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    duck.classList.toggle('is-held', m === 'held');
+    duck.classList.toggle('is-flying', m === 'fly');
+    duck.classList.toggle('is-dazed', m === 'dazed');
+    if (m !== 'walk') duck.classList.remove('is-walking');
+  }
+
+  // Where he wanders next depends on how he feels about you.
+  function pickTarget(now) {
+    var t = tier();
+    var near = cursorX != null ? cursorX - W / 2 : null;
+    if (near != null && t === 'Devoted' && Math.random() < 0.6) { target = clamp(near, 8, maxX()); return; }
+    if (near != null && t === 'Friendly' && Math.random() < 0.3) { target = clamp(near, 8, maxX()); return; }
+    if (near != null && (t === 'Wary' || t === 'Grudge') && Math.abs(near - x) < 180) {
+      target = clamp(x + (x > near ? 220 : -220), 8, maxX());    // keeps his distance
+      return;
+    }
+    if (Math.random() < 0.35) {
+      pauseUntil = now + 2500 + Math.random() * 5000;
+      duck.classList.remove('is-walking');
+      if (t === 'Grudge' && near != null) { facing = near > x ? -1 : 1; place(); }   // turns his back on you
+      else if (Math.random() < 0.5) { facing = -facing; place(); }
+      if (Math.random() < 0.4) say(idleLine(t), 3000);
+      if (t === 'Devoted' && Math.random() < 0.5) emote('heart');
+      return;
+    }
+    var span = 120 + Math.random() * 360;
+    target = clamp(x + (Math.random() < 0.5 ? -span : span), 8, maxX());
+  }
+
+  function step(now) {
+    requestAnimationFrame(step);
+    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (mode === 'fly') return fly(dt);
+    if (mode !== 'walk' || panelOpen || now < pauseUntil) return;
+    if (chase) {
+      target = clamp(chase.prop.x - W / 2 + chase.prop.w / 2, 8, maxX());
+      if (Math.abs(target - x) < 10 && (!chase.prop.y || chase.prop.y < 20)) { var c = chase; chase = null; c.onCatch(); return; }
+    }
+    var d = target - x;
+    if (Math.abs(d) < 2) { duck.classList.remove('is-walking'); if (!chase) pickTarget(now); return; }
+    facing = d > 0 ? 1 : -1;
+    duck.classList.add('is-walking');
+    x += facing * Math.min(Math.abs(d), SPEED * speedBoost * (chase ? 1.8 : 1) * dt);
+    place();
+  }
+
+  addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') cursorX = e.clientX; }, { passive: true });
+  document.addEventListener('mouseleave', function () { cursorX = null; });
+
+  // ---------------------------------------------------------------------------
+  // Picking him up, throwing, dropping and shaking
+
+  var grab = null;                      // { px, py, offX, offY, moved, samples: [{t, x, y}], turns: [times], dir }
+  var dragged = false;                  // the click that ends a drag doesn't open the chat
+
+  duck.addEventListener('pointerdown', function (e) {
+    if (mode === 'busy' || mode === 'fly') return;
+    // When he holds a grudge, he sometimes dodges.
+    if (tier() === 'Grudge' && mode === 'walk' && Math.random() < 0.4) {
+      x = clamp(x + (e.clientX > x + W / 2 ? -90 : 90), 8, maxX());
+      target = x;
+      place();
+      say('Unhand me, you cad!');
+      e.preventDefault();
+      return;
+    }
+    var r = duck.getBoundingClientRect();
+    grab = { px: e.clientX, py: e.clientY, offX: e.clientX - r.left, offY: r.bottom - e.clientY, moved: false, samples: [], turns: [], dir: 0, lastX: e.clientX };
+  });
+
+  addEventListener('pointermove', function (e) {
+    if (!grab) return;
+    if (!grab.moved) {
+      if (Math.hypot(e.clientX - grab.px, e.clientY - grab.py) < 6) return;
+      grab.moved = true;
+      dragged = true;
+      if (panelOpen) close();
+      chase = null;
+      setMode('held');
+      sound('squeak');
+      try { duck.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+    }
+    x = e.clientX - grab.offX;
+    y = Math.max(0, innerHeight - e.clientY - grab.offY);
+    var now = performance.now();
+    grab.samples.push({ t: now, x: e.clientX, y: e.clientY });
+    while (grab.samples.length > 2 && now - grab.samples[0].t > 90) grab.samples.shift();
+    // Shaking: quick changes of direction while you hold him.
+    var dx = e.clientX - grab.lastX;
+    if (Math.abs(dx) > 12) {
+      var dir = dx > 0 ? 1 : -1;
+      if (grab.dir && dir !== grab.dir) grab.turns.push(now);
+      grab.dir = dir;
+      grab.lastX = e.clientX;
+      grab.turns = grab.turns.filter(function (t) { return now - t < 1200; });
+      if (grab.turns.length >= 5 && (!grab.shookAt || now - grab.shookAt > 2500)) {
+        grab.shookAt = now;
+        grab.turns = [];
+        say(pick(['I say! Stop that at once!', 'Good heavens, I’m all of a dither!', 'I feel quite seasick!']));
+        sound('squeak');
+        feel(-6, 'shaken');
+      }
+    }
+    rot = clamp(dx * 1.5, -25, 25);
+    place();
+  });
+
+  function release() {
+    if (!grab) return;
+    var g = grab;
+    grab = null;
+    if (!g.moved) return;
+    setTimeout(function () { dragged = false; }, 0);
+    var s = g.samples, a = s[0], b = s[s.length - 1];
+    var dt = b && a && b.t > a.t ? (b.t - a.t) / 1000 : 1;
+    vx = b && a ? (b.x - a.x) / dt : 0;
+    vy = b && a ? (a.y - b.y) / dt : 0;     // up is positive
+    var speed = Math.hypot(vx, vy);
+    if (speed > 650 || y > 30) {
+      flight = { thrown: speed > 650, top: y };
+      vx = clamp(vx, -2500, 2500);
+      vy = clamp(vy, -2500, 2500);
+      setMode('fly');
+    } else {
+      y = 0; rot = 0;
+      setMode('walk');
+      target = x;
+      pauseUntil = performance.now() + 1500;
+      say('*straightens hat* Most undignified.');
+      place();
+      save();
+    }
+  }
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+
+  // Flying through the air, bouncing off the edges of the screen.
+  function fly(dt) {
+    vy -= GRAVITY * dt;
+    x += vx * dt;
+    y += vy * dt;
+    rot += vx * dt * 0.9;
+    flight.top = Math.max(flight.top, y);
+    var right = vw() - W, top = innerHeight - W;
+    if (x < 0) { x = 0; vx = Math.abs(vx) * 0.6; sound('squeak'); }
+    if (x > right) { x = right; vx = -Math.abs(vx) * 0.6; sound('squeak'); }
+    if (y > top) { y = top; vy = -Math.abs(vy) * 0.5; sound('squeak'); }
+    if (y <= 0) {
+      y = 0;
+      if (vy < -320) {                    // bounce
+        vy = -vy * 0.42;
+        vx *= 0.7;
+        sound('squeak');
+      } else {
+        land();
+        return;
+      }
+    }
+    place();
+  }
+
+  function land() {
+    var f = flight;
+    flight = null;
+    vx = vy = 0;
+    rot = 0;
+    target = x;
+    place();
+    if (f.thrown || f.top > 160) {
+      setMode('dazed');
+      emote('star', 3);
+      say(f.thrown ? pick(['QUAAACK!', 'Was that strictly NECESSARY?!', 'My monocle! Where is my monocle?!', 'I shall be writing to The Times about this!', 'You ruffian! You utter cad!']) : 'Oof! Mind how you go!', 2600);
+      feel(f.thrown ? -12 : -4, f.thrown ? 'thrown' : 'dropped');
+      setTimeout(function () { setMode('walk'); pauseUntil = performance.now() + 800; }, 2600);
+    } else {
+      setMode('walk');
+      say('*lands with dignity*');
+    }
+    save();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Props: things that appear on the page. Food can be dragged to him; on the ground he goes and gets it.
+
+  var props = [];
+
+  function makeProp(kind, opts) {
+    opts = opts || {};
+    var p = { kind: kind, w: opts.w || 48, h: opts.h || 44, x: 0, y: 0, vy: 0, falling: false, gone: false };
+    p.el = el('div', 'dk-prop dk-prop-' + kind);
+    p.el.innerHTML = PROP_SVG[kind];
+    p.el.style.width = p.w + 'px';
+    p.el.style.height = p.h + 'px';
+    p.x = opts.x != null ? opts.x : clamp(vw() / 2 - p.w / 2, 8, vw() - p.w - 8);
+    p.y = opts.y != null ? opts.y : Math.min(innerHeight * 0.45, 320);
+    p.place = function () { p.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + (-p.y).toFixed(1) + 'px)'; };
+    p.remove = function (cls) {
+      if (p.gone) return;
+      p.gone = true;
+      props = props.filter(function (q) { return q !== p; });
+      if (cls) { p.el.classList.add(cls); setTimeout(function () { p.el.remove(); }, 500); } else p.el.remove();
+    };
+    p.place();
+    document.body.appendChild(p.el);
+    props.push(p);
+    if (opts.draggable !== false) dragProp(p);
+    if (opts.y == null) fall(p);
+    setTimeout(function () { p.remove('is-fading'); }, 60000);   // tidies up after a minute
+    return p;
+  }
+
+  function fall(p) {
+    if (p.falling || p.gone) return;
+    p.falling = true;
+    var last = performance.now();
+    (function tick(now) {
+      if (p.gone || p.held) { p.falling = false; return; }
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      p.vy -= GRAVITY * dt;
+      p.y += p.vy * dt;
+      if (p.y <= 0) { p.y = 0; p.vy = 0; p.falling = false; p.place(); landed(p); return; }
+      p.place();
+      requestAnimationFrame(tick);
+    })(last);
+  }
+
+  function overDuck(p) {
+    var a = p.el.getBoundingClientRect(), b = duck.getBoundingClientRect();
+    return a.right > b.left + 8 && a.left < b.right - 8 && a.bottom > b.top + 8 && a.top < b.bottom - 4;
+  }
+
+  function dragProp(p) {
+    var off = null;
+    p.el.addEventListener('pointerdown', function (e) {
+      var r = p.el.getBoundingClientRect();
+      off = { x: e.clientX - r.left, y: r.bottom - e.clientY };
+      p.held = true;
+      p.el.classList.add('is-held');
+      try { p.el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+      e.preventDefault();
+    });
+    p.el.addEventListener('pointermove', function (e) {
+      if (!off) return;
+      p.x = clamp(e.clientX - off.x, 0, vw() - p.w);
+      p.y = clamp(innerHeight - e.clientY - off.y, 0, innerHeight - p.h);
+      p.place();
+    });
+    function drop() {
+      if (!off) return;
+      off = null;
+      p.held = false;
+      p.el.classList.remove('is-held');
+      if (overDuck(p)) given(p); else { p.vy = 0; fall(p); }
+    }
+    p.el.addEventListener('pointerup', drop);
+    p.el.addEventListener('pointercancel', drop);
+  }
+
+  // You handed it to him.
+  function given(p) {
+    if (mode === 'held' || mode === 'fly') { p.vy = 0; fall(p); return; }
+    if (p.kind === 'bread') eat(p);
+    else if (p.kind === 'sock') sniffSock(p, true);
+  }
+
+  // It landed on the floor: he goes over to it (unless he's busy).
+  function landed(p) {
+    if (p.kind !== 'bread' && p.kind !== 'sock') return;
+    setTimeout(function () {
+      if (p.gone || p.held || mode !== 'walk') return;
+      if (p.kind === 'bread') say(pick(['I say... is that BREAD?!', '*sniff sniff* By Jove, bread!']));
+      else say('*sniff* Good heavens, what IS that smell?');
+      chase = { prop: p, onCatch: function () { if (p.kind === 'bread') eat(p); else sniffSock(p, false); } };
+      pauseUntil = 0;
+    }, 400);
+  }
+
+  function busyFor(ms, cls, then) {
+    chase = null;
+    if (panelOpen) close();
+    setMode('busy');
+    if (cls) duck.classList.add(cls);
+    setTimeout(function () {
+      if (cls) duck.classList.remove(cls);
+      setMode('walk');
+      pauseUntil = performance.now() + 600;
+      if (then) then();
+    }, ms);
+  }
+
+  function eat(p) {
+    p.remove('is-eaten');
+    facing = p.x + p.w / 2 > x + W / 2 ? 1 : -1;
+    place();
+    sound('quack');
+    emote('crumb', 4);
+    var g = tier() === 'Grudge';
+    say(g ? '*munches* ...This changes nothing, mind you. *keeps munching*' : pick(['*CHOMP CHOMP* Capital! Simply capital!', 'Sourdough? My dear fellow, you shouldn’t have!', '*nom nom* Case closed: delicious.']), 2400);
+    busyFor(1600, 'is-eating', function () { feel(diminished('fed', 12), 'fed'); });
+  }
+
+  function sniffSock(p, handed) {
+    facing = p.x + p.w / 2 > x + W / 2 ? 1 : -1;
+    place();
+    say(handed ? 'Good heavens, a SOCK?! *gags*' : '*kicks the sock away* Most unsanitary!', 2400);
+    busyFor(900, 'is-disgusted', function () {
+      // Off it goes.
+      var dir = facing;
+      p.el.classList.add('is-kicked');
+      p.el.style.setProperty('--kick', (dir * 420) + 'px');
+      setTimeout(function () { p.remove(); }, 700);
+      if (handed) feel(-8, 'socked');
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Commands, typed in your bubble. None of them reach the server.
+
+  var COMMANDS = {
+    bread: { help: 'a slice of bread to give him (drag it to him)', run: function () {
+      makeProp('bread');
+      say(tier() === 'Grudge' ? '...Is that bread? *pretends not to look*' : 'I say! Is that for me?');
+      return true;
+    } },
+    sock: { help: 'an old sock. He won’t like it.', run: function () {
+      makeProp('sock');
+      say('*sniff* Something smells... most irregular.');
+      return true;
+    } },
+    pet: { help: 'give him a pat', run: function () {
+      var g = tier() === 'Grudge';
+      emote(g ? 'anger' : 'heart', g ? 1 : 4);
+      sound('squeak');
+      feel(g ? 1 : diminished('pet', 5), 'petted');
+      return g ? '*flinches* Kindly keep your hands to yourself.' : pick(['*leans into it* Oh, I say, that’s rather pleasant.', '*contented quack*', 'A little to the left... splendid.']);
+    } },
+    bath: { help: 'run him a bubble bath', run: function () {
+      bath();
+      return true;
+    } },
+    bug: { help: 'release a bug for him to catch', run: function () {
+      bugHunt();
+      return true;
+    } },
+    dance: { help: 'he dances', run: function () {
+      emote('note', 4);
+      say(tier() === 'Grudge' ? '*dances a stiff, disapproving quadrille*' : '*performs a jaunty music-hall jig*', 3000);
+      busyFor(3000, 'is-dancing');
+      return true;
+    } },
+    quack: { help: 'he quacks', run: function () {
+      sound('quack');
+      return tier() === 'Grudge' ? '...quack. *pointedly*' : 'QUACK! *ahem* I do beg your pardon.';
+    } },
+    help: { help: 'this list', run: function () {
+      return 'My repertoire, at your service: ' + Object.keys(COMMANDS).map(function (k) { return '/' + k; }).join(', ') + '. Or simply converse with me, of course.';
+    } },
+  };
+
+  function bath() {
+    var tubW = 120, tubH = 70;
+    var tub = el('div', 'dk-tub');
+    tub.innerHTML = PROP_SVG.tub;
+    var tx = clamp(x + W / 2 - tubW / 2, 4, vw() - tubW - 4);
+    tub.style.transform = 'translateX(' + tx + 'px)';
+    document.body.appendChild(tub);
+    target = x = tx + tubW / 2 - W / 2;
+    place();
+    sound('squeak');
+    var g = tier() === 'Grudge';
+    say(g ? '...Very well. A bath. This changes nothing.' : 'A bath! How civilised. Splendid!', 3000);
+    var bubbles = setInterval(function () { emote('bubble', 2); }, 400);
+    busyFor(6000, 'is-bathing', function () {
+      clearInterval(bubbles);
+      tub.classList.add('is-fading');
+      setTimeout(function () { tub.remove(); }, 500);
+      say(g ? '*sniffs* I suppose I feel marginally cleaner.' : 'Squeaky clean and ready for duty!');
+      feel(diminished('bath', 7), 'bathed');
+    });
+  }
+
+  function bugHunt() {
+    var fromLeft = x > vw() / 2;
+    var p = makeProp('bug', { w: 40, h: 28, x: fromLeft ? -40 : vw(), y: 0, draggable: false });
+    p.el.classList.toggle('is-flipped', !fromLeft);
+    var dir = fromLeft ? 1 : -1, last = performance.now(), started = last, caught = false;
+    say(tier() === 'Grudge' ? '...A bug? Purely professional interest, you understand.' : 'A BUG! The game is afoot!', 2400);
+    chase = { prop: p, onCatch: function () {
+      caught = true;
+      p.remove('is-caught');
+      emote('star', 2);
+      sound('quack');
+      say('Got you, you villain! Case closed.', 2400);
+      feel(diminished('bug', 4), 'played');
+    } };
+    pauseUntil = 0;
+    (function crawl(now) {
+      if (caught || p.gone) return;
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      // It scuttles along, and turns tail when he gets close.
+      var gap = (p.x + p.w / 2) - (x + W / 2);
+      if (Math.abs(gap) < 140) dir = gap > 0 ? 1 : -1;
+      else if (Math.random() < 0.01) dir = -dir;
+      p.x += dir * 62 * dt;
+      if (p.x < 0) { p.x = 0; dir = 1; }
+      if (p.x > vw() - p.w) { p.x = vw() - p.w; dir = -1; }
+      p.el.classList.toggle('is-flipped', dir < 0);
+      p.place();
+      if (now - started > 15000) {
+        chase = null;
+        p.remove('is-fading');
+        say('It escaped... but I shall have it next time.');
+        return;
+      }
+      requestAnimationFrame(crawl);
+    })(last);
+  }
+
+  function runCommand(text) {
+    var name = text.slice(1).trim().split(/\s+/)[0].toLowerCase();
+    var cmd = COMMANDS[name];
+    if (!cmd) return 'Hmm, “/' + name + '”? There is no such entry in my casebook. Try /help.';
+    if (mode === 'held' || mode === 'fly' || mode === 'dazed') return 'Kindly allow me a moment to collect myself!';
+    return cmd.run();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chat: two cartoon speech bubbles. Bill's pops up above him; yours pops up beside it, with the text box
+  // in it. Only the latest exchange is shown, but the whole conversation is sent with each message, so he
+  // remembers it.
+
+  var panelOpen = false;
+  var busy = false;
+  var chat, billBubble, billText, youBubble, youSaid, form, input, send, ideas, cmdList, endBox;
+
+  function button(cls, text, label) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    return b;
+  }
+
+  function buildChat() {
+    chat = el('div', 'dk-chat');
+    chat.setAttribute('role', 'dialog');
+    chat.setAttribute('aria-label', 'Chat with Inspector Bill');
+    chat.hidden = true;
+
+    // Bill's bubble
+    billBubble = el('div', 'dk-bubble dk-bubble-bill');
+    var closeBtn = button('dk-close', '×', 'Close the chat');
+    closeBtn.addEventListener('click', function () { close(); duck.focus(); });
+    billBubble.appendChild(closeBtn);
+    billBubble.appendChild(el('span', 'dk-who', 'Inspector Bill'));
+    billText = el('p', 'dk-line');
+    billText.setAttribute('aria-live', 'polite');
+    billBubble.appendChild(billText);
+
+    // Your bubble
+    youBubble = el('div', 'dk-bubble dk-bubble-you');
+    youSaid = el('p', 'dk-line dk-said');
+    youBubble.appendChild(youSaid);
+
+    ideas = el('div', 'dk-ideas');
+    IDEAS.forEach(function (t) {
+      var b = button('dk-idea', t);
+      b.addEventListener('click', function () { input.value = t; submit(); });
+      ideas.appendChild(b);
+    });
+    youBubble.appendChild(ideas);
+
+    // The command menu, shown while you type something starting with "/".
+    cmdList = el('div', 'dk-ideas dk-cmds');
+    cmdList.hidden = true;
+    youBubble.appendChild(cmdList);
+
+    form = el('form', 'dk-form');
+    input = el('textarea', 'dk-input');
+    input.rows = 2;
+    input.maxLength = MAX_CHARS;
+    input.placeholder = 'Say something to Bill… or type / for tricks';
+    input.setAttribute('aria-label', 'Your message to Inspector Bill. Start with a slash for commands, like /bread.');
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+    });
+    input.addEventListener('input', showCommands);
+    send = el('button', 'dk-send', '➜');
+    send.type = 'submit';
+    send.setAttribute('aria-label', 'Send');
+    form.appendChild(input);
+    form.appendChild(send);
+    form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+    youBubble.appendChild(form);
+
+    endBox = el('div', 'dk-end');
+    var again = button('dk-again', 'Open a new case');
+    again.addEventListener('click', function () {
+      convo = []; over = false; save();
+      sayBill(greeting());
+      showYou();
+    });
+    endBox.appendChild(again);
+    youBubble.appendChild(endBox);
+
+    var note = el('p', 'dk-note');
+    note.innerHTML = 'Bill’s replies are written by Claude, an AI model by Anthropic, so what you type is sent to Anthropic, with how Bill feels about you. Nothing is stored; please don’t type personal information. <a href="/privacy/#duck">Privacy</a> · ';
+    var shoo = button('dk-link', 'Shoo the duck');
+    shoo.title = 'Send Bill away until you close this tab';
+    shoo.addEventListener('click', function () {
+      close();
+      save({ gone: true });
+      duck.classList.add('is-leaving');
+      setTimeout(function () { duck.remove(); chat.remove(); props.forEach(function (p) { p.remove(); }); }, 600);
+    });
+    note.appendChild(shoo);
+    youBubble.appendChild(note);
+
+    chat.appendChild(billBubble);
+    chat.appendChild(youBubble);
+    chat.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); duck.focus(); } });
+    document.body.appendChild(chat);
+  }
+
+  function showCommands() {
+    var v = input.value;
+    if (v.charAt(0) !== '/' || /\s/.test(v.trim().slice(1))) { cmdList.hidden = true; ideas.hidden = convo.length > 0 || !base; positionBubbles(); return; }
+    var typed = v.slice(1).toLowerCase();
+    cmdList.innerHTML = '';
+    Object.keys(COMMANDS).filter(function (k) { return k.indexOf(typed) === 0; }).forEach(function (k) {
+      var b = button('dk-idea', '/' + k);
+      b.title = COMMANDS[k].help;
+      b.addEventListener('click', function () { input.value = '/' + k; submit(); });
+      cmdList.appendChild(b);
+    });
+    cmdList.hidden = !cmdList.firstChild;
+    ideas.hidden = true;
+    positionBubbles();
+  }
+
+  function pop(bubble) {
+    bubble.classList.remove('is-pop');
+    void bubble.offsetWidth;            // restart the animation
+    bubble.classList.add('is-pop');
+  }
+
+  // Bill says something: his bubble pops up again with the new line.
+  function sayBill(text) {
+    billBubble.classList.remove('is-thinking');
+    billText.innerHTML = '';
+    billText.appendChild(withLinks(text));
+    positionBubbles();
+    pop(billBubble);
+  }
+
+  function thinkBill() {
+    billBubble.classList.add('is-thinking');
+    billText.innerHTML = '<span class="dk-dots" aria-label="Bill is thinking"><i></i><i></i><i></i></span>';
+    positionBubbles();
+    pop(billBubble);
+  }
+
+  // Your bubble, ready for the next message (or "new case" when the conversation is over).
+  function showYou(restore) {
+    youSaid.hidden = true;
+    ideas.hidden = convo.length > 0 || !base;
+    cmdList.hidden = true;
+    form.hidden = over;
+    endBox.hidden = !over;
+    input.value = restore || '';
+    youBubble.hidden = false;
+    positionBubbles();
+    pop(youBubble);
+    if (!over) input.focus();
+  }
+
+  // Your bubble shows what you just said while Bill thinks.
+  function showSaid(text) {
+    youSaid.textContent = text;
+    youSaid.hidden = false;
+    ideas.hidden = cmdList.hidden = form.hidden = endBox.hidden = true;
+    positionBubbles();
+  }
+
+  function lastBillLine() {
+    for (var i = convo.length - 1; i >= 0; i--) if (convo[i].role === 'assistant') return convo[i].content;
+    return greeting();
+  }
+
+  function open() {
+    if (mode !== 'walk') return;
+    if (!chat) buildChat();
+    panelOpen = true;
+    duck.classList.remove('is-walking');
+    duck.classList.add('is-chatting');
+    duck.setAttribute('aria-expanded', 'true');
+    chat.hidden = false;
+    youBubble.hidden = true;
+    sayBill(lastBillLine());
+    save();
+    setTimeout(function () { if (panelOpen) showYou(); }, still ? 0 : 450);
+  }
+
+  function close() {
+    panelOpen = false;
+    if (chat) chat.hidden = true;
+    duck.classList.remove('is-chatting');
+    duck.setAttribute('aria-expanded', 'false');
+    pauseUntil = performance.now() + 1200;
+    save();
+  }
+
+  // Bill's bubble sits above him with its tail pointing at him. Yours sits above it, shifted towards the
+  // middle of the screen, with its tail pointing down at you, the reader.
+  function positionBubbles() {
+    if (!chat || chat.hidden) return;
+    var w = vw();
+    var mid = x + W / 2;
+    var gap = 8;
+
+    var bw = billBubble.offsetWidth;
+    var bLeft = Math.min(Math.max(gap, mid - bw / 2), w - bw - gap - 10);   // room for the × on its corner
+    var bBottom = W + 18 + y;
+    billBubble.style.left = bLeft + 'px';
+    billBubble.style.bottom = bBottom + 'px';
+    billBubble.style.setProperty('--tail', Math.min(Math.max(26, mid - bLeft), bw - 26) + 'px');
+
+    if (youBubble.hidden) return;
+    var yw = youBubble.offsetWidth;
+    var towardsLeft = mid > w / 2;
+    var yLeft = towardsLeft ? bLeft + bw * 0.35 - yw : bLeft + bw * 0.65;
+    yLeft = Math.min(Math.max(gap, yLeft), w - yw - gap);
+    youBubble.style.left = yLeft + 'px';
+    youBubble.style.bottom = (bBottom + billBubble.offsetHeight + 26) + 'px';
+    youBubble.classList.toggle('is-tail-right', !towardsLeft);
+  }
+  addEventListener('resize', function () { place(); positionBubbles(); });
+
+  duck.addEventListener('click', function () {
+    if (dragged || mode !== 'walk') return;
+    if (panelOpen) close(); else open();
+  });
+
+  function submit() {
+    if (busy || over) return;
+    var text = input.value.trim();
+    if (!text) return;
+
+    // Commands are played out right here.
+    if (text.charAt(0) === '/') {
+      var result = runCommand(text);
+      if (result === true) { input.value = ''; close(); return; }   // something happens on the page
+      sayBill(result);
+      showYou();
+      return;
+    }
+
+    if (!base) { sayBill(ERRORS.asleep); showYou(text); return; }
+    convo.push({ role: 'user', content: text, page: location.pathname });
+    busy = true;
+    send.disabled = true;
+    showSaid(text);
+    thinkBill();
+
+    fetch(base + '/duck', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: convo, attitude: { score: att.score, counts: att.counts, total: att.total,
+        recent: att.log.slice(-6).map(function (it) { return { e: it.e, m: Math.round((Date.now() - it.t) / 60000) }; }) } }),
+    }).then(function (res) {
+      return res.json().catch(function () { return { error: 'busy' }; });
+    }).catch(function () {
+      return { error: 'unreachable' };   // no answer at all: the relay is down or (locally) not running
+    }).then(function (data) {
+      busy = false;
+      send.disabled = false;
+      if (data.error) {
+        convo.pop();
+        sayBill(ERRORS[data.error] || '*drops magnifying glass* I beg your pardon, I seem to have lost the thread. Do try again in a moment.');
+        showYou(text);
+        return;
+      }
+      convo.push({ role: 'assistant', content: data.reply });
+      if (data.over) over = true;
+      save();
+      youBubble.hidden = true;
+      sayBill(data.reply);
+      // Something you said that really landed goes in his casebook too.
+      if (data.feeling) feel(data.feeling, data.feeling >= 4 ? 'kind' : data.feeling <= -4 ? 'rude' : null);
+      // A comic beat before your bubble pops up again.
+      setTimeout(function () { if (panelOpen) showYou(); }, still ? 0 : 650);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+
+  place();
+  if (!still) requestAnimationFrame(step);
+  else requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (mode === 'fly') { var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0; lastT = now; fly(dt); } else lastT = now; });
+  if (saved.open && !over) open();
+})();

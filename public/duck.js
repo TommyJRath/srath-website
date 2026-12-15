@@ -125,6 +125,47 @@
     return frag;
   }
 
+  // Loose feathers: they flutter down from where he is, rock from side to side, settle on the bottom of the
+  // screen and fade. One shared animation loop for all of them, and never more than 40 at a time.
+  var FEATHER_SVG = '<svg viewBox="0 0 20 34" aria-hidden="true"><path d="M10 33 Q9 20 10 2" stroke="#c99a2e" stroke-width="1.2" fill="none"/>' +
+    '<path d="M10 3 Q2 9 3 18 Q4 25 10 30 Q16 24 17 17 Q17 8 10 3 Z" fill="#f2c94c" stroke="#d9ab3a" stroke-width=".8"/>' +
+    '<path d="M10 9 L5 13 M10 14 L4 18 M10 19 L5 23 M10 9 L15 12 M10 14 L16 17 M10 19 L15 22" stroke="#e0b23a" stroke-width=".7"/></svg>';
+  var feathers = [], featherLoop = false;
+  function shed(count) {
+    var cx = x + W / 2, cy = y + W * 0.55;     // from his body, in pixels above the bottom of the screen
+    for (var i = 0; i < count && feathers.length < 40; i++) {
+      var f = { el: el('span', 'dk-feather'), x: cx + (Math.random() - 0.5) * W * 0.6, y: cy + (Math.random() - 0.3) * W * 0.4,
+        vx: (Math.random() - 0.5) * 160, vy: 40 + Math.random() * 90, phase: Math.random() * 6.3, spin: (Math.random() - 0.5) * 2, t: 0, landed: 0 };
+      f.el.innerHTML = FEATHER_SVG;
+      f.el.style.setProperty('--s', (0.7 + Math.random() * 0.5).toFixed(2));
+      document.body.appendChild(f.el);
+      feathers.push(f);
+    }
+    if (!featherLoop) { featherLoop = true; requestAnimationFrame(flutter); }
+  }
+  var flutterLast = 0;
+  function flutter(now) {
+    var dt = flutterLast ? Math.min(0.05, (now - flutterLast) / 1000) : 0;
+    flutterLast = now;
+    feathers = feathers.filter(function (f) {
+      f.t += dt;
+      if (!f.landed) {
+        f.vy -= 260 * dt;                        // a short puff upwards, then a slow fall...
+        if (f.vy < -55) f.vy = -55;              // ...held back by the air
+        f.vx *= 1 - 1.5 * dt;
+        f.x += (f.vx + Math.sin(f.t * 3 + f.phase) * 38) * dt;
+        f.y += f.vy * dt;
+        if (f.y <= 0) { f.y = 0; f.landed = now; }
+      }
+      var tilt = f.landed ? 80 : Math.sin(f.t * 3 + f.phase) * 35 + f.spin * 20;
+      f.el.style.transform = 'translate(' + f.x.toFixed(1) + 'px,' + (-f.y).toFixed(1) + 'px) rotate(' + tilt.toFixed(1) + 'deg)';
+      if (f.landed && now - f.landed > 4000) f.el.classList.add('is-fading');
+      if (f.landed && now - f.landed > 4600) { f.el.remove(); return false; }
+      return true;
+    });
+    if (feathers.length) requestAnimationFrame(flutter); else { featherLoop = false; flutterLast = 0; }
+  }
+
   // Little sounds, made on the spot with the Web Audio API (no sound files). Only after you've clicked something.
   var audio = null;
   function sound(kind) {
@@ -460,7 +501,7 @@
     var dx = e.clientX - grab.lastX;
     if (Math.abs(dx) > 12) {
       var dir = dx > 0 ? 1 : -1;
-      if (grab.dir && dir !== grab.dir) grab.turns.push(now);
+      if (grab.dir && dir !== grab.dir) { grab.turns.push(now); if (Math.abs(dx) > 20 && Math.random() < 0.5) shed(1); }
       grab.dir = dir;
       grab.lastX = e.clientX;
       grab.turns = grab.turns.filter(function (t) { return now - t < 1200; });
@@ -470,6 +511,7 @@
         say(pick(['I say! Stop that at once!', 'Good heavens, I’m all of a dither!', 'I feel quite seasick!']));
         sound('squeak');
         feel(-6, 'shaken');
+        shed(5);
       }
     }
     rot = clamp(dx * 1.5, -25, 25);
@@ -521,9 +563,10 @@
     rot += vx * dt * 0.9;
     flight.top = Math.max(flight.top, y);
     var right = vw() - W, top = innerHeight - W;
-    if (x < 0) { x = 0; vx = Math.abs(vx) * 0.6; sound('squeak'); }
-    if (x > right) { x = right; vx = -Math.abs(vx) * 0.6; sound('squeak'); }
-    if (y > top) { y = top; vy = -Math.abs(vy) * 0.5; sound('squeak'); }
+    // Slammed into the sides or the top of the screen: the harder, the more feathers.
+    if (x < 0) { slam(vx); x = 0; vx = Math.abs(vx) * 0.6; }
+    if (x > right) { slam(vx); x = right; vx = -Math.abs(vx) * 0.6; }
+    if (y > top) { slam(vy); y = top; vy = -Math.abs(vy) * 0.5; }
     if (y <= 0) {
       y = 0;
       if (vy < -320) {                    // bounce
@@ -555,6 +598,12 @@
       return;
     }
     place();
+  }
+
+  function slam(speed) {
+    sound('squeak');
+    var hard = Math.abs(speed);
+    if (hard > 350) shed(Math.min(7, 1 + Math.round(hard / 350)));
   }
 
   function land() {

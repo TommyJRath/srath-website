@@ -11,6 +11,7 @@
 .dk.is-left .dk-body { transform: scaleX(-1); }
 .dk.is-walking .dk-body svg { animation: dk-waddle .42s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 /* Legs swing from the hip, one after the other. */
+.dk.is-fleeing.is-walking .dk-body svg, .dk.is-fleeing.is-walking .dk-leg { animation-duration: .13s; }
 .dk-leg { transform-box: fill-box; transform-origin: 50% 0; }
 .dk.is-walking .dk-leg-front { animation: dk-step .42s ease-in-out infinite alternate; }
 .dk.is-walking .dk-leg-back { animation: dk-step .42s ease-in-out infinite alternate-reverse; }

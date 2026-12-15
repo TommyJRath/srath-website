@@ -448,7 +448,18 @@
       if (Math.abs(target - x) < 10 && (!chase.prop.y || chase.prop.y < 20)) { var c = chase; chase = null; c.onCatch(); return; }
     }
     var d = target - x;
-    if (Math.abs(d) < 2) { duck.classList.remove('is-walking'); if (!chase) pickTarget(now); return; }
+    if (Math.abs(d) < 2) {
+      duck.classList.remove('is-walking');
+      if (speedBoost > 1) {               // got away: he stops for a moment, his back still turned to you
+        speedBoost = 1;
+        clearTimeout(flee.t);
+        duck.classList.remove('is-fleeing');
+        pauseUntil = now + 1800;
+        return;
+      }
+      if (!chase) pickTarget(now);
+      return;
+    }
     facing = d > 0 ? 1 : -1;
     duck.classList.add('is-walking');
     x += facing * Math.min(Math.abs(d), SPEED * speedBoost * (chase ? 1.8 : 1) * dt);
@@ -464,15 +475,28 @@
   var grab = null;                      // { px, py, offX, offY, moved, samples: [{t, x, y}], turns: [times], dir }
   var dragged = false;                  // the click that ends a drag doesn't open the chat
 
+  // He scurries away from the pointer at a quick waddle (back the other way if he's in a corner).
+  function flee(fromX) {
+    var away = fromX > x + W / 2 ? -1 : 1;
+    if ((away < 0 && x < 60) || (away > 0 && x > maxX() - 60)) away = -away;
+    target = clamp(x + away * 200, 8, maxX());
+    chase = null;
+    pauseUntil = 0;
+    speedBoost = 6;
+    duck.classList.add('is-fleeing');
+    clearTimeout(flee.t);
+    flee.t = setTimeout(function () { speedBoost = 1; duck.classList.remove('is-fleeing'); }, 1200);
+  }
+
   duck.addEventListener('pointerdown', function (e) {
     if (mode === 'busy' || mode === 'fly') return;
     if (mode === 'chute') { rot = 0; }
     // When he holds a grudge, he sometimes dodges.
     if (tier() === 'Grudge' && mode === 'walk' && Math.random() < 0.4) {
-      x = clamp(x + (e.clientX > x + W / 2 ? -90 : 90), 8, maxX());
-      target = x;
-      place();
+      flee(e.clientX);
       say('Unhand me, you cad!');
+      dragged = true;                   // and the click that follows doesn't open the chat
+      setTimeout(function () { dragged = false; }, 300);
       e.preventDefault();
       return;
     }
@@ -524,12 +548,17 @@
     grab = null;
     if (!g.moved) return;
     setTimeout(function () { dragged = false; }, 0);
-    var s = g.samples, a = s[0], b = s[s.length - 1];
-    var dt = b && a && b.t > a.t ? (b.t - a.t) / 1000 : 1;
-    vx = b && a ? (b.x - a.x) / dt : 0;
-    vy = b && a ? (a.y - b.y) / dt : 0;     // up is positive
+    // How fast he was moving as you let go, from the last tenth of a second only: if you held still
+    // before letting go, he wasn't moving at all.
+    var now = performance.now();
+    var s = g.samples.filter(function (p) { return now - p.t < 100; }), a = s[0], b = s[s.length - 1];
+    var moving = s.length >= 2 && b.t > a.t;
+    var dt = moving ? (b.t - a.t) / 1000 : 1;
+    vx = moving ? (b.x - a.x) / dt : 0;
+    vy = moving ? (a.y - b.y) / dt : 0;     // up is positive
     var speed = Math.hypot(vx, vy);
-    if (speed <= 300 && y > 60) {           // let go gently, up in the air: out comes the parachute
+    // Up in the air without much sideways speed (and not flung hard up or down): out comes the parachute.
+    if (y > 50 && Math.abs(vx) < 450 && Math.abs(vy) < 900) {
       vx = clamp(vx * 0.2, -40, 40);
       chuteT = 0;
       setMode('chute');

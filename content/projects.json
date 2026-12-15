@@ -37,5 +37,48 @@
       { "src": "/images/projects/trader-dashboard/replay.png", "alt": "Replaying a past trading day with the future hidden on the chart" },
       { "src": "/images/projects/trader-dashboard/strategies.png", "alt": "Strategies page listing built-in entry strategies to compare" }
     ]
+  },
+  {
+    "slug": "inspector-bill",
+    "name": "Inspector Bill",
+    "type": "Website character",
+    "status": "Live on every page",
+    "description": "A rubber duck detective who walks along the bottom of this website, answers questions about it and helps you hunt bugs in your code.",
+    "tagline": "A rubber duck detective who walks along the bottom of this website, answers questions about it and helps you hunt bugs in your code.",
+    "body": "Inspector Bill is the duck at the bottom of the screen. Click him and he asks what you are looking for. He knows every page on the site, so he can point you to an app, a tool or a game, send recruiters and anyone who wants to get in touch to the contact page, or act as a rubber duck while you talk through a bug. He speaks like an old English detective.\n\nHis replies are written by Claude, Anthropic's AI model (Claude Haiku), through a small Cloudflare Worker. The API key stays on the Worker, never in the page. The Worker holds a hard spending cap per day and per month, and limits how many messages one visitor can send in an hour. Links in his replies are only shown for pages that really exist on the site.\n\nHe also remembers how you treat him. Throw him across the screen, shake him or feed him a sock, and he holds a grudge and tells you exactly what you did and when. Give him bread or say sorry and he warms up again. That memory stays in your own browser.\n\nThe rest is for fun. He has a wardrobe that follows the calendar and the clock, naps at night, climbs onto headings, sheds feathers when shaken and opens a parachute when you let go of him gently. Every day a tiny muddy footprint is hidden somewhere on the site; find it and he writes up the case. Now and then Constable Dave, a well-meaning but hopeless colleague, wanders past.",
+    "features": [
+      "Answers questions about the site and links only to pages that exist",
+      "Rubber duck debugging, with an interrogation mode (/interrogate)",
+      "Remembers what you did to him, and says so",
+      "Pick him up, throw him, shake him or let him float down by parachute",
+      "Outfits by date and time: Santa hat, night cap, sunglasses, pumpkin, coffee",
+      "A daily hidden clue, a casebook (/case), a pond (/pond) and Constable Dave",
+      "Type /help in his chat for the full list of commands"
+    ],
+    "tech": [
+      "JavaScript: the duck, his physics and animation, no libraries",
+      "SVG and CSS: his drawing, outfits and moves",
+      "Cloudflare Workers and Durable Objects: the relay, spending cap and rate limit",
+      "Claude API (Claude Haiku): his replies, as structured JSON",
+      "Browser storage: the conversation per tab and his memory of you"
+    ],
+    "screenshots": [
+      {
+        "src": "/images/projects/inspector-bill/chat.png",
+        "alt": "Inspector Bill in his Santa hat, pointing a recruiter to the contact page"
+      },
+      {
+        "src": "/images/projects/inspector-bill/interrogate.png",
+        "alt": "Interrogation mode: the page goes dark and a lamp shines on your message"
+      },
+      {
+        "src": "/images/projects/inspector-bill/pond.png",
+        "alt": "Bill swimming in the pond while Constable Dave walks in saying Evening all"
+      },
+      {
+        "src": "/images/projects/inspector-bill/outfits.png",
+        "alt": "Bill's six outfits: deerstalker, Santa hat, night cap, sunglasses, pumpkin and coffee"
+      }
+    ]
   }
 ]

@@ -398,6 +398,9 @@
     lastT = now;
     if (mode === 'fly') return fly(dt);
     if (mode === 'chute') return floatDown(dt);
+    // Safety net: walking always happens upright and on the ground. If he's somehow up in the air, he falls.
+    if (mode === 'walk' && y > 0) { flight = { thrown: false, top: y }; vx = vy = 0; setMode('fly'); return; }
+    if (mode === 'walk' && rot) { rot = 0; place(); }
     if (mode !== 'walk' || panelOpen || now < pauseUntil) return;
     if (chase) {
       target = clamp(chase.prop.x - W / 2 + chase.prop.w / 2, 8, maxX());
@@ -566,7 +569,8 @@
       emote('star', 3);
       say(f.thrown ? pick(['QUAAACK!', 'Was that strictly NECESSARY?!', 'My monocle! Where is my monocle?!', 'I shall be writing to The Times about this!', 'You ruffian! You utter cad!']) : 'Oof! Mind how you go!', 2600);
       feel(f.thrown ? -12 : -4, f.thrown ? 'thrown' : 'dropped');
-      setTimeout(function () { setMode('walk'); pauseUntil = performance.now() + 800; }, 2600);
+      // Only if he's still dazed: you may have picked him up (or thrown him again) in the meantime.
+      setTimeout(function () { if (mode === 'dazed') { setMode('walk'); pauseUntil = performance.now() + 800; } }, 2600);
     } else {
       setMode('walk');
       say('*lands with dignity*');

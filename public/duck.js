@@ -1279,40 +1279,123 @@
     clearTimeout(dave.qt);
     dave.qt = setTimeout(function () { if (dave) dave.el.classList.remove('is-quipping'); }, 2400);
   }
+  var DAVE_HELD = ['Am I under arrest?', 'Steady on, sir!', 'Ooh, I can see the station from here!', 'Is this regulation?', 'Put me down, I’m on duty!'];
+  var DAVE_LANDED = ['Oof! Steady on!', 'I’m all right! I’m all right.', 'Right. Where was I?', 'That’ll go in my report.', 'Did anyone get the number of that cursor?'];
+  var BILL_ON_DAVE = ['*sighs* Do put him down when you’re finished.', 'Leave the constable be. Actually... carry on.', 'He’ll only walk into a wall again, you know.', 'Most irregular. Though I can’t say he didn’t have it coming.'];
   function daveVisit() {
     if (dave || document.hidden) return;
     var fromLeft = x > vw() / 2;
-    var d = { x: fromLeft ? -W : vw(), dir: fromLeft ? 1 : -1, t: 0, el: el('div', 'dk dk-dave is-walking'), quip: el('span', 'dk-quip'), leaving: false, bumpAt: 0 };
+    var d = { x: fromLeft ? -W : vw(), y: 0, vx: 0, vy: 0, rot: 0, mode: 'walk', dir: fromLeft ? 1 : -1, t: 0,
+      el: el('div', 'dk dk-dave is-walking'), quip: el('span', 'dk-quip'), leaving: false, bumpAt: 0, thrownAt: 0 };
     d.el.setAttribute('aria-hidden', 'true');
     d.el.innerHTML = '<span class="dk-spin"><span class="dk-body">' + DAVE_SVG + '</span></span>';
     d.el.appendChild(d.quip);
     document.body.appendChild(d.el);
+    var dspin = d.el.querySelector('.dk-spin');
     dave = d;
     daveSay('Evening all.');
     setTimeout(function () { if (mode === 'walk') say('*sighs* Constable Dave.', 2600); }, 1800);
+
+    function setDave(m) {
+      d.mode = m;
+      ['walking', 'held', 'flying', 'dazed'].forEach(function (k) { d.el.classList.remove('is-' + k); });
+      d.el.classList.add('is-' + (m === 'walk' ? 'walking' : m === 'fly' ? 'flying' : m));
+    }
+
+    // Pick him up, shake him, throw him: the same physics as Bill, but no memory and no grudge.
+    d.el.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      var r = d.el.getBoundingClientRect(), offX = e.clientX - r.left, offY = e.clientY - r.top, samples = [], last = 0;
+      if (d.leaving) { d.leaving = false; d.t = 14; }   // grabbed on his way out: he stays a little longer
+      setDave('held');
+      d.rot = 0;
+      daveSay(pick(DAVE_HELD));
+      function move(ev) {
+        d.x = clamp(ev.clientX - offX, -W / 2, vw() - W / 2);
+        d.y = clamp(innerHeight - (ev.clientY - offY) - W, 0, innerHeight - W);
+        var now = performance.now();
+        samples.push({ t: now, x: d.x, y: d.y });
+        while (samples.length && now - samples[0].t > 100) samples.shift();
+        if (samples.length > 2) {
+          var a = samples[samples.length - 3], b = samples[samples.length - 1];
+          d.rot = clamp((b.x - a.x) * 0.6, -35, 35);         // swings as you wave him about
+        }
+        if (now - last > 16) { last = now; drawDave(); }
+      }
+      function up() {
+        removeEventListener('pointermove', move);
+        removeEventListener('pointerup', up);
+        removeEventListener('pointercancel', up);
+        var a = samples[0], b = samples[samples.length - 1], dt = a && b ? (b.t - a.t) / 1000 : 0;
+        d.vx = dt > 0.02 ? clamp((b.x - a.x) / dt, -2400, 2400) : 0;
+        d.vy = dt > 0.02 ? clamp((b.y - a.y) / dt, -2400, 2400) : 0;
+        d.thrownAt = performance.now();
+        setDave('fly');
+        if (Math.hypot(d.vx, d.vy) > 650 && mode === 'walk' && !panelOpen && Math.random() < 0.6) {
+          setTimeout(function () { if (mode === 'walk' && !panelOpen) say(pick(BILL_ON_DAVE), 2800); }, 900);
+        }
+      }
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+      addEventListener('pointercancel', up);
+    });
+
+    function drawDave() {
+      d.el.style.transform = 'translate(' + d.x.toFixed(1) + 'px,' + (-d.y).toFixed(1) + 'px)';
+      dspin.style.transform = d.rot ? 'rotate(' + d.rot.toFixed(1) + 'deg)' : '';
+    }
+
+    function flyDave(dt) {
+      d.vy -= 1800 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.rot += d.vx * dt * 0.9;
+      var hard = 0;
+      if (d.x < 0) { d.x = 0; hard = Math.abs(d.vx); d.vx = Math.abs(d.vx) * 0.45; }
+      if (d.x > vw() - W) { d.x = vw() - W; hard = Math.abs(d.vx); d.vx = -Math.abs(d.vx) * 0.45; }
+      if (d.y > innerHeight - W) { d.y = innerHeight - W; hard = Math.abs(d.vy); d.vy = -Math.abs(d.vy) * 0.3; }
+      if (hard > 700) daveSay('Oof!');
+      if (d.y <= 0) {
+        d.y = 0;
+        if (d.vy < -500) { d.vy = -d.vy * 0.35; d.vx *= 0.7; return; }   // bounces
+        var wasThrown = Math.hypot(d.vx, d.vy) > 300 || Math.abs(d.rot % 360) > 40;
+        d.vx = d.vy = 0;
+        d.rot = 0;
+        if (wasThrown) {
+          setDave('dazed');
+          daveSay(pick(DAVE_LANDED));
+          setTimeout(function () { if (dave === d && d.mode === 'dazed') setDave('walk'); }, 1400);
+        } else setDave('walk');
+      }
+    }
+
     var last = performance.now(), nextLine = last + 5000, turnAt = last + 4000 + Math.random() * 4000;
     (function walk(now) {
       if (dave !== d) return;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      d.t += dt;
-      if (!d.leaving && now > turnAt) { d.dir = -d.dir; turnAt = now + 3000 + Math.random() * 4000; }   // the wrong way, again
-      if (!d.leaving && d.t > 24) { d.leaving = true; daveSay('Right you are, Inspector! Off I go.'); }
-      d.x += d.dir * 32 * dt;
-      if (!d.leaving) {
-        if (d.x < 4) { d.x = 4; d.dir = 1; daveSay('Oof.'); }
-        if (d.x > vw() - W - 4) { d.x = vw() - W - 4; d.dir = -1; daveSay('Oof.'); }
-        if (Math.abs(d.x - x) < W * 0.6 && y === 0 && now - d.bumpAt > 6000) {
-          d.bumpAt = now;
-          d.dir = d.x < x ? -1 : 1;
-          daveSay('Oof. Sorry, guv.');
-          if (mode === 'walk' && !panelOpen) say(pick(['Watch where you\u2019re going, Dave!', '*sighs deeply*', 'Dave. DAVE.']), 2400);
+      if (d.mode === 'fly') flyDave(dt);
+      if (d.mode === 'walk') {
+        d.t += dt;
+        if (!d.leaving && now > turnAt) { d.dir = -d.dir; turnAt = now + 3000 + Math.random() * 4000; }   // the wrong way, again
+        if (!d.leaving && d.t > 24) { d.leaving = true; daveSay('Right you are, Inspector! Off I go.'); }
+        d.x += d.dir * 32 * dt;
+        if (!d.leaving) {
+          if (d.x < 4) { d.x = 4; d.dir = 1; daveSay('Oof.'); }
+          if (d.x > vw() - W - 4) { d.x = vw() - W - 4; d.dir = -1; daveSay('Oof.'); }
+          if (Math.abs(d.x - x) < W * 0.6 && y === 0 && now - d.bumpAt > 6000) {
+            d.bumpAt = now;
+            d.dir = d.x < x ? -1 : 1;
+            daveSay('Oof. Sorry, guv.');
+            if (mode === 'walk' && !panelOpen) say(pick(['Watch where you’re going, Dave!', '*sighs deeply*', 'Dave. DAVE.']), 2400);
+          }
         }
+        if (now > nextLine && !d.leaving) { daveSay(pick(DAVE_LINES)); nextLine = now + 5500 + Math.random() * 3000; }
       }
-      if (now > nextLine && !d.leaving) { daveSay(pick(DAVE_LINES)); nextLine = now + 5500 + Math.random() * 3000; }
-      d.el.style.transform = 'translateX(' + d.x.toFixed(1) + 'px)';
-      d.el.classList.toggle('is-left', d.dir < 0);
-      d.el.classList.toggle('is-swimming', !!pond);   // in the pond he swims too
+      drawDave();
+      d.el.classList.toggle('is-left', d.mode === 'fly' ? d.vx < 0 : d.dir < 0);
+      d.el.classList.toggle('is-swimming', !!pond && d.mode === 'walk');   // in the pond he swims too
       if (d.leaving && (d.x < -W - 20 || d.x > vw() + 20)) { d.el.remove(); dave = null; return; }
       requestAnimationFrame(walk);
     })(last);

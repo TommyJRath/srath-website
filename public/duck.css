@@ -77,7 +77,8 @@ html.dk-flipped body { transform: rotate(180deg); }
 body { transition: transform .6s cubic-bezier(.5, 0, .3, 1); }
 
 /* Constable Dave: a paler duck in a police helmet. Just walks about; you can't pick him up. */
-.dk-dave { pointer-events: none; cursor: default; }
+.dk-dave { cursor: grab; touch-action: none; user-select: none; }
+.dk-dave.is-held { cursor: grabbing; z-index: 62; }
 .dk-dave .dk-mono { display: none; }
 
 /* The pond. Bill swims in it: lower in the water, bobbing, no legs to be seen. */

@@ -23,7 +23,7 @@
   var base = local ? 'http://127.0.0.1:8787' : (script.getAttribute('data-relay') || '').replace(/^ws/, 'http');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var IDEAS = ['An app for my phone', 'A game to play', 'I\u2019m a recruiter', 'I need to get in touch', 'Help finding a bug in my code'];
+  var IDEAS = ['An app for my phone', 'A game to play', 'I need to get in touch', 'Help finding a bug in my code'];
   var GREETINGS = {
     Devoted: '*doffs deerstalker* My dearest friend, you have returned! Inspector Bill, entirely at your service. Now then, what are you looking for on the site today?',
     Friendly: '*adjusts monocle* Ah, a familiar face! Capital. Inspector Bill of the Yard, at your service. What are you looking for on the site today? An app, a tool, a game?',

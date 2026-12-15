@@ -1512,9 +1512,16 @@
 
     form = el('form', 'dk-form');
     input = el('textarea', 'dk-input');
-    input.rows = 2;
+    input.rows = 1;
     input.maxLength = MAX_CHARS;
-    input.placeholder = 'Say something to Bill… or type / for tricks';
+    input.placeholder = 'Ask Bill… or /help';
+    // One line to start with; it grows as you type, up to four lines.
+    input.addEventListener('input', function () {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight + 4, 100) + 'px';
+      input.style.overflowY = input.scrollHeight + 4 > 100 ? 'auto' : 'hidden';   // a scrollbar only when it's full
+      positionBubbles();
+    });
     input.setAttribute('aria-label', 'Your message to Inspector Bill. Start with a slash for commands, like /bread.');
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
@@ -1539,8 +1546,8 @@
     youBubble.appendChild(endBox);
 
     var note = el('p', 'dk-note');
-    note.innerHTML = 'Bill’s replies are written by Claude, an AI model by Anthropic, so what you type is sent to Anthropic, with how Bill feels about you. Nothing is stored; please don’t type personal information. <a href="/privacy/#duck">Privacy</a> · ';
-    var shoo = button('dk-link', 'Shoo the duck');
+    note.innerHTML = 'Replies by Claude, Anthropic\u2019s AI: what you type goes to Anthropic. No personal info, please. <a href="/privacy/#duck">Privacy</a> · ';
+    var shoo = button('dk-link', 'Shoo');
     shoo.title = 'Send Bill away until you close this tab';
     shoo.addEventListener('click', function () {
       close();

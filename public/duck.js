@@ -278,7 +278,7 @@
   var DID = {
     thrown: 'You threw me across the screen', dropped: 'You dropped me from a great height', shaken: 'You shook me like a cocktail',
     socked: 'You tried to feed me an old sock', rude: 'You were frightfully rude to me', woken: 'You woke me from my nap', solved: 'You solved a mystery with me',
-    fed: 'You gave me bread', bathed: 'You ran me a bubble bath', petted: 'You gave me a pat', played: 'You let me chase a bug', kind: 'You said such kind things',
+    fed: 'You gave me bread', bathed: 'You ran me a bubble bath', petted: 'You gave me a pat', played: 'You let me chase a bug', hatted: 'You fetched my hat for me', kind: 'You said such kind things',
   };
   var BAD = { thrown: 1, dropped: 1, shaken: 1, socked: 1, rude: 1, woken: 1 };
   var NUMBERS = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times', 'ten times'];
@@ -326,7 +326,7 @@
 
   // Now and then, while he wanders, he brings up something you did.
   var BAD_IDLE = { thrown: 'My tail feathers still ache from that throw.', dropped: 'Still dizzy from that fall.', shaken: 'Still seasick from all that shaking.', socked: 'I can still smell that sock.', woken: '*yawns pointedly*', rude: 'I haven\u2019t forgotten what you said.' };
-  var GOOD_IDLE = { fed: 'Still thinking about that bread\u2026', bathed: 'Still squeaky clean, thanks to you.', petted: '*remembers the pat fondly*', played: 'That bug chase was capital sport!', solved: 'What a splendid bit of detective work that was!', kind: 'You said such kind things.' };
+  var GOOD_IDLE = { fed: 'Still thinking about that bread\u2026', bathed: 'Still squeaky clean, thanks to you.', petted: '*remembers the pat fondly*', played: 'That bug chase was capital sport!', hatted: '*taps hat* Still grateful you fetched this.', solved: 'What a splendid bit of detective work that was!', kind: 'You said such kind things.' };
   function idleLine(t) {
     var last = null;
     for (var i = att.log.length - 1; i >= 0 && !last; i--) {
@@ -757,9 +757,19 @@
     for (var i = 0; i < els.length && list.length < 40; i++) {
       var e = els[i];
       if (e.closest('.dk-chat')) continue;
-      var r = e.getBoundingClientRect();
-      if (r.width < 70 || r.height < 12 || r.top < 40 || r.top > innerHeight - W - 10 || r.right < 0 || r.left > vw()) continue;
-      list.push({ el: e, left: r.left, right: r.right, y: innerHeight - r.top });
+      var r = e.getBoundingClientRect(), top = r.top;
+      // A heading's box is taller and wider than its words: stand on the letters of its first line instead.
+      if (/^H[1-3]$/.test(e.tagName)) {
+        var range = document.createRange();
+        range.selectNodeContents(e);
+        var line = range.getClientRects()[0];
+        if (!line) continue;
+        var size = parseFloat(getComputedStyle(e).fontSize) || 16;
+        r = { left: line.left, right: line.right, width: line.width, height: line.height };
+        top = line.top + (line.height - size) / 2 + size * 0.2;   // roughly the top of the capital letters
+      }
+      if (r.width < 70 || r.height < 12 || top < 40 || top > innerHeight - W - 10 || r.right < 0 || r.left > vw()) continue;
+      list.push({ el: e, left: r.left, right: r.right, y: innerHeight - top });
     }
     return list;
   }
@@ -844,9 +854,14 @@
     duck.classList.add('no-hat');
     lostHat = h;
     setTimeout(function () { say(pick(['My HAT!', 'Good heavens, my hat!']), 1800); }, 500);
+    grabbableHat(h);
+    hatFalls(h);
+  }
+  function hatFalls(h) {
+    h.landed = false;
     var last = performance.now();
     (function tick(now) {
-      if (!lostHat || lostHat !== h) return;
+      if (!lostHat || lostHat !== h || h.held) return;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       h.vy -= 1800 * dt;
@@ -860,17 +875,66 @@
         if (h.vy < -260) { h.vy = -h.vy * 0.35; h.vx *= 0.6; }
         else { h.landed = true; h.spin = 0; }
       }
-      h.el.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + (-h.y).toFixed(1) + 'px) rotate(' + h.spin.toFixed(0) + 'deg)';
+      placeHat(h);
       if (!h.landed) requestAnimationFrame(tick);
     })(last);
   }
-  function hatBackOn() {
+  function placeHat(h) { h.el.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + (-h.y).toFixed(1) + 'px) rotate(' + h.spin.toFixed(0) + 'deg)'; }
+
+  // You can pick the hat up and bring it back to him: drop it on his head and he puts it on, most grateful.
+  // Let go anywhere else and it falls again, and he goes after it himself.
+  function grabbableHat(h) {
+    h.el.setAttribute('role', 'button');
+    h.el.setAttribute('aria-label', 'Inspector Bill\u2019s hat. Drag it back onto his head.');
+    h.el.addEventListener('pointerdown', function (e) {
+      if (lostHat !== h) return;
+      e.preventDefault();
+      h.held = true;
+      h.spin = 0;
+      if (chase && chase.prop === h) chase = null;
+      h.el.classList.add('is-held');
+      var dx = e.clientX - h.x, dy = (innerHeight - e.clientY) - h.y, samples = [];
+      function move(ev) {
+        h.x = clamp(ev.clientX - dx, 0, vw() - h.w);
+        h.y = clamp(innerHeight - ev.clientY - dy, 0, innerHeight - 30);
+        samples.push({ t: performance.now(), x: h.x, y: h.y });
+        if (samples.length > 6) samples.shift();
+        placeHat(h);
+      }
+      function up() {
+        removeEventListener('pointermove', move);
+        removeEventListener('pointerup', up);
+        removeEventListener('pointercancel', up);
+        h.held = false;
+        h.el.classList.remove('is-held');
+        if (lostHat !== h) return;
+        // Over his head? (head is the top right part of the duck)
+        var hx = h.x + h.w / 2, hy = h.y + 12, headX = x + W * 0.62, headY = y + W * 0.8;
+        if (mode !== 'held' && mode !== 'fly' && Math.abs(hx - headX) < 46 && Math.abs(hy - headY) < 46) { hatBackOn(true); return; }
+        var a = samples[0], b = samples[samples.length - 1], dt = a && b ? (b.t - a.t) / 1000 : 0;
+        h.vx = dt > 0.01 ? clamp((b.x - a.x) / dt, -900, 900) : 0;
+        h.vy = dt > 0.01 ? clamp((b.y - a.y) / dt, -900, 900) : 0;
+        hatFalls(h);
+      }
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+      addEventListener('pointercancel', up);
+    });
+  }
+
+  function hatBackOn(byYou) {
     if (!lostHat) return;
     lostHat.el.remove();
     lostHat = null;
     duck.classList.remove('no-hat');
+    if (chase && chase.onCatch === hatBackOn) chase = null;
     sound('squeak');
-    say(pick(['*mutters* Fetch your own hat, they said...', '*plonks hat back on* Now, where was I?', 'A detective is nothing without his hat.']), 2600);
+    if (byYou) {
+      feel(3, 'hatted');            // hearts come with the feeling
+      say(pick(['My hat! Splendid, my dear fellow, most obliging.', '*straightens hat* Thank you kindly. A gentleman never forgets.', 'Ah, a fellow of good breeding! Much obliged.']), 2800);
+    } else {
+      say(pick(['*mutters* Fetch your own hat, they said...', '*plonks hat back on* Now, where was I?', 'A detective is nothing without his hat.']), 2600);
+    }
     pauseUntil = performance.now() + 1500;
   }
 
@@ -1248,6 +1312,7 @@
       if (now > nextLine && !d.leaving) { daveSay(pick(DAVE_LINES)); nextLine = now + 5500 + Math.random() * 3000; }
       d.el.style.transform = 'translateX(' + d.x.toFixed(1) + 'px)';
       d.el.classList.toggle('is-left', d.dir < 0);
+      d.el.classList.toggle('is-swimming', !!pond);   // in the pond he swims too
       if (d.leaving && (d.x < -W - 20 || d.x > vw() + 20)) { d.el.remove(); dave = null; return; }
       requestAnimationFrame(walk);
     })(last);
@@ -1260,6 +1325,19 @@
     if (pond) return false;
     pond = el('div', 'dk-pond');
     pond.setAttribute('aria-hidden', 'true');
+    // Lily pads floating on the surface, some with a flower, spread out at random.
+    var pads = 3 + Math.floor(vw() / 400), slot = 100 / pads;
+    for (var i = 0; i < pads; i++) {
+      var pad = el('span', 'dk-lily');
+      var flower = Math.random() < 0.4;
+      pad.innerHTML = '<svg viewBox="0 0 40 16" aria-hidden="true"><path d="M20 8 L36 3.5 A18 6.5 0 1 1 26 2 Z" fill="#4f8a3c"/><path d="M20 8 L36 3.5 A18 6.5 0 1 1 26 2 Z" fill="none" stroke="#3a6b2c" stroke-width="1"/>' +
+        '<path d="M20 8 L8 4 M20 8 L10 12 M20 8 L28 13" stroke="#6aa553" stroke-width=".8"/>' +
+        (flower ? '<g transform="translate(17 3)"><path d="M3 4 L0 0 L4 2 L6 -2 L8 2 L12 0 L9 4 Z" fill="#f2a7c3"/><circle cx="6" cy="3" r="1.4" fill="#f7d35a"/></g>' : '') + '</svg>';
+      pad.style.left = (i * slot + Math.random() * slot * 0.6) + '%';
+      pad.style.scale = (0.8 + Math.random() * 0.5).toFixed(2);
+      pad.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's';
+      pond.appendChild(pad);
+    }
     document.body.appendChild(pond);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (pond) pond.classList.add('is-full'); }); });
     duck.classList.add('is-swimming');

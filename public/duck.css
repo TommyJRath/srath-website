@@ -69,7 +69,8 @@
 .dk-wing { transform-box: fill-box; transform-origin: 20% 50%; }
 .dk.is-waving .dk-wing { animation: dk-wave .25s ease-in-out 6 alternate; }
 .dk.is-inspecting .dk-body svg { transform: rotate(14deg) translateY(2px); transform-origin: 50% 90%; transition: transform .2s; }
-.dk-lost-hat { position: fixed; left: 0; bottom: 0; z-index: 59; width: 46px; height: 24px; pointer-events: none; }
+.dk-lost-hat { position: fixed; left: 0; bottom: 0; z-index: 61; width: 46px; height: 24px; cursor: grab; touch-action: none; user-select: none; }
+.dk-lost-hat.is-held { cursor: grabbing; z-index: 62; filter: drop-shadow(0 8px 5px rgba(0, 0, 0, .4)); }
 .dk-lost-hat svg { display: block; width: 100%; height: 100%; overflow: visible; }
 /* The whole page flips over for a moment. */
 html.dk-flipped body { transform: rotate(180deg); }
@@ -80,10 +81,17 @@ body { transition: transform .6s cubic-bezier(.5, 0, .3, 1); }
 .dk-dave .dk-mono { display: none; }
 
 /* The pond. Bill swims in it: lower in the water, bobbing, no legs to be seen. */
-.dk-pond { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 60; pointer-events: none;
+.dk-pond { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 58; pointer-events: none;
   background: linear-gradient(rgba(122, 176, 220, .55), rgba(52, 104, 160, .8)); border-top: 2px solid rgba(207, 227, 242, .7); transition: height .9s var(--ease); }
 .dk-pond.is-full { height: 30px; }
-.dk.is-swimming .dk-spin { translate: 0 18px; animation: dk-paddle 1.6s ease-in-out infinite; }
+.dk-lily { position: absolute; top: -6px; width: 40px; height: 16px; opacity: 0; transition: opacity .6s .5s; animation: dk-bob 3s ease-in-out infinite; }
+.dk-lily svg { display: block; width: 100%; height: 100%; }
+.dk-pond.is-full .dk-lily { opacity: 1; }
+.dk.is-swimming .dk-spin { translate: 0 -14px; animation: dk-paddle 1.6s ease-in-out infinite; }
+/* The water in front of him: a see-through band with a bright waterline, so he floats in the pond, not under it. */
+.dk.is-swimming::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 30px; pointer-events: none;
+  background: linear-gradient(rgba(122, 176, 220, .3), rgba(52, 104, 160, .5)); border-top: 2px solid rgba(207, 227, 242, .7);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 .dk.is-swimming .dk-leg, .dk.is-swimming .dk-shadow { opacity: 0; }
 .dk.is-swimming.is-walking .dk-body svg { animation: none; }
 
@@ -226,7 +234,8 @@ body { transition: transform .6s cubic-bezier(.5, 0, .3, 1); }
 @keyframes dk-breathe { 50% { transform: scale(1.03, .97); } }
 @keyframes dk-sneeze { 30% { transform: rotate(-16deg) translateX(-4px); } 60% { transform: rotate(8deg); } }
 @keyframes dk-wave { from { transform: rotate(0); } to { transform: rotate(-38deg); } }
-@keyframes dk-paddle { 50% { translate: 0 21px; } }
+@keyframes dk-bob { 50% { translate: 0 2px; rotate: 2deg; } }
+@keyframes dk-paddle { 50% { translate: 0 -11px; } }
 @keyframes dk-waddle { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-2px); } }
 @keyframes dk-step { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
 @keyframes dk-hop { 40% { transform: translateY(-9px); } }

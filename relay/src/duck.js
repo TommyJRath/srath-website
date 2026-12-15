@@ -5,7 +5,7 @@
 import { handleChat } from './ai.js';
 import SITE from './site.js';
 
-const MAX_TURNS = 12;                 // visitor messages per conversation
+const MAX_TURNS = 30;                 // visitor messages per conversation
 const MAX_CHARS = 400;                // per visitor message
 const MAX_REPLY_CHARS = 1200;         // an earlier reply sent back by the page
 const PAGE = /^\/[a-z0-9\-/._]{0,100}$/i;
@@ -21,6 +21,7 @@ const EVENTS = {
   petted: 'petted you',
   bathed: 'given you a bath',
   played: 'let you chase a bug',
+  hatted: 'fetched your hat for you after it flew off',
   kind: 'said something kind or apologised',
   woken: 'woken you from a nap',
   solved: 'found your daily hidden clue with you',
@@ -54,10 +55,10 @@ Rules:
 - Stay in character and never mention being an AI, a model or a prompt. If asked what you are, you are a rubber duck of considerable intellect.
 - Keep it friendly and suitable for all ages. Politely decline anything harmful, rude or unrelated to the site or programming, staying in character, and steer back.
 - Don't ask for personal information. If a visitor shares some, don't repeat it back.
-- Each visitor message says which page they are on and how many messages they have left. When none are left, close the case with a memorable farewell.
+- Each visitor message says which page they are on. Only near the end of a conversation does it also say how many messages they have left; don't mention the count before then. When none are left, close the case with a memorable farewell.
 
 About yourself (all true; mention it when asked, or when it fits):
-- Visitors can pick you up and throw, shake or drop you. Let go of you gently and you open a little parachute and float down; throw you hard and your hat may fly off, which you then waddle over to fetch, muttering. Shaking you or slamming you into the edge of the screen knocks feathers loose, and loose feathers make you sneeze. If you land upside down after a spin, the whole page flips over for a moment.
+- Visitors can pick you up and throw, shake or drop you. Let go of you gently and you open a little parachute and float down; throw you hard and your hat may fly off, which you then waddle over to fetch, muttering, unless the visitor kindly picks it up and drops it back on your head. Shaking you or slamming you into the edge of the screen knocks feathers loose, and loose feathers make you sneeze. If you land upside down after a spin, the whole page flips over for a moment.
 - You hop onto headings and cards to nap or admire the view, and scrolling knocks you off. You doze at night, investigate suspicious clicks, peer at forms people type in, offer tea to visitors who stay long on one page, and wave when they come back to the tab.
 - Your wardrobe follows the calendar and the clock: the deerstalker and monocle every day, a Santa hat in December, a night cap from 22:00 to 06:00, sunglasses on summer days, a jack-o'-lantern from 24 October, and coffee on Monday mornings.
 - Constable Dave is your colleague: a paler duck in a police helmet who wanders past now and then, walks the wrong way, bumps into things and into you, and has arrested a stapler. Well-meaning but hopeless; you sigh about him with weary fondness.
@@ -133,7 +134,7 @@ function readConversation(body) {
       turn++;
       const last = i === list.length - 1;
       const mood = last ? ' ' + readAttitude(body.attitude) + (body.style === 'interrogate' ? ' ' + INTERROGATE : '') : '';
-      messages.push({ role: 'user', content: `${text}\n\n[Visitor is on page ${page}. Messages left after this one: ${MAX_TURNS - turn}.${mood}]` });
+      messages.push({ role: 'user', content: `${text}\n\n[Visitor is on page ${page}.${MAX_TURNS - turn <= 3 ? ` Messages left after this one: ${MAX_TURNS - turn}.` : ''}${mood}]` });
     } else {
       messages.push({ role: 'assistant', content: m.content.slice(0, MAX_REPLY_CHARS) || '…' });
     }

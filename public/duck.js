@@ -80,6 +80,13 @@
     // Night cap (late at night): striped, with a long floppy tip.
     '<g class="dk-hat dk-hat-night"><path d="M31 17 Q31 6 42 5 Q48 5 51 9 Q40 7 32 14 Q24 21 19 30 Q17 22 24 16 Z" fill="#5b7fb8"/><path d="M31 17 Q31 6 42 5 Q52 5 53 17 Z" fill="#5b7fb8"/>' +
     '<path d="M33 10 Q42 7 51 10 M31.5 14 Q42 11 53 14 M25 18 Q22 22 21 26" stroke="#dfe8f5" stroke-width="1.6" fill="none"/><circle cx="19" cy="30.5" r="2.6" fill="#dfe8f5"/></g>' +
+    // Top hat and bowler (picked with /hat), and Constable Dave's helmet, which either of them can wear.
+    '<g class="dk-hat dk-hat-top"><path d="M33.5 16 L34 0.5 Q42 -1 50 0.5 L50.5 16 Z" fill="#3d3833" stroke="#8a7d6e" stroke-width=".9"/><path d="M33.8 11.4 H50.2 V14.6 H33.8 Z" fill="#8a2f2a"/>' +
+    '<path d="M36 2 V10" stroke="#6e655b" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="42" cy="16.6" rx="13" ry="2.4" fill="#2f2b27" stroke="#8a7d6e" stroke-width=".9"/></g>' +
+    '<g class="dk-hat dk-hat-bowler"><path d="M32 16 Q31 4 42 4 Q53 4 52 16 Z" fill="#6b5240" stroke="#3a2b20" stroke-width=".9"/><path d="M32 13 H52 V15.6 H32 Z" fill="#3a2b20"/>' +
+    '<path d="M36 8 Q39 5.6 43 5.4" stroke="#9a7c62" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M27 17.4 Q42 13.6 57 17.4 Q42 19.8 27 17.4 Z" fill="#5a4434" stroke="#3a2b20" stroke-width=".8"/></g>' +
+    '<g class="dk-hat dk-hat-helmet"><path d="M30.5 17.5 Q30 1 42 -3 Q54 1 53.5 17.5 Z" fill="#1f2a44"/><path d="M29 16 H55 V19 H29 Z" fill="#141c30"/>' +
+    '<circle cx="42" cy="-3" r="1.7" fill="#c9ced8"/><path d="M42 6 L44.5 9.8 L42 13.6 L39.5 9.8 Z" fill="#c9ced8"/></g>' +
     // A jack-o’-lantern under his wing (Halloween) and a cup of coffee (Monday mornings).
     '<g class="dk-pumpkin"><ellipse cx="19" cy="49" rx="7.5" ry="6.5" fill="#e8822a" stroke="#a9551a" stroke-width="1"/><path d="M19 43 Q19 40 21 39" stroke="#5c7a2e" stroke-width="1.6" fill="none"/>' +
     '<path d="M15 47 L17 45 L18 47 Z M20 47 L22 45 L23 47 Z M15 51 Q19 54 23 51 Q19 52.5 15 51 Z" fill="#3a1d08"/></g>' +
@@ -401,6 +408,19 @@
   var fakeNow = local && /[?&]duckdate=([^&]+)/.exec(location.search);
   function clock() { return fakeNow ? new Date(decodeURIComponent(fakeNow[1])) : new Date(); }
   var outfit = {};
+  // His hat: the one you picked with /hat (kept in local storage), or else the one for the time of year.
+  var HATS = { deer: 'Deerstalker', top: 'Top hat', bowler: 'Bowler', santa: 'Santa hat', night: 'Night cap', helmet: 'Constable’s helmet' };
+  var HAT_STORE = 'duck:hat';
+  var picked = null;
+  try { picked = HATS[localStorage.getItem(HAT_STORE)] ? localStorage.getItem(HAT_STORE) : null; } catch (e) {}
+  var billHat = '';                     // what he has on now; null when it's lying on the floor
+  var swapped = false;                  // wearing a hat that isn't his own (Dave's helmet, say)
+  function ownHat() { return picked || (outfit.night ? 'night' : outfit.santa ? 'santa' : 'deer'); }
+  function wearHat(kind) {
+    billHat = kind;
+    if (kind) duck.setAttribute('data-hat', kind);
+    duck.classList.toggle('no-hat', !kind);
+  }
   function dress() {
     var d = clock(), m = d.getMonth(), day = d.getDate(), h = d.getHours();
     outfit = {
@@ -410,7 +430,7 @@
       pumpkin: m === 9 && day >= 24,
       coffee: d.getDay() === 1 && h >= 6 && h < 12,
     };
-    duck.setAttribute('data-hat', outfit.night ? 'night' : outfit.santa ? 'santa' : 'deer');
+    if (billHat !== null && !swapped) wearHat(ownHat());   // not while his hat is on the floor or he's borrowed one
     duck.classList.toggle('has-shades', outfit.shades);
     duck.classList.toggle('has-pumpkin', outfit.pumpkin);
     duck.classList.toggle('has-coffee', outfit.coffee);
@@ -474,9 +494,9 @@
       return;
     }
     // Late at night he sometimes nods off mid-walk.
-    if (outfit.night && Math.random() < 0.2) { fallAsleep(); return; }
+    if (outfit.night && billHat && Math.random() < 0.2) { fallAsleep(); return; }
     // Now and then he hops up onto a heading or a card and has a nap there.
-    if (!still && Math.random() < 0.06 && hopUp()) return;
+    if (!still && billHat && Math.random() < 0.06 && hopUp()) return;   // not without his hat
     if (Math.random() < 0.35) {
       pauseUntil = now + 2500 + Math.random() * 5000;
       duck.classList.remove('is-walking');
@@ -500,7 +520,10 @@
     if (mode === 'walk' && y > 0) { flight = { thrown: false, top: y }; vx = vy = 0; setMode('fly'); return; }
     if (mode === 'walk' && rot) { rot = 0; place(); }
     if (mode !== 'walk' || panelOpen || now < pauseUntil) return;
-    if (!chase && lostHat && lostHat.landed) chase = { prop: lostHat, onCatch: hatBackOn };
+    if (!chase) {
+      var wantHat = hatBillWants();
+      if (wantHat) chase = { prop: wantHat, onCatch: function () { billPutsOn(wantHat, false); } };
+    }
     if (chase) {
       target = clamp(chase.prop.x - W / 2 + chase.prop.w / 2, 8, maxX());
       if (Math.abs(target - x) < 10 && (!chase.prop.y || chase.prop.y < 20)) { var c = chase; chase = null; c.onCatch(); return; }
@@ -840,28 +863,63 @@
     clearInterval(setMode.z);
   }
 
-  // Thrown hard enough, his hat flies off. He has to go and fetch it, muttering.
-  var lostHat = null;
-  function knockHat(speed) {
-    if (lostHat || duck.classList.contains('no-hat')) return;
-    var kind = duck.getAttribute('data-hat') || 'deer';
-    var hat = duck.querySelector('.dk-hat-' + kind);
-    if (!hat) return;
-    var h = { kind: kind, w: 46, x: x + W * 0.35, y: y + W * 0.75, vx: (speed > 0 ? -1 : 1) * (120 + Math.random() * 200), vy: 420 + Math.random() * 250, spin: 0, landed: false };
+  // Hats fly off. Thrown hard enough, Bill's hat (or Dave's helmet) lands on the floor. A duck without a hat
+  // goes and puts on the nearest one lying about, his own or the other one's. You can also pick a hat up and
+  // drop it on a bare head: Bill is most grateful, Dave just says cheers.
+  var looseHats = [];
+  function hatSvg(kind) {
+    var g = duck.querySelector('.dk-hat-' + kind);
+    return '<svg viewBox="16 -2 50 26" aria-hidden="true">' + g.outerHTML.replace('class="dk-hat ', 'class="') + '</svg>';
+  }
+  // who is 'bill' or the Dave object. gentle: he takes it off and drops it, instead of it flying.
+  function dropHat(who, speed, gentle) {
+    var isBill = who === 'bill', kind = isBill ? billHat : who.hat;
+    if (!kind) return null;
+    var ox = isBill ? x : who.x, oy = isBill ? y : who.y, side = speed > 0 ? -1 : 1;
+    var h = { kind: kind, w: 46, x: ox + W * 0.35, y: oy + W * 0.75, spin: 0, landed: false,
+      vx: gentle ? side * 60 : side * (120 + Math.random() * 200), vy: gentle ? 180 : 420 + Math.random() * 250 };
     h.el = el('span', 'dk-lost-hat');
-    h.el.innerHTML = '<svg viewBox="16 -2 50 26" aria-hidden="true">' + hat.outerHTML.replace('class="dk-hat ', 'class="') + '</svg>';
+    h.el.innerHTML = hatSvg(kind);
     document.body.appendChild(h.el);
-    duck.classList.add('no-hat');
-    lostHat = h;
-    setTimeout(function () { say(pick(['My HAT!', 'Good heavens, my hat!']), 1800); }, 500);
+    if (isBill) wearHat(null); else daveWears(who, null);
+    looseHats.push(h);
     grabbableHat(h);
     hatFalls(h);
+    return h;
+  }
+  function knockHat(speed) {
+    if (!billHat) return;
+    var h = dropHat('bill', speed);
+    setTimeout(function () { say(h.kind === 'helmet' ? pick(['The helmet! Dave will never let me hear the end of it.', 'Blast, the helmet!']) : pick(['My HAT!', 'Good heavens, my hat!']), 1800); }, 500);
+  }
+  function takeHat(h, fade) {
+    var i = looseHats.indexOf(h);
+    if (i >= 0) looseHats.splice(i, 1);
+    if (chase && chase.prop === h) chase = null;
+    if (!fade) { h.el.remove(); return; }
+    h.el.classList.add('is-fading');
+    setTimeout(function () { h.el.remove(); }, 500);
+  }
+  function nearestHat(cx, only) {
+    var best = null, bd = Infinity;
+    looseHats.forEach(function (h) {
+      if (!h.landed || h.held || (only && h.kind !== only)) return;
+      var d = Math.abs(h.x + h.w / 2 - cx);
+      if (d < bd) { bd = d; best = h; }
+    });
+    return best;
+  }
+  // The hat Bill would walk over and get: any hat when he has none, or his own when he's wearing someone else's.
+  function hatBillWants() {
+    if (!billHat) return nearestHat(x + W / 2);
+    if (swapped) return nearestHat(x + W / 2, ownHat());
+    return null;
   }
   function hatFalls(h) {
     h.landed = false;
     var last = performance.now();
     (function tick(now) {
-      if (!lostHat || lostHat !== h || h.held) return;
+      if (looseHats.indexOf(h) < 0 || h.held) return;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       h.vy -= 1800 * dt;
@@ -881,15 +939,26 @@
   }
   function placeHat(h) { h.el.style.transform = 'translate(' + h.x.toFixed(1) + 'px,' + (-h.y).toFixed(1) + 'px) rotate(' + h.spin.toFixed(0) + 'deg)'; }
 
-  // You can pick the hat up and bring it back to him: drop it on his head and he puts it on, most grateful.
-  // Let go anywhere else and it falls again, and he goes after it himself.
+  // A hat nobody wants (both ducks have one on, or Dave has gone home with his head bare) fades away after a while.
+  setInterval(function () {
+    var now = Date.now();
+    looseHats.slice().forEach(function (h) {
+      var wanted = !billHat || (swapped && h.kind === ownHat()) || (dave && !dave.hat && !dave.leaving);
+      if (h.held || !h.landed || wanted) { h.idle = 0; return; }
+      if (!h.idle) h.idle = now;
+      else if (now - h.idle > 20000) takeHat(h, true);
+    });
+  }, 2000);
+
+  // Pick a hat up and drop it on a bare head. Let go anywhere else and it falls again.
   function grabbableHat(h) {
     h.el.setAttribute('role', 'button');
-    h.el.setAttribute('aria-label', 'Inspector Bill\u2019s hat. Drag it back onto his head.');
+    h.el.setAttribute('aria-label', HATS[h.kind] + '. Drag it onto a duck without a hat.');
     h.el.addEventListener('pointerdown', function (e) {
-      if (lostHat !== h) return;
+      if (looseHats.indexOf(h) < 0) return;
       e.preventDefault();
       h.held = true;
+      h.idle = 0;
       h.spin = 0;
       if (chase && chase.prop === h) chase = null;
       h.el.classList.add('is-held');
@@ -907,10 +976,12 @@
         removeEventListener('pointercancel', up);
         h.held = false;
         h.el.classList.remove('is-held');
-        if (lostHat !== h) return;
-        // Over his head? (head is the top right part of the duck)
-        var hx = h.x + h.w / 2, hy = h.y + 12, headX = x + W * 0.62, headY = y + W * 0.8;
-        if (mode !== 'held' && mode !== 'fly' && Math.abs(hx - headX) < 46 && Math.abs(hy - headY) < 46) { hatBackOn(true); return; }
+        if (looseHats.indexOf(h) < 0) return;
+        // Over a bare head? (the head is the top right part of a duck)
+        var hx = h.x + h.w / 2, hy = h.y + 12;
+        function onHead(dx0, dy0) { return Math.abs(hx - (dx0 + W * 0.62)) < 46 && Math.abs(hy - (dy0 + W * 0.8)) < 46; }
+        if (!billHat && mode !== 'held' && mode !== 'fly' && onHead(x, y)) { billPutsOn(h, true); return; }
+        if (dave && !dave.hat && dave.mode !== 'held' && dave.mode !== 'fly' && onHead(dave.x, dave.y)) { daveTakes(dave, h, true); return; }
         var a = samples[0], b = samples[samples.length - 1], dt = a && b ? (b.t - a.t) / 1000 : 0;
         h.vx = dt > 0.01 ? clamp((b.x - a.x) / dt, -900, 900) : 0;
         h.vy = dt > 0.01 ? clamp((b.y - a.y) / dt, -900, 900) : 0;
@@ -922,20 +993,40 @@
     });
   }
 
-  function hatBackOn(byYou) {
-    if (!lostHat) return;
-    lostHat.el.remove();
-    lostHat = null;
-    duck.classList.remove('no-hat');
-    if (chase && chase.onCatch === hatBackOn) chase = null;
+  function billPutsOn(h, byYou) {
+    // Wearing someone else's and found his own: he leaves the borrowed one on the floor.
+    if (billHat) dropHat('bill', facing, true);
+    takeHat(h);
+    wearHat(h.kind);
+    swapped = h.kind !== ownHat();
     sound('squeak');
+    var helmet = h.kind === 'helmet', daveBare = dave && !dave.hat;
     if (byYou) {
       feel(3, 'hatted');            // hearts come with the feeling
-      say(pick(['My hat! Splendid, my dear fellow, most obliging.', '*straightens hat* Thank you kindly. A gentleman never forgets.', 'Ah, a fellow of good breeding! Much obliged.']), 2800);
+      say(!swapped ? pick(['My hat! Splendid, my dear fellow, most obliging.', '*straightens hat* Thank you kindly. A gentleman never forgets.', 'Ah, a fellow of good breeding! Much obliged.'])
+        : helmet ? pick(['A constable’s helmet? Well. Needs must. Thank you.', '*adjusts helmet* Evening all. Don’t tell Dave.'])
+        : pick(['Not my usual, but most obliging of you.', '*tries it on* Hm. Rather fetching, actually. Thank you.']), 2800);
     } else {
-      say(pick(['*mutters* Fetch your own hat, they said...', '*plonks hat back on* Now, where was I?', 'A detective is nothing without his hat.']), 2600);
+      say(!swapped ? pick(['*mutters* Fetch your own hat, they said...', '*plonks hat back on* Now, where was I?', 'A detective is nothing without his hat.'])
+        : helmet ? pick(['*tries on the helmet* Evening all. Hm, it suits me.', 'Finders keepers, Constable.'])
+        : pick(['*tries it on* Not my size, but it will do.', 'Any hat in a storm.']), 2600);
     }
+    if (helmet && daveBare) setTimeout(function () { daveSay(pick(['Oi! That’s my helmet, sir!', 'Sir! That’s police property!'])); }, 900);
     pauseUntil = performance.now() + 1500;
+  }
+
+  // Dave's head: the helmet, or whatever he has picked up.
+  function daveWears(d, kind) {
+    d.hat = kind;
+    if (kind) d.el.setAttribute('data-hat', kind);
+    d.el.classList.toggle('no-hat', !kind);
+  }
+  function daveTakes(d, h, byYou) {
+    takeHat(h);
+    daveWears(d, h.kind);
+    var his = h.kind === 'helmet';
+    daveSay(byYou ? (his ? 'Cheers, guv! Can’t patrol without it.' : 'For me? Cheers, guv!') : his ? 'Ah, there it is.' : pick(['Ooh, very detective!', 'Does this make me an inspector?']));
+    if (!his && mode === 'walk' && !panelOpen) setTimeout(function () { say(h.kind === ownHat() ? pick(['Dave! That is MY hat!', 'Constable, kindly return my hat.']) : 'Suits you, Dave. Barely.', 2600); }, 900);
   }
 
   // The page turns upside down for a moment.
@@ -1200,10 +1291,41 @@
       return interrogating ? '*switches on the lamp* Sit down. Now then. Tell me about this bug. From the beginning.' : '*switches off the lamp* Very well. You are free to go.';
     } },
     clue: { help: 'a hint about today\u2019s hidden clue', run: function () { return clueHint(); } },
+    hat: { help: 'pick a hat for him', run: function (arg) { return pickHat(arg); } },
     help: { help: 'this list', run: function () {
       return 'My repertoire, at your service: ' + Object.keys(COMMANDS).map(function (k) { return '/' + k; }).join(', ') + '. Or simply converse with me, of course.';
     } },
   };
+
+  // /hat on its own shows the hats as buttons; /hat top (or a button) puts one on. /hat auto goes back to the
+  // hat for the time of year.
+  var choices = null;                   // buttons to show in your bubble after his reply
+  var HAT_WORDS = { deerstalker: 'deer', tophat: 'top', 'top hat': 'top', christmas: 'santa', nightcap: 'night', 'night cap': 'night', dave: 'helmet', police: 'helmet', season: 'auto', seasonal: 'auto', default: 'auto' };
+  var PUT_ON = {
+    deer: '*dons the deerstalker* Ah, that\u2019s more like it. The game is afoot!',
+    top: '*doffs and dons the top hat* Most distinguished. I feel positively Victorian.',
+    bowler: '*tilts the bowler* Very City of London. Shall we take tea?',
+    santa: '*pulls on the Santa hat* Ho ho... I mean, quack.',
+    night: '*pulls on the night cap* I may just close my eyes for a moment...',
+    helmet: '*puts on a constable\u2019s helmet* Evening all. Don\u2019t tell Dave.',
+  };
+  function pickHat(arg) {
+    var k = HAT_WORDS[arg] || arg;
+    if (!k || (!HATS[k] && k !== 'auto')) {
+      choices = Object.keys(HATS).map(function (h) { return [HATS[h], '/hat ' + h]; }).concat([['For the season', '/hat auto']]);
+      return arg ? 'I\u2019m afraid I own no such hat. Choose from my wardrobe:' : '*opens the hatbox* Which shall it be?';
+    }
+    picked = k === 'auto' ? null : k;
+    try { if (picked) localStorage.setItem(HAT_STORE, picked); else localStorage.removeItem(HAT_STORE); } catch (e) {}
+    // A hat of his lying on the floor is put away; one of Dave's stays for Dave.
+    if (swapped && billHat === 'helmet' && dave) dropHat('bill', facing, true);   // Dave's helmet goes back on the floor for him
+    looseHats.slice().forEach(function (h) { if (h.kind !== 'helmet' || !dave) takeHat(h, true); });
+    wearHat(ownHat());
+    swapped = false;
+    sound('squeak');
+    emote('star', 2);
+    return k === 'auto' ? '*puts on his ' + HATS[ownHat()].toLowerCase() + '* The proper hat for the time of year.' : PUT_ON[k];
+  }
 
   function bath() {
     var tubW = 120, tubH = 70;
@@ -1267,9 +1389,7 @@
 
   // Constable Dave: Bill's well-meaning, hopeless colleague. Turns up now and then, walks the wrong way,
   // bumps into things and leaves again.
-  var DAVE_SVG = DUCK_SVG.replace(/#f2c94c/g, '#f7df84').replace(/<\/g><\/svg>$/,
-    '<g class="dv-helmet"><path d="M30.5 17.5 Q30 1 42 -3 Q54 1 53.5 17.5 Z" fill="#1f2a44"/><path d="M29 16 H55 V19 H29 Z" fill="#141c30"/>' +
-    '<circle cx="42" cy="-3" r="1.7" fill="#c9ced8"/><path d="M42 6 L44.5 9.8 L42 13.6 L39.5 9.8 Z" fill="#c9ced8"/></g></g></svg>');
+  var DAVE_SVG = DUCK_SVG.replace(/#f2c94c/g, '#f7df84');   // paler; he wears the helmet (data-hat="helmet")
   var DAVE_LINES = ['Has anyone seen my notebook?', 'I\u2019ve arrested a stapler, sir.', 'Is this the way to the station?', 'Evening all.', 'I\u2019m on the case! Which case?', 'Hello hello hello, what\u2019s all this then?'];
   var dave = null;
   function daveSay(line) {
@@ -1286,8 +1406,9 @@
     if (dave || document.hidden) return;
     var fromLeft = x > vw() / 2;
     var d = { x: fromLeft ? -W : vw(), y: 0, vx: 0, vy: 0, rot: 0, mode: 'walk', dir: fromLeft ? 1 : -1, t: 0,
-      el: el('div', 'dk dk-dave is-walking'), quip: el('span', 'dk-quip'), leaving: false, bumpAt: 0, thrownAt: 0 };
+      el: el('div', 'dk dk-dave is-walking'), quip: el('span', 'dk-quip'), leaving: false, bumpAt: 0, thrownAt: 0, hat: null };
     d.el.setAttribute('aria-hidden', 'true');
+    daveWears(d, 'helmet');
     d.el.innerHTML = '<span class="dk-spin"><span class="dk-body">' + DAVE_SVG + '</span></span>';
     d.el.appendChild(d.quip);
     document.body.appendChild(d.el);
@@ -1356,18 +1477,29 @@
       if (d.x > vw() - W) { d.x = vw() - W; hard = Math.abs(d.vx); d.vx = -Math.abs(d.vx) * 0.45; }
       if (d.y > innerHeight - W) { d.y = innerHeight - W; hard = Math.abs(d.vy); d.vy = -Math.abs(d.vy) * 0.3; }
       if (hard > 700) daveSay('Oof!');
+      if (hard > 1000 && d.hat) daveSay(dropHat(d, d.vx).kind === 'helmet' ? 'My helmet!' : 'Whoops, the hat!');   // a wall knocks his hat off
       if (d.y <= 0) {
         d.y = 0;
         if (d.vy < -500) { d.vy = -d.vy * 0.35; d.vx *= 0.7; return; }   // bounces
         var wasThrown = Math.hypot(d.vx, d.vy) > 300 || Math.abs(d.rot % 360) > 40;
+        var lost = wasThrown && d.hat && Math.random() < 0.6 ? dropHat(d, d.vx) : null;   // and so does the landing, often
         d.vx = d.vy = 0;
         d.rot = 0;
         if (wasThrown) {
           setDave('dazed');
-          daveSay(pick(DAVE_LANDED));
+          daveSay(lost ? (lost.kind === 'helmet' ? pick(['My helmet! Where\u2019s my helmet?', 'I\u2019ve lost my helmet, sir!']) : 'Oops. Your hat, sir.') : pick(DAVE_LANDED));
           setTimeout(function () { if (dave === d && d.mode === 'dazed') setDave('walk'); }, 1400);
         } else setDave('walk');
       }
+    }
+
+    // Going home: he hands back a hat that isn't his, and takes his helmet if it's lying about.
+    function daveLeaves() {
+      d.leaving = true;
+      if (d.hat && d.hat !== 'helmet') { dropHat(d, -d.dir, true); daveSay('Oh! This\u2019ll be yours, Inspector. Off I go.'); }
+      else daveSay('Right you are, Inspector! Off I go.');
+      var mine = !d.hat && nearestHat(d.x + W / 2, 'helmet');
+      if (mine) { takeHat(mine, true); daveWears(d, 'helmet'); }
     }
 
     var last = performance.now(), nextLine = last + 5000, turnAt = last + 4000 + Math.random() * 4000;
@@ -1379,8 +1511,18 @@
       if (d.mode === 'walk') {
         d.t += dt;
         if (!d.leaving && now > turnAt) { d.dir = -d.dir; turnAt = now + 3000 + Math.random() * 4000; }   // the wrong way, again
-        if (!d.leaving && d.t > 24) { d.leaving = true; daveSay('Right you are, Inspector! Off I go.'); }
+        if (!d.leaving && d.t > 24) daveLeaves();
         d.x += d.dir * 32 * dt;
+        // Without a hat he goes and gets the nearest one, and for once walks the right way.
+        if (!d.hat && !d.leaving) {
+          var dh = nearestHat(d.x + W / 2);
+          if (dh) {
+            var gap = dh.x + dh.w / 2 - (d.x + W / 2);
+            if (Math.abs(gap) < 8) daveTakes(d, dh, false);
+            else d.dir = gap > 0 ? 1 : -1;
+            turnAt = now + 3000;
+          }
+        }
         if (!d.leaving) {
           if (d.x < 4) { d.x = 4; d.dir = 1; daveSay('Oof.'); }
           if (d.x > vw() - W - 4) { d.x = vw() - W - 4; d.dir = -1; daveSay('Oof.'); }
@@ -1540,7 +1682,7 @@
     var cmd = COMMANDS[name];
     if (!cmd) return 'Hmm, “/' + name + '”? There is no such entry in my casebook. Try /help.';
     if (mode === 'held' || mode === 'fly' || mode === 'dazed') return 'Kindly allow me a moment to collect myself!';
-    return cmd.run();
+    return cmd.run(text.slice(1).trim().split(/\s+/).slice(1).join(' ').toLowerCase());
   }
 
   // ---------------------------------------------------------------------------
@@ -1693,6 +1835,17 @@
     youSaid.hidden = true;
     ideas.hidden = convo.length > 0 || !base;
     cmdList.hidden = true;
+    if (choices) {                      // buttons for an answer, like the hats after /hat
+      cmdList.innerHTML = '';
+      choices.forEach(function (c) {
+        var b = button('dk-idea', c[0]);
+        b.addEventListener('click', function () { input.value = c[1]; submit(); });
+        cmdList.appendChild(b);
+      });
+      choices = null;
+      cmdList.hidden = false;
+      ideas.hidden = true;
+    }
     form.hidden = over;
     endBox.hidden = !over;
     input.value = restore || '';

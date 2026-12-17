@@ -24,7 +24,8 @@
 
 /* Outfits (duck.js dress()): one hat at a time, and the extras only when it's their season. */
 .dk-hat, .dk-shades, .dk-pumpkin, .dk-coffee { display: none; }
-.dk[data-hat="deer"] .dk-hat-deer, .dk[data-hat="santa"] .dk-hat-santa, .dk[data-hat="night"] .dk-hat-night { display: inline; }
+.dk[data-hat="deer"] .dk-hat-deer, .dk[data-hat="santa"] .dk-hat-santa, .dk[data-hat="night"] .dk-hat-night,
+.dk[data-hat="top"] .dk-hat-top, .dk[data-hat="bowler"] .dk-hat-bowler, .dk[data-hat="helmet"] .dk-hat-helmet { display: inline; }
 .dk.has-shades .dk-shades, .dk.has-pumpkin .dk-pumpkin, .dk.has-coffee .dk-coffee { display: inline; }
 .dk.has-shades .dk-mono { display: none; }
 .dk.no-hat .dk-hat { display: none !important; }
@@ -71,6 +72,7 @@
 .dk.is-inspecting .dk-body svg { transform: rotate(14deg) translateY(2px); transform-origin: 50% 90%; transition: transform .2s; }
 .dk-lost-hat { position: fixed; left: 0; bottom: 0; z-index: 61; width: 46px; height: 24px; cursor: grab; touch-action: none; user-select: none; }
 .dk-lost-hat.is-held { cursor: grabbing; z-index: 62; filter: drop-shadow(0 8px 5px rgba(0, 0, 0, .4)); }
+.dk-lost-hat.is-fading { opacity: 0; transition: opacity .5s; pointer-events: none; }
 .dk-lost-hat svg { display: block; width: 100%; height: 100%; overflow: visible; }
 /* The whole page flips over for a moment. */
 html.dk-flipped body { transform: rotate(180deg); }

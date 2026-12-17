@@ -35,22 +35,6 @@
     "rankings": true
   },
   {
-    "slug": "gremlin",
-    "name": "Sprocket",
-    "tagline": "A grumpy workshop gremlin has stolen your hammer. Talk him into giving it back.",
-    "description": "Sprocket lives under the workbench, and he has just run off with your favourite hammer. You have ten messages to win him over and get it back. Watch his mood meter: compliments, fair trades, jokes and riddles help, while threats, begging and clever tricks only make him grumpier. Every game goes differently, because Sprocket makes up his answers as he goes.\n\nSprocket's replies are written by Claude, an AI model by Anthropic. The text you type is sent to Anthropic to write his answer and is not stored by SRATH. Please don't type personal information. Sprocket has a small daily budget, so if he falls asleep, come back tomorrow.",
-    "icon": "/games/gremlin/icon.svg",
-    "tech": [
-      "Plain JavaScript: no frameworks or libraries; Sprocket's face is SVG that changes with his mood",
-      "Claude, an AI model by Anthropic, writes Sprocket's replies through the SRATH relay on Cloudflare Workers, which holds the API key",
-      "Spending cap: every reply reserves its cost first, and Sprocket stops for the day or month when his budget is used",
-      "The win rule is checked on the server: his mood can only rise a little per message",
-      "localStorage: your best result is saved in your browser"
-    ],
-    "relay": "wss://trails-relay.tommyjon.workers.dev",
-    "ai": true
-  },
-  {
     "slug": "trails",
     "name": "Trails",
     "tagline": "Steer a glowing dot that leaves a line behind it. Don't hit a line, and slip through the gaps.",

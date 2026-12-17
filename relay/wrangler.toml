@@ -12,7 +12,7 @@ command = "node gen-answers.mjs && node gen-site.mjs"
 [vars]
 # Pages allowed to open games. Local development overrides this (see package.json "dev").
 ALLOWED_ORIGINS = "https://srath.dk,https://www.srath.dk"
-# The AI characters, Sprocket the gremlin and the Rubber Duck Inspector (src/ai.js), sharing one budget.
+# The AI character, Inspector Bill the rubber duck (src/ai.js, src/duck.js), with a spending cap.
 # The API key is a secret: npx wrangler secret put ANTHROPIC_API_KEY
 AI_MODEL = "claude-haiku-5-5"
 DAILY_BUDGET_USD = "1"       # the characters stop answering for the rest of the day (UTC) at this spend

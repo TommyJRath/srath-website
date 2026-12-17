@@ -1,4 +1,4 @@
-// Shared plumbing for the site's AI characters (gremlin.js: Sprocket the gremlin; duck.js: the Rubber Duck Inspector).
+// Plumbing for the site's AI character (duck.js: Inspector Bill, the rubber duck).
 //
 // The API key lives only here, as a Worker secret (ANTHROPIC_API_KEY); browsers never see it.
 // All characters share one spending cap, in three layers:

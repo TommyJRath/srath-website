@@ -188,7 +188,7 @@ const BILL = {
     if (said.includes('interrogation mode')) return done(state, '*leans into the lamp* Where were you when the loop ran forever? Talk. (Test reply.)', 0);
     if (/sorry|undskyld|apolog/.test(said)) return done(state, '*sniffs* Your apology is... noted, my good fellow. (Test reply.)', 8);
     if (/stupid|dumb|hate|dum/.test(said)) return done(state, '*drops monocle* I say! How frightfully rude. (Test reply.)', -8);
-    return done(state, `*adjusts monocle* Quack. A test reply, case ${state.turn}, my dear fellow. Have you inspected /tools/faktura/ or /games/gremlin/?`, 1);
+    return done(state, `*adjusts monocle* Quack. A test reply, case ${state.turn}, my dear fellow. Have you inspected /tools/faktura/ or /games/gridword/?`, 1);
   },
   answer(text, state) {
     if (text === null) return done(state, '*clears throat* I\u2019m afraid that matter lies outside my jurisdiction, my dear fellow. Inquire about the site, or bring me a stubborn bug.', 0);

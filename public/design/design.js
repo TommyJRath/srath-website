@@ -50,6 +50,16 @@
     if (typeof h !== 'number' || !(h > 0) || h > 4000) return;
     frames.forEach(function (f) { if (f.contentWindow === e.source) f.style.height = h + 'px'; });
   });
+  // A demo can post its first height before this script runs (srcdoc frames load fast, this script is
+  // deferred), so that message is lost. Measure each frame ourselves now and when it loads.
+  function fit(f) {
+    try {
+      var body = f.contentDocument && f.contentDocument.body;
+      var h = body && Math.ceil(body.getBoundingClientRect().height);
+      if (h > 0 && h <= 4000) f.style.height = h + 'px';
+    } catch (err) { /* not readable: rely on the message */ }
+  }
+  frames.forEach(function (f) { fit(f); f.addEventListener('load', function () { fit(f); }); });
 
   // Mark the example in view in the table of contents --------------------------------------------
   var links = {};

@@ -1,0 +1,86 @@
+{
+  "kvit-og-frit": {
+    "tagline": "Gem dine kvitteringer og garantier på telefonen: scan bonen, og få besked, før garantien eller returfristen udløber.",
+    "languages": "19 sprog",
+    "description": "Kvit og frit samler dine kvitteringer og garantier ét sted, i en stil som en kassebon. Scan en bon, så læser appen butik, dato, beløb og varer på din telefon og giver dig besked, før garantien eller returfristen udløber.\n\nHar du købt en gave? Send kvitteringen som sms eller mail, så modtageren selv kan bytte den. Ved kassen kan du vise bonen og stregkoden på hele skærmen sammen med en kort guide til dine rettigheder som forbruger.\n\nDine kvitteringer ligger på din telefon. Du skal ikke oprette en konto, og vi ser dem aldrig.\n\nGratisversionen viser én lille bannerannonce fra Google AdMob. For at vise den kan Google bruge data som dit annonce-id og din omtrentlige placering. Appen spørger dig, før der vises personlige annoncer. Annoncen kan ikke se dine kvitteringer.",
+    "features": [
+      "Scan kvitteringer; butik, dato, beløb og varer læses på telefonen",
+      "Besked, før en garanti eller returfrist udløber",
+      "Flere varer og kategorier på samme kvittering",
+      "Send en kvittering til andre, eller gem en, du har fået",
+      "Bon og stregkode på hele skærmen ved kassen",
+      "Dine rettigheder som forbruger, land for land",
+      "Backup til en fil, du selv vælger, og flytning til ny telefon",
+      "Alle valutaer",
+      "Dine kvitteringer bliver på telefonen, uden konto"
+    ],
+    "plus": {
+      "name": "Kvit og frit Plus",
+      "text": "Et engangskøb, ikke et abonnement. Det fjerner annoncen og giver dig:",
+      "features": [
+        "Sin egen garanti til hver vare på kvitteringen",
+        "Reklamationer som PDF, klar til at sende til butikken",
+        "En liste over dine værdigenstande",
+        "Diagrammer over dit forbrug",
+        "App-lås med fingeraftryk, ansigt eller pinkode",
+        "En widget til startskærmen med de næste garantier og returfrister"
+      ]
+    },
+    "screenshots": [
+      "Kvitteringer sorteret efter den garanti, der udløber først",
+      "En kvittering med ring, der viser garantien",
+      "Foto af bonen, stregkoden og handlingerne",
+      "Stregkoden på hele skærmen ved kassen",
+      "Forbrug pr. kategori over et år",
+      "Mørkt udseende"
+    ]
+  },
+  "regnorm": {
+    "tagline": "En plantepasser til Android, der vander efter vejret: den følger regn, sol og frost dér, hvor din have ligger.",
+    "languages": "20 sprog",
+    "description": "Regnorm holder styr på dine planter, ude og inde. I haven følger den vejret, hvor haven ligger, og regner ud for hver plante, hvornår jorden er ved at blive tør, så du ikke vander efter en regnvejrsdag. I Danmark kommer vejret fra DMI og ellers fra det norske Meteorologisk institutt. Stueplanterne følger en vandingsplan, der bliver roligere om vinteren.\n\nEn orm i en taleboble fortæller, hvad der skal gøres. På frostdage bliver vanddråben til et snefnug, og ormen advarer dig før en nat med frost. Tager du en plante ind for vinteren, skifter Regnorm til hvilepleje og giver dig et praj, når foråret kommer. Du kan også følge, hvor høje planterne bliver, notere pottestørrelser og se, hvad der skal sås, plantes og høstes hver måned.\n\nDine planter ligger på din telefon, og du skal ikke oprette en konto. Vil du dele haven med familien, kan I bruge en invitationskode, så alle kan se, hvad der er vandet.\n\nRegnorm er ved at blive testet og er ikke på Google Play endnu. Den kan ændre sig, før den udkommer.",
+    "features": [
+      "Vanding efter vejret i haven: DMI i Danmark, Meteorologisk institutt andre steder",
+      "Vandingsplaner til stueplanter, roligere om vinteren",
+      "Snefnug på frostdage og advarsler for planter, der ikke tåler frost",
+      "Flyt planter ind for sæsonen eller for altid",
+      "147 planter at vælge imellem, fra stueplanter til frugttræer og bærbuske",
+      "Højder og pottestørrelser, med forslag til ompotning",
+      "Havekalender til såning, plantning, gødning og høst",
+      "Del haven med familien med en invitationskode, uden konto",
+      "Påmindelse om morgenen, hvis du vil have den"
+    ],
+    "screenshots": [
+      "Haveplanter og vejret, hvor haven ligger",
+      "Stueplanter, hvoraf to skal vandes i dag",
+      "En plantes vanding og vækst",
+      "Havekalenderen for maj",
+      "Valg af plante fra listen",
+      "Mørkt udseende om aftenen"
+    ]
+  },
+  "ever-after": {
+    "tagline": "En bryllupsplanlægger til Android: nedtælling, tjekliste, budget, gæster og leverandører samlet ét sted.",
+    "languages": "19 sprog",
+    "description": "Ever After er en bryllupsplanlægger til Android. Den samler nedtællingen til jeres bryllupsdag, tjeklisten, budgettet, gæstelisten og leverandørerne ét sted, i en stil som trykte bryllupsinvitationer.\n\nVælg jeres bryllupsfarver blandt otte farvetemaer, eller find jeres egen, og brug appen i lyst eller mørkt udseende.\n\nJeres planer ligger på telefonen. I skal ikke oprette en konto, og vi ser dem aldrig.\n\nEver After er gratis med en lille bannerannonce fra Google AdMob. For at vise den kan Google bruge data som dit annonce-id og din omtrentlige placering. Appen spørger dig, før der vises personlige annoncer. Annoncen kan ikke se jeres planer. Annoncerne kan fjernes med et engangskøb.",
+    "features": [
+      "Nedtælling til bryllupsdagen",
+      "Tjekliste med forslag til opgaver fra start",
+      "Budget med udgifter",
+      "Gæsteliste og leverandørliste",
+      "Otte farvetemaer, eller jeres egen farve",
+      "Lyst og mørkt udseende",
+      "Jeres planer bliver på telefonen, uden konto"
+    ],
+    "screenshots": [
+      "Nedtælling til bryllupsdagen",
+      "Valg af bryllupsfarver",
+      "Tjekliste til brylluppet",
+      "Budget og udgifter",
+      "Gæsteliste",
+      "Leverandørliste",
+      "Startskærmen i et andet farvetema",
+      "Mørkt udseende"
+    ]
+  }
+}

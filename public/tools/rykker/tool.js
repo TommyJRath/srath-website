@@ -6,8 +6,10 @@
 //   § 9 b: reminder fee at most 100 kr. per reminder, at most 3 reminders, sent at least 10 days apart.
 //   § 9 a, stk. 3 + BEK nr 105 af 31/01/2013 (https://www.retsinformation.dk/eli/lta/2013/105): a fixed
 //   compensation fee of 310 kr., not for consumer agreements.
-// Reference rates from Nationalbanken (udlånsrente 1.75 % on 1 Jan 2026, 2.00 % on 1 Jul 2026), matching
-// forbrug.dk's morarente table. Add the next half-year in January and July.
+// Reference rates: Nationalbanken's lending rate (udlånsrenten) on each 1 January and 1 July. The rate for
+// 1 January 2027 is the 2.50 % in force since 18 December 2026
+// (https://www.nationalbanken.dk/da/viden-og-nyheder/presse/arkiv/2026/renteforhoejelse-17-12-2026).
+// Add the next half-year in January and July, and move KNOWN_UNTIL.
 // Interest is simple interest per day on a 365-day year. Nothing is stored.
 (function () {
   'use strict';
@@ -19,10 +21,17 @@
   var model = null; // what the preview shows; also what the PDF is built from
   var logo = null;  // from the invoice generator, if it remembers your details
   var RATES = [ // [from (ISO date), yearly interest rate in %]
+    ['2023-01-01', 9.90],
+    ['2023-07-01', 11.25],
+    ['2024-01-01', 11.75],
+    ['2024-07-01', 11.50],
+    ['2025-01-01', 10.75],
+    ['2025-07-01', 9.75],
     ['2026-01-01', 9.75],
     ['2026-07-01', 10.00],
+    ['2027-01-01', 10.50],
   ];
-  var KNOWN_UNTIL = '2026-12-31';
+  var KNOWN_UNTIL = '2027-06-30';
 
   function field(name) { return form.querySelector('[data-f="' + name + '"]'); }
   function val(name) { return field(name).value.trim(); }
@@ -46,7 +55,8 @@
       var days = dayDiff(a, b);
       if (days <= 0) continue;
       var amount = ore * RATES[i][1] / 100 * days / 365;
-      parts.push({ rate: RATES[i][1], days: days });
+      var prev = parts[parts.length - 1];
+      if (prev && prev.rate === RATES[i][1]) prev.days += days; else parts.push({ rate: RATES[i][1], days: days });
       total += amount;
     }
     return { ore: Math.round(total), parts: parts, days: dayDiff(from, to) };
@@ -54,6 +64,7 @@
 
   function render() {
     var err = [];
+    var lastRate = T.formatNumber(RATES[RATES.length - 1][1], 2);
     var amountKr = T.parseNumber(val('amount'));
     var ore = isNaN(amountKr) ? 0 : T.toOre(amountKr);
     var nr = Number(val('nr'));
@@ -74,14 +85,14 @@
     if (b2b && $('rk-comp').checked) lines.push([T.t('Kompensationsbeløb, renteloven § 9 a', 'Compensation fee, renteloven § 9 a'), 31000]);
     var intText = '';
     if ($('rk-interest').checked && due && ore) {
-      if (due < RATES[0][0]) err.push(T.t('Værktøjet kender kun renten fra 1. januar 2026. Forfaldsdatoen ligger før.', 'The tool only knows the interest rate from 1 January 2026. The due date is earlier.'));
+      if (due < RATES[0][0]) err.push(T.t('Værktøjet kender kun renten fra 1. januar 2023. Forfaldsdatoen ligger før, så renten er ikke regnet med.', 'The tool only knows the interest rate from 1 January 2023. The due date is earlier, so no interest is included.'));
       else if (date > due) {
         var it = interest(ore, due, date);
         if (it.ore > 0) {
           lines.push([T.t('Morarente', 'Late-payment interest'), it.ore]);
           intText = it.parts.map(function (p) { return T.formatNumber(p.rate, 2) + ' % p.a. ' + T.t('i ', 'for ') + p.days + T.t(' dage', ' days'); }).join(' + ');
         }
-        if (date > KNOWN_UNTIL) err.push(T.t('Renten efter 31. december 2026 er ikke lagt ind endnu. Værktøjet bruger 10,00 % for de dage.', 'The interest rate after 31 December 2026 is not in the tool yet. It uses 10.00 % for those days.'));
+        if (date > KNOWN_UNTIL) err.push(T.t('Renten efter ' + T.showDate(KNOWN_UNTIL) + ' er ikke lagt ind endnu. Værktøjet bruger ' + lastRate + ' % for de dage.', 'The interest rate after ' + T.showDate(KNOWN_UNTIL) + ' is not in the tool yet. It uses ' + lastRate + ' % for those days.'));
       }
     }
     if (due && date <= due) err.push(T.t('Rykkerens dato skal ligge efter forfaldsdatoen.', 'The reminder date must be after the due date.'));
@@ -115,7 +126,7 @@
       small: small,
       foot: payText ? [{ label: T.t('Betaling', 'Payment'), text: payText }] : [],
     };
-    paper.replaceChildren(
+    paper.replaceChildren.apply(paper, [
       el('div', { class: 'inv-head' }, [
         el('div', null, [el('h2', { text: title }), el('div', { class: 'inv-accent' })]),
         el('div', { class: 'inv-seller' }, [logo ? el('img', { class: 'inv-logo-img', src: logo.dataUrl, alt: '' }) : null, el('strong', { text: val('sName') || T.t('Dit firma', 'Your business') }), sellerLines ? '\n' + sellerLines : '']),
@@ -135,7 +146,7 @@
       el('div', { class: 'inv-foot' }, [
         payText ? el('div', null, [el('p', { class: 'inv-label', text: T.t('Betaling', 'Payment') }), el('div', { text: payText })]) : null,
       ])
-    );
+    ].filter(Boolean)); // replaceChildren would print a missing part as the text "null"
   }
 
   function setWho(next) {

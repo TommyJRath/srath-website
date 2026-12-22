@@ -25,7 +25,7 @@
       </label>
       <label class="tl-field"><span data-en="Year">År</span><select class="tl-select" id="kb-year"></select></label>
     </div>
-    <p class="tl-note" data-en="The trips and the details above are saved only in this browser, so you can keep adding to the log. Use Download CSV now and then as a backup.">Turene og oplysningerne ovenfor gemmes kun i denne browser, så du kan blive ved med at skrive i kørebogen. Brug Hent CSV en gang imellem som sikkerhedskopi.</p>
+    <p class="tl-note" data-en="The trips and the details above are saved only in this browser, so you can keep adding to the log. Save a backup now and then; restoring it, here or on another computer, adds the trips that are missing and deletes nothing.">Turene og oplysningerne ovenfor gemmes kun i denne browser, så du kan blive ved med at skrive i kørebogen. Gem en backup en gang imellem; når du gendanner den, her eller på en anden computer, tilføjes de ture, der mangler, og intet slettes.</p>
   </div>
 
   <div class="card kb-result" aria-live="polite">
@@ -52,6 +52,11 @@
       <button type="button" class="btn btn-ghost tl-btn-sm" id="kb-csv" data-en="Download CSV">Hent CSV</button>
       <button type="button" class="btn btn-ghost tl-btn-sm" id="kb-clear" data-en="Delete this year's trips">Slet årets ture</button>
     </div>
+    <div class="tl-actions tl-backup">
+      <button type="button" class="btn btn-ghost tl-btn-sm" id="kb-backup" data-en="Save backup">Gem backup</button>
+      <label class="btn btn-ghost tl-btn-sm"><span data-en="Restore backup">Gendan backup</span><input class="sr-only" type="file" accept=".json,application/json" id="kb-restore"></label>
+    </div>
+    <p class="tl-note" id="kb-backup-note" role="status" hidden></p>
     <p class="tl-note" id="kb-rates"></p>
   </div>
 </div>

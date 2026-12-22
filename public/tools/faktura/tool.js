@@ -171,7 +171,7 @@
       return el('tr', null, [el('td', { text: r[0] }), el('td', { class: 'r', text: r[1] }), el('td', { class: 'r', text: r[2] }), el('td', { class: 'r', text: r[3] })]);
     }) : [el('tr', null, [el('td', { colspan: '4', class: 'inv-empty', text: T.t('Tilføj en linje til venstre.', 'Add a line on the left.') })])];
 
-    paper.replaceChildren(
+    paper.replaceChildren.apply(paper, [
       el('div', { class: 'inv-head' }, [
         el('div', null, [el('h2', { text: title }), el('div', { class: 'inv-accent' })]),
         el('div', { class: 'inv-seller' }, [
@@ -198,7 +198,7 @@
       foot.length ? el('div', { class: 'inv-foot' }, foot.map(function (f) {
         return el('div', null, [f.label ? el('p', { class: 'inv-label', text: f.label }) : null, el('div', { text: f.text })]);
       })) : null
-    );
+    ].filter(Boolean)); // replaceChildren would print a missing part as the text "null"
     save();
     saveDraft();
   }

@@ -167,6 +167,25 @@
     T.download(T.t('tidsregistrering.csv', 'time-tracking.csv'), '﻿' + [head.join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8');
   });
 
+  T.backup({
+    kind: 'tid', save: 'tt-backup', input: 'tt-restore', note: 'tt-backup-note',
+    file: function () { return T.t('tidsregistrering-backup', 'time-tracker-backup'); },
+    get: function () { return { entries: state.entries, rate: state.rate, round: state.round }; },
+    merge: function (d) {
+      if (!Array.isArray(d.entries)) return -1;
+      var have = {}, added = 0;
+      state.entries.forEach(function (e) { have[e.id] = true; });
+      d.entries.forEach(function (e) {
+        if (!e || typeof e.id !== 'number' || have[e.id] || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !(e.ms > 0)) return;
+        have[e.id] = true; added++;
+        state.entries.push({ id: e.id, date: e.date, project: String(e.project || ''), desc: String(e.desc || ''), ms: Number(e.ms), invoiced: !!e.invoiced });
+      });
+      if (!state.rate && d.rate) { state.rate = String(d.rate); $('tt-rate').value = state.rate; }
+      save(); render();
+      return added;
+    },
+  });
+
   if (state.running) { $('tt-project').value = state.running.project; $('tt-desc').value = state.running.desc; }
   $('tt-m-date').value = T.isoDate();
   T.onLang(render);

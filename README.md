@@ -40,6 +40,7 @@ content/
   tools/<slug>.html      The form of each tool
   news.json              News items; the newest recent one is a banner on the home page
   apps.json              One entry per application
+  apps.da.json           Danish texts for the app pages (/da/apps/<slug>/)
   privacy/
     _TEMPLATE.md         Starting point for a new policy (ignored by the build)
     <app-slug>.md        Privacy policy for each app
@@ -48,6 +49,7 @@ public/                  Copied unchanged to the site root
   CNAME                  srath.dk
   robots.txt, favicon.*, apple-touch-icon.png, og-image.png
   images/apps/<slug>/    App icons and screenshots
+  images/og/<slug>.png   Social preview (1200x630) for that app or game; without one, og-image.png is used
   tools/                 The tools' scripts, styles and icons
   bench.js               The interactive workbench behind the home page hero
 src/
@@ -71,6 +73,7 @@ Generated URLs:
 | `/` | Home page |
 | `/apps/` | All applications |
 | `/apps/<slug>/` | One page per entry in `apps.json` |
+| `/da/apps/<slug>/` | The same page in Danish, per entry in `apps.da.json`. Update both files together. |
 | `/privacy/` | Policy index and privacy notice for the website |
 | `/privacy/<slug>/` | `content/privacy/<slug>.md` |
 | `/partners/` | `content/partners.json` |
@@ -161,7 +164,7 @@ The time tracker and the quote calculator hand lines to the invoice generator wi
 
 | When | What | Where |
 | --- | --- | --- |
-| Every January | Income tax rates and thresholds (skat.dk) | `danishTax()` in `public/tools/tools.js`, used by the hourly rate calculator and "set aside for tax" |
+| Every December | Next year's income tax rates and thresholds (skat.dk). The tools switch on 1 January by themselves | `TAX_RATES` and `TAX_YEAR` in `public/tools/tools.js`, used by the hourly rate calculator and "set aside for tax" |
 | Every December | Next year's mileage rates (skat.dk/hjaelp/satser, category Kørsel) | `RATES` in `public/tools/koerebog/tool.js` |
 | 1 January and 1 July | Late-payment interest: Nationalbanken's lending rate + 8 percentage points | `RATES` in `public/tools/rykker/tool.js` (it warns for dates after `KNOWN_UNTIL`) |
 | When skat.dk publishes them (the list runs to March 2028) | VAT deadlines | `VAT` in `public/tools/frister/tool.js` |

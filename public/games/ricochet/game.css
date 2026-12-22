@@ -43,10 +43,18 @@
 .ri-overlay > :first-child { margin-top: auto; }
 .ri-overlay > :last-child { margin-bottom: auto; }
 .ri-title { font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.3rem); margin: 0; }
-.ri-body { max-width: 520px; color: var(--muted); }
+.ri-body { width: 100%; max-width: 520px; color: var(--muted); }
 .ri-body p { margin: 8px 0; }
 .ri-body kbd, .ri-help kbd { font: 600 .8em var(--mono); padding: 1px 6px; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text); }
-.ri-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+/* The buttons stay in view at the bottom of the menu while the settings scroll behind them. The menu's own
+   bottom padding is moved into the row, so nothing shows below it. */
+.ri-overlay { padding-bottom: 0; overflow-x: hidden; }
+.ri-actions {
+  position: sticky; bottom: 0; z-index: 1; width: calc(100% + 40px); flex: none; box-sizing: border-box;
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 12px 20px 16px;
+  background: linear-gradient(rgba(18, 17, 15, 0), #12110f 12px);
+}
+.ri-actions .btn { min-width: 160px; }
 
 .ri-choice { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .ri-choice-label { font-size: .85rem; color: var(--muted); min-width: 110px; text-align: right; }
@@ -92,6 +100,8 @@
   .ri-btn { height: 30px; padding: 0 10px; font-size: .8rem; }
   .ri-stage { height: calc(100dvh - 50px); min-height: 200px; }
   .ri-help { display: none; }
+  /* The menu stops at the bottom of the screen, below the site header, so Play is visible without scrolling. */
+  .ri:not(.is-full) .ri-overlay:has(.ri-choice) { bottom: auto; height: calc(100dvh - 116px); }
 }
 
 .ri-final .ri-kills { color: var(--muted); font-size: .8rem; margin-left: auto; }
@@ -100,7 +110,7 @@
 
 .ri-legend {
   list-style: none; padding: 0; margin: 12px auto 0; max-width: 520px; text-align: left;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 18px; font-size: .82rem; color: var(--muted);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 6px 18px; font-size: .82rem; color: var(--muted);
 }
 .ri-legend li { display: flex; align-items: center; gap: 8px; }
 .ri-legend strong { color: var(--text); font-weight: 600; }

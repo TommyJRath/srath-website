@@ -210,6 +210,9 @@ a.news-item:hover .news-arrow { transform: translateX(3px); }
 .about-link { width: 100%; margin-top: 20px; }
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 32px; } }
 
+/* The row above an app's name: back to the apps, and the other language. */
+.app-topbar { display: flex; justify-content: space-between; gap: 16px; }
+
 /* App page ------------------------------------------------------------------- */
 .app-hero-inner { display: flex; gap: clamp(20px, 4vw, 36px); align-items: flex-start; flex-wrap: wrap; }
 .app-hero-inner > div { flex: 1 1 320px; }
@@ -307,17 +310,21 @@ a.news-item:hover .news-arrow { transform: translateX(3px); }
 
 /* What I'm working on: projects as rows, not cards -------------------------------- */
 .work-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border); }
-.work-row { position: relative; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; gap: 4px 28px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--border); }
-.work-kind { font: .8rem var(--mono); color: var(--muted); }
+.work-row { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 20px; align-items: start; padding: 20px 0; border-top: 1px solid var(--border); }
+.work-kind { display: block; margin-bottom: 2px; font: .8rem var(--mono); color: var(--muted); }
+.work-icon { width: 52px; height: 52px; border-radius: 22%; border: 1px solid var(--border); background: var(--surface-2); object-fit: cover; }
+.work-icon.is-logo { display: grid; place-items: center; background: #f4f1ec; }
+.work-icon.is-logo img { width: 44px; height: auto; }
+.work-icon.is-letter { display: grid; place-items: center; font: 500 1.5rem var(--serif); color: var(--accent); }
 .work-name { font-family: var(--serif); font-size: 1.45rem; line-height: 1.25; color: var(--text); text-decoration: none; }
 .work-name::after { content: ""; position: absolute; inset: 0; }
 .work-row:hover .work-name { color: var(--accent); }
 .work-desc { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
-.work-status { font-size: .9rem; color: var(--accent); white-space: nowrap; }
+.work-status { align-self: center; font-size: .9rem; color: var(--accent); white-space: nowrap; }
 .work-status.is-quiet { color: var(--muted); }
 @media (max-width: 700px) {
-  .work-row { grid-template-columns: 1fr; }
-  .work-status { justify-self: start; }
+  .work-row { gap: 4px 14px; grid-template-columns: 52px minmax(0, 1fr); }
+  .work-status { grid-column: 2; justify-self: start; }
 }
 
 

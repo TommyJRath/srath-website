@@ -1,6 +1,6 @@
 // Timeprisberegner: the hourly rate a Danish sole trader needs for a given take-home pay.
 //
-// Tax: SrathTools.danishTax in /tools/tools.js (2026 rates, shared with "Skat til side").
+// Tax: SrathTools.danishTax in /tools/tools.js (the current year's rates, shared with "Skat til side").
 (function () {
   'use strict';
   var T = window.SrathTools;
@@ -89,9 +89,10 @@
   }
 
   function note() {
+    var allowance = T.formatNumber(T.taxRates.persfradrag), employment = T.formatNumber(T.taxRates.beskMax);
     $('tp-note').textContent = T.t(
-      'Skøn efter Skattestyrelsens satser for 2026 for en enkeltmandsvirksomhed uden virksomhedsordning, med personfradrag (54.100 kr.) og beskæftigelsesfradrag (12,75 %, højst 63.300 kr.). Uden pension, kapitalindkomst og andre fradrag.',
-      'An estimate using the Danish Tax Agency’s 2026 rates for a sole proprietorship outside the business tax scheme, with the personal allowance (54,100 kr.) and the employment allowance (12.75 %, at most 63,300 kr.). Without pension, capital income and other deductions.'
+      'Skøn efter Skattestyrelsens satser for ' + T.TAX_YEAR + ' for en enkeltmandsvirksomhed uden virksomhedsordning, med personfradrag (' + allowance + ' kr.) og beskæftigelsesfradrag (12,75 %, højst ' + employment + ' kr.). Uden pension, kapitalindkomst og andre fradrag.',
+      'An estimate using the Danish Tax Agency’s ' + T.TAX_YEAR + ' rates for a sole proprietorship outside the business tax scheme, with the personal allowance (' + allowance + ' kr.) and the employment allowance (12.75 %, at most ' + employment + ' kr.). Without pension, capital income and other deductions.'
     );
   }
 

@@ -199,6 +199,27 @@
     return doc;
   }
 
+  T.backup({
+    kind: 'koerebog', save: 'kb-backup', input: 'kb-restore', note: 'kb-backup-note',
+    file: function () { return T.t('koerebog-backup', 'mileage-log-backup'); },
+    get: function () { return { trips: state.trips, name: state.name, car: state.car, type: state.type }; },
+    merge: function (d) {
+      if (!Array.isArray(d.trips)) return -1;
+      var have = {}, added = 0, empty = !state.trips.length;
+      state.trips.forEach(function (t) { have[t.id] = true; });
+      d.trips.forEach(function (t) {
+        if (!t || typeof t.id !== 'number' || have[t.id] || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || !(t.km > 0)) return;
+        have[t.id] = true; added++;
+        state.trips.push({ id: t.id, date: t.date, from: String(t.from || ''), to: String(t.to || ''), purpose: String(t.purpose || ''), km: Number(t.km), ret: !!t.ret });
+      });
+      if (!state.name && d.name) { state.name = String(d.name); $('kb-name').value = state.name; }
+      if (!state.car && d.car) { state.car = String(d.car); $('kb-car').value = state.car; }
+      if (empty && (d.type === 'car' || d.type === 'bike')) { state.type = d.type; $('kb-type').value = state.type; }
+      save(); render();
+      return added;
+    },
+  });
+
   var pageTitle = document.title;
   $('kb-pdf').addEventListener('click', function () {
     pdf().save(T.t('Kørebog ', 'Mileage log ') + $('kb-year').value + (state.name ? ' - ' + state.name : ''));

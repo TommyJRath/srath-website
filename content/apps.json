@@ -3,7 +3,7 @@
     "slug": "kvit-og-frit",
     "name": "Kvit og frit",
     "tagline": "A receipt and warranty keeper for Android: scan a receipt and get a reminder before the warranty or return window runs out.",
-    "description": "Kvit og frit keeps your receipts and warranties in one place, styled like a till slip. Scan a receipt and the app reads the shop, date, total and items on your phone, then reminds you before the warranty or the return window ends.\n\nBought a present? Send the receipt by text message or email, so they can exchange it themselves. At the shop counter, the receipt and its barcode are shown full screen, together with a short guide to your rights as a consumer in your country.\n\nEverything is stored on your phone. There is no account to create.",
+    "description": "Kvit og frit keeps your receipts and warranties in one place, styled like a till slip. Scan a receipt and the app reads the shop, date, total and items on your phone, then reminds you before the warranty or the return window ends.\n\nBought a present? Send the receipt by text message or email, so they can exchange it themselves. At the shop counter, the receipt and its barcode are shown full screen, together with a short guide to your rights as a consumer in your country.\n\nYour receipts are stored on your phone. There is no account to create, and we never see them.\n\nThe free version shows one small banner ad from Google AdMob. To show it, Google may use data such as your advertising ID and approximate location. In the EU/EEA, the UK and Switzerland, the app asks before personalised ads are shown. The ad never sees your receipts.",
     "category": "Productivity",
     "packageName": "com.srath.kvitogfrit",
     "icon": "/images/apps/kvit-og-frit/icon.png",
@@ -17,8 +17,20 @@
       "Consumer rights for your country",
       "Backup to a file you choose, and moving to a new phone",
       "Available in 19 languages, with any currency",
-      "Data stays on your phone, no account needed"
+      "Your receipts stay on your phone, no account needed"
     ],
+    "plus": {
+      "name": "Kvit og frit Plus",
+      "text": "A one-time purchase, not a subscription. It removes the ad and adds:",
+      "features": [
+        "A separate warranty for each item on a receipt",
+        "Claims as a PDF, ready to send to the shop",
+        "A list of your valuables",
+        "Charts of what you spend",
+        "App lock with fingerprint, face or PIN",
+        "A home-screen widget with the next warranties and return windows"
+      ]
+    },
     "video": {
       "src": "/images/apps/kvit-og-frit/video-scan-pile.mp4",
       "poster": "/images/apps/kvit-og-frit/video-scan-pile-poster.webp",
@@ -61,7 +73,7 @@
       "Home-screen widget: the next warranties and return windows to act on",
       "On-device storage: receipts saved as JSON and JPEG files on the phone",
       "Google AdMob: a small banner ad, with the User Messaging Platform for GDPR consent",
-      "Google Play Billing: the one-time \"Remove ads\" purchase",
+      "Google Play Billing: the one-time Kvit og frit Plus purchase",
       "Localisation: English plus 18 translations, with a per-app language setting on Android 13+",
       "Android 8.0 (API 26) and newer, built with Gradle and shrunk with R8"
     ]
@@ -133,7 +145,7 @@
     "slug": "ever-after",
     "name": "Ever After",
     "tagline": "A wedding planner for Android: countdown, checklist, budget, guests and vendors in one place.",
-    "description": "Ever After is a wedding planner for Android. It brings the countdown to your wedding day, your checklist, budget, guest list and vendor list together in one place, styled like a letterpress stationery set.\n\nPick your wedding colours from eight schemes or choose your own, and use the app in light mode, dark mode or following your phone. Everything you enter is stored on your phone. There is no account to create.\n\nEver After is free with a small banner ad. A one-time \"Remove ads\" purchase turns the ads off.",
+    "description": "Ever After is a wedding planner for Android. It brings the countdown to your wedding day, your checklist, budget, guest list and vendor list together in one place, styled like a letterpress stationery set.\n\nPick your wedding colours from eight schemes or choose your own, and use the app in light mode, dark mode or following your phone. Your wedding plans are stored on your phone. There is no account to create, and we never see them.\n\nEver After is free with a small banner ad from Google AdMob. To show it, Google may use data such as your advertising ID and approximate location. In the EU/EEA, the UK and Switzerland, the app asks before personalised ads are shown. The ad never sees your plans. A one-time \"Remove ads\" purchase turns the ads off.",
     "category": "Lifestyle",
     "packageName": "com.srath.everafter",
     "icon": "/images/apps/ever-after/icon.png",
@@ -147,7 +159,7 @@
       "Eight wedding colour schemes, or your own colour",
       "Light and dark appearance",
       "Available in 19 languages",
-      "Data stays on your phone, no account needed"
+      "Your plans stay on your phone, no account needed"
     ],
     "screenshots": [
       {

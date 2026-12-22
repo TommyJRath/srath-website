@@ -1071,7 +1071,11 @@
     return wrap;
   }
 
+  // Phones and tablets have no keyboard to share, so "2 players, 1 keyboard" is left out there.
+  var TOUCH_ONLY = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
   function showMenu() {
+    if (TOUCH_ONLY && setup.mode === 'duo') setup.mode = 'solo';
     phase = 'menu';
     players = [];
     shots = [];
@@ -1088,7 +1092,8 @@
       '<p>Last tank standing wins the round. The maze changes every round.</p>',
       [[online ? 'Create online game' : 'Play', function () { save(SETUP_KEY, setup); if (online) createOnline(); else startMatch(); }]]);
     var body = overlay.querySelector('.ri-body');
-    var modes = [['solo', 'You vs computer'], ['duo', '2 players, 1 keyboard']];
+    var modes = [['solo', 'You vs computer']];
+    if (!TOUCH_ONLY) modes.push(['duo', '2 players, 1 keyboard']);
     if (RELAY) modes.push(['online', 'Online']);
     body.append(choice('Players', modes, setup.mode, function (v) { setup.mode = v; showMenu(); }));
     if (online) {

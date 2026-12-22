@@ -231,33 +231,69 @@
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  /**
+   * "Save backup" and "Restore backup" buttons for a tool that keeps its data in this browser. The backup is a
+   * JSON file. o = { kind, file, save, input, note, get(), merge(data) }; merge() adds what is missing and
+   * returns how many items it added, or -1 if the data isn't usable.
+   */
+  function backup(o) {
+    var input = document.getElementById(o.input), note = document.getElementById(o.note);
+    function say(text, bad) { note.hidden = false; note.textContent = text; note.classList.toggle('tl-error', !!bad); }
+    document.getElementById(o.save).addEventListener('click', function () {
+      download(o.file() + '-' + isoDate() + '.json', JSON.stringify({ srath: o.kind, version: 1, saved: isoDate(), data: o.get() }, null, 1), 'application/json');
+    });
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      file.text().then(function (text) {
+        var d = JSON.parse(text);
+        var n = d && d.srath === o.kind && d.data ? o.merge(d.data) : -1;
+        if (n < 0) throw new Error('not a backup');
+        say(n ? t('Backup gendannet: ' + n + ' tilføjet.', 'Backup restored: ' + n + ' added.') : t('Alt fra backuppen var her allerede.', 'Everything in the backup was already here.'));
+      }).catch(function () {
+        say(t('Filen er ikke en backup fra dette værktøj. Intet er ændret.', 'The file is not a backup from this tool. Nothing was changed.'), true);
+      });
+    });
+  }
   /** One CSV cell, quoted when needed. Danish Excel expects ";" between cells. */
   function csvCell(v) {
     var s = String(v == null ? '' : v);
     return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
-  // Danish income tax for a sole trader. Tax model (estimate), 2026 rates from https://skat.dk/hjaelp/satser and
+  // Danish income tax for a sole trader. Tax model (estimate), rates per year from https://skat.dk/hjaelp/satser and
   // https://skat.dk/hjaelp/bundskat-mellemskat-topskat-og-toptopskat:
   //   - The whole profit is personal income (no virksomhedsordning, no capital income, no pension).
   //   - am-bidrag 8 % of the profit; personlig indkomst = profit − am-bidrag.
-  //   - beskæftigelsesfradrag 12,75 % of the profit, max 63.300 kr., deducted in skattepligtig indkomst.
-  //   - personfradrag 54.100 kr. against bundskat, kommuneskat and kirkeskat.
+  //   - beskæftigelsesfradrag 12,75 % of the profit, up to a maximum, deducted in skattepligtig indkomst.
+  //   - personfradrag against bundskat, kommuneskat and kirkeskat.
   //   - bundskat 12,01 % of personlig indkomst.
-  //   - mellemskat 7,5 % above 641.200 kr., topskat 7,5 % above 777.900 kr.,
-  //     toptopskat 5 % above 2.592.700 kr. (all of personlig indkomst after am-bidrag).
+  //   - mellemskat 7,5 %, topskat 7,5 % and toptopskat 5 %, each above its threshold (all of personlig indkomst after am-bidrag).
   //   - skatteloft 44,57 %: kommuneskat + bundskat + mellemskat may not exceed it, so mellemskat is reduced
   //     in municipalities with a high rate. Kirkeskat and am-bidrag are outside the ceiling, and topskat
   //     and toptopskat come on top of it.
-  // Update these every January.
-  var R = {
-    am: 0.08, bund: 0.1201, persfradrag: 54100,
-    beskPct: 0.1275, beskMax: 63300,
-    mellem: 0.075, mellemGraense: 641200,
-    top: 0.075, topGraense: 777900,
-    toptop: 0.05, toptopGraense: 2592700,
-    loft: 0.4457,
+  // The tools use the current year's rates, so next year can be added in advance (each December).
+  var TAX_RATES = {
+    2026: {
+      am: 0.08, bund: 0.1201, persfradrag: 54100,
+      beskPct: 0.1275, beskMax: 63300,
+      mellem: 0.075, mellemGraense: 641200,
+      top: 0.075, topGraense: 777900,
+      toptop: 0.05, toptopGraense: 2592700,
+      loft: 0.4457,
+    },
+    2027: {
+      am: 0.08, bund: 0.1201, persfradrag: 55700,
+      beskPct: 0.1275, beskMax: 65200,
+      mellem: 0.075, mellemGraense: 659900,
+      top: 0.075, topGraense: 800500,
+      toptop: 0.05, toptopGraense: 2668200,
+      loft: 0.4457,
+    },
   };
+  var TAX_YEAR = Math.max(2026, Math.min(2027, new Date().getFullYear()));
+  var R = TAX_RATES[TAX_YEAR];
 
   /** Tax for a yearly profit (kroner). k and c are the municipal and church rates as fractions. */
   function danishTax(profit, k, c) {
@@ -279,7 +315,9 @@
 
   window.SrathTools = {
     danishTax: danishTax,
-    TAX_YEAR: 2026,
+    TAX_YEAR: TAX_YEAR,
+    taxRates: R,
+    backup: backup,
     cvrLookup: cvrLookup,
     sendToInvoice: sendToInvoice,
     takeInvoiceImport: takeInvoiceImport,

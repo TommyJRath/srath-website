@@ -1,5 +1,5 @@
 // Skat til side: how much of a payment to put aside for VAT and income tax. The income tax uses the marginal
-// rate at the expected yearly profit (SrathTools.danishTax, 2026 rates), so the extra profit from this payment
+// rate at the expected yearly profit (SrathTools.danishTax, this year's rates), so the extra profit from this payment
 // is taxed at the rate it really meets. Nothing is stored.
 (function () {
   'use strict';

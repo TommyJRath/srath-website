@@ -38,6 +38,18 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function rightStart() { return s.w < 760 ? 16 : s.w * 0.5; }
 
+  /** Where the hero's text ends: { right, bottom } in canvas pixels, so the tiny print can stay clear of it. */
+  function textEdge() {
+    var h = hero.getBoundingClientRect(), right = 0, bottom = 0;
+    hero.querySelectorAll('.hero-title, .hero-byline, .lead, .actions .btn').forEach(function (e) {
+      var range = document.createRange();
+      range.selectNodeContents(e);
+      Array.prototype.forEach.call(range.getClientRects(), function (r) { right = Math.max(right, r.right - h.left); });
+      bottom = Math.max(bottom, e.getBoundingClientRect().bottom - h.top);
+    });
+    return { right: right, bottom: bottom };
+  }
+
   // 1. Parts bin: screws, nuts and washers that fall, bounce and pile up; the pointer pushes them. ---------
   // Physics: fixed sub-steps (frame-rate independent), impulse-based contacts with restitution and friction,
   // a few relaxation passes per step so stacks don't tremble, and resting parts that fall asleep.
@@ -356,8 +368,10 @@
       x.scale(scale, scale);
       x.fillStyle = 'rgba(236, 230, 216, .5)';
       x.font = '3.3px ' + MONO;
-      var x0 = rightStart(), notes = data.notes, k = 0;
-      for (var y = 9; y < s.h - 4; y += 6.5) {
+      // Beside the text on wide screens, below it on narrow ones: never behind it.
+      var edge = textEdge(), beside = s.w - edge.right > 200;
+      var x0 = beside ? Math.max(rightStart(), edge.right + 32) : 16, notes = data.notes, k = 0;
+      for (var y = beside ? 9 : edge.bottom + 16; y < s.h - 4; y += 6.5) {
         var xx = x0;
         while (xx < s.w - 10) {
           var note = notes[k++ % notes.length] + '   ·   ';

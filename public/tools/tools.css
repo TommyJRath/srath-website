@@ -85,6 +85,9 @@
 
 .tl-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .tl-btn-sm { padding: 8px 12px; font-size: .88rem; }
+/* "Restore backup" is a label around a hidden file input, so it needs its own focus ring. */
+.tl-backup .btn { position: relative; }
+.tl-backup .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tl-link-btn { font: inherit; font-size: .9rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; }
 .tl-link-btn:hover { color: #f0b860; }
 .tl-icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font: 600 1.1rem/1 var(--font); flex: none; }

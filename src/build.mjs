@@ -4,11 +4,13 @@
 //   content/apps.json        one entry per application
 //   content/projects.json    other projects on the home page (apps are added automatically)
 //   content/partners.json    suppliers and partners, shown on /partners/ and the home page
+//   content/apps.da.json     Danish texts for the app pages (/da/apps/<slug>/)
 //   content/games.json       browser games; each game's files live in public/games/<slug>/
 //   content/news.json        short news items; the newest recent one is a banner on the home page
 //   content/tools.json       free browser tools (in Danish); markup in content/tools/<slug>.html,
 //                            scripts in public/tools/<slug>/tool.js
 //   content/privacy/*.md     one privacy policy per application (file name = app slug)
+//   content/about.md         optional /about/ page about Tommy (front matter: title, lead)
 //   public/                  copied verbatim to the site root (app-ads.txt, CNAME, images, ...)
 //   src/styles.css, main.js  published under /assets/
 //
@@ -41,6 +43,11 @@ function paragraphs(text) {
   return String(text).split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join('\n');
 }
 
+/** "Why it's built this way" for an app or project page: the design choices behind it, from the entry's "why". */
+function whySection(why) {
+  return why ? `<h3>Why it's built this way</h3>\n      ${paragraphs(why)}` : '';
+}
+
 // ---------------------------------------------------------------------------
 // Load and validate content
 // ---------------------------------------------------------------------------
@@ -53,8 +60,19 @@ function loadContent() {
   const games = fs.existsSync(path.join(CONTENT, 'games.json')) ? readJson('games.json') : [];
   const news = fs.existsSync(path.join(CONTENT, 'news.json')) ? readJson('news.json') : [];
   const tools = fs.existsSync(path.join(CONTENT, 'tools.json')) ? readJson('tools.json') : [];
+  const appsDa = fs.existsSync(path.join(CONTENT, 'apps.da.json')) ? readJson('apps.da.json') : {};
   const errors = [];
   const warnings = [];
+
+  for (const [slug, da] of Object.entries(appsDa)) {
+    const app = apps.find((a) => a.slug === slug);
+    if (!app) { errors.push(`apps.da.json: no app with the slug "${slug}" in apps.json.`); continue; }
+    for (const field of ['tagline', 'description', 'features', 'screenshots', 'languages']) {
+      if (!da[field]) errors.push(`apps.da.json (${slug}): missing required field "${field}".`);
+    }
+    if ((da.screenshots || []).length !== (app.screenshots || []).length) errors.push(`apps.da.json (${slug}): needs one screenshot text per screenshot in apps.json.`);
+    if (app.plus && !da.plus) errors.push(`apps.da.json (${slug}): apps.json has "plus", so this needs it too.`);
+  }
 
   if (!/^https:\/\/[^/]+$/.test(site.url)) errors.push('site.json: "url" must look like https://example.com (no trailing slash).');
   if (!site.email) warnings.push('site.json: "email" is empty — contact links show a "not configured" notice.');
@@ -171,7 +189,7 @@ function loadContent() {
     }
   }
 
-  return { site, apps, projects, partners, games, tools, news: Array.isArray(news) ? news : [], policies, errors, warnings };
+  return { site, apps, appsDa, projects, partners, games, tools, news: Array.isArray(news) ? news : [], policies, errors, warnings };
 }
 
 /**
@@ -190,6 +208,12 @@ function techStack(tech) {
 /** Maps a games.json entry to the card shape used by projectGrid. */
 function gameCard(g) {
   return { name: g.name, type: 'Browser game', status: 'Play now', description: g.tagline, icon: g.icon, url: `/games/${g.slug}/`, linkLabel: 'Play' };
+}
+
+/** The page's own social preview image (1200×630), when public/images/og/<slug>.png exists; otherwise the site's. */
+function ogImage(slug) {
+  const file = `/images/og/${slug}.png`;
+  return fs.existsSync(path.join(PUBLIC, file)) ? file : '';
 }
 
 /** Cache-busted URL for a file in public/, e.g. a game's script. */
@@ -226,6 +250,7 @@ function gamePage({ site }, game) {
     path: `${base}/`,
     title: game.name,
     description: game.tagline,
+    ogImage: ogImage(game.slug),
     head: styles.map((href) => `<link rel="stylesheet" href="${versioned(href)}">`).join('\n'),
     jsonLd: {
       '@context': 'https://schema.org',
@@ -367,6 +392,11 @@ function toolsIndexPage({ site, tools }) {
   };
 }
 
+/** A tool's name inside a sentence: "Time tracker" → "time tracker", but "VAT deadlines" and "CVR lookup" stay as they are. */
+function midSentence(name) {
+  return /^\p{Lu}\p{Ll}/u.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+}
+
 /** Tools that make PDF files load /tools/pdf.js. */
 const PDF_TOOLS = ['faktura', 'rykker', 'koerebog'];
 
@@ -377,7 +407,7 @@ function toolPage({ site, tools }, tool) {
   const nameEn = tool.name_en || tool.name;
   const about = (lang) => {
     const en = lang === 'en';
-    return `<h2>${en ? `About the ${esc(nameEn.charAt(0).toLowerCase() + nameEn.slice(1))}` : `Om ${esc(tool.name.toLowerCase())}`}</h2>
+    return `<h2>${en ? esc(tool.heading_en || `About the ${midSentence(nameEn)}`) : `Om ${esc(midSentence(tool.name))}`}</h2>
     ${paragraphs(en ? tool.description_en || tool.description : tool.description)}
     ${techStack(en ? tool.tech_en || tool.tech : tool.tech).replace('<h3>Tech stack</h3>', en ? '<h3>How it is built</h3>' : '<h3>Sådan er det bygget</h3>')}
     <p class="muted small">${TOOLS_DISCLAIMER[lang]}</p>`;
@@ -480,14 +510,19 @@ function benchData({ site, apps, tools, games }) {
 }
 
 /** One row in "What we're working on". `quiet` greys out the status (not launched yet). */
-function workRow({ kind, name, desc, status, url, quiet = false }) {
+function workRow({ kind, name, desc, status, url, icon, logo, quiet = false }) {
+  const visual = logo
+    ? `<span class="work-icon is-logo"><img src="${esc(logo)}" alt="" width="44" height="18" loading="lazy" decoding="async"></span>`
+    : icon
+      ? `<img class="work-icon" src="${esc(icon)}" alt="" width="52" height="52" loading="lazy" decoding="async">`
+      : `<span class="work-icon is-letter" aria-hidden="true">${esc(name.charAt(0))}</span>`;
   const external = /^https?:\/\//.test(url || '');
   const name_ = url
     ? `<a class="work-name" href="${esc(url)}"${external ? ' rel="noopener noreferrer"' : ''}>${esc(name)}</a>`
     : `<span class="work-name">${esc(name)}</span>`;
   return `<li class="work-row">
-        <span class="work-kind">${esc(kind)}</span>
-        <div>${name_}<p class="work-desc">${esc(desc)}</p></div>
+        ${visual}
+        <div><span class="work-kind">${esc(kind)}</span>${name_}<p class="work-desc">${esc(desc)}</p></div>
         <span class="work-status${quiet ? ' is-quiet' : ''}">${esc(status)}${url ? (external ? ' ↗' : ' →') : ''}</span>
       </li>`;
 }
@@ -501,36 +536,46 @@ function homePage({ site, apps, projects, partners, games, tools, news }) {
     kind: 'Android app',
     name: app.name,
     desc: app.tagline,
+    icon: app.icon,
     status: app.playStoreUrl ? 'On Google Play' : app.status || 'Coming soon',
     url: `/apps/${app.slug}/`,
     quiet: !app.playStoreUrl,
   });
+  const projectRow = (p) => workRow({
+    kind: p.type,
+    name: p.name,
+    desc: p.description,
+    icon: p.icon,
+    logo: p.logo,
+    status: p.status || p.linkLabel || 'Visit',
+    url: p.slug ? `/projects/${p.slug}/` : p.url,
+    quiet: isComing(p),
+  });
+  const isComing = (p) => Boolean(p.status && /soon|coming/i.test(p.status));
+  // What people can use today comes first; what is still on its way comes last.
   const rows = [
     ...live.map(appRow),
     ...(tools.length ? [workRow({
       kind: 'Free tools',
       name: 'Tools for freelancers in Denmark',
       desc: `${tools.map((t) => t.name_en || t.name).join(', ')}. In Danish and English.`,
+      icon: tools[0].icon,
       status: 'Use them',
       url: '/tools/',
     })] : []),
-    ...coming.map(appRow),
-    ...last.map(appRow),
-    ...projects.map((p) => workRow({
-      kind: p.type,
-      name: p.name,
-      desc: p.description,
-      status: p.status || p.linkLabel || 'Visit',
-      url: p.slug ? `/projects/${p.slug}/` : p.url,
-      quiet: Boolean(p.status && /soon|coming/i.test(p.status)),
-    })),
     ...(games.length ? [workRow({
       kind: 'Browser games',
       name: games.length === 1 ? 'A browser game' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][games.length] || games.length} small browser games`,
       desc: games.map((g) => g.name).join(', '),
+      icon: (games.find((g) => g.slug === 'trails') || games[0]).icon,
       status: 'Play',
       url: '/games/',
     })] : []),
+    ...last.filter((a) => a.playStoreUrl).map(appRow),
+    ...projects.filter((p) => !isComing(p)).map(projectRow),
+    ...coming.map(appRow),
+    ...last.filter((a) => !a.playStoreUrl).map(appRow),
+    ...projects.filter(isComing).map(projectRow),
   ];
   const facts = [
     site.legal.owner && ['Owner', esc(site.legal.owner)],
@@ -591,6 +636,7 @@ ${partners.length ? `
     <div class="prose">
       <h2 id="about-heading">About us</h2>
       ${renderMarkdown(site.about || '').html}
+      ${fs.existsSync(path.join(CONTENT, 'about.md')) ? `<p><a class="text-link" href="/about/">More about Tommy ${icons.arrow}</a></p>` : ''}
     </div>
     <aside class="card info-card" aria-label="Business details">
       <h3 class="info-title">Business details</h3>
@@ -637,7 +683,21 @@ function appsIndexPage({ site, apps }) {
   };
 }
 
-function appPage({ site }, app, policy) {
+/** The app's paid upgrade, from "plus" in apps.json. */
+function plusSection(plus) {
+  return plus ? `<h3>${esc(plus.name)}</h3>
+      <p>${esc(plus.text)}</p>
+      <ul class="check-list">${plus.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
+}
+
+/** hreflang links between an app's English page and its Danish one. */
+function appLanguages(site, app) {
+  return [['en', `/apps/${app.slug}/`], ['da', `/da/apps/${app.slug}/`], ['x-default', `/apps/${app.slug}/`]]
+    .map(([lang, url]) => `<link rel="alternate" hreflang="${lang}" href="${esc(site.url + url)}">`).join('\n');
+}
+
+function appPage({ site, appsDa }, app, policy) {
+  const da = appsDa[app.slug];
   const screenshots = app.screenshots ?? [];
   const features = app.features ?? [];
   const info = [
@@ -653,6 +713,8 @@ function appPage({ site }, app, policy) {
     title: app.name,
     description: app.tagline,
     noindex: app.sample,
+    ogImage: ogImage(app.slug),
+    head: da ? appLanguages(site, app) : '',
     jsonLd: app.sample ? null : {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
@@ -665,7 +727,10 @@ function appPage({ site }, app, policy) {
     },
     body: `<section class="page-header app-hero">
   <div class="container">
-    <a class="back-link" href="/apps/">${icons.back}All apps</a>
+    <div class="app-topbar">
+      <a class="back-link" href="/apps/">${icons.back}All apps</a>
+      ${da ? `<a class="back-link" href="/da/apps/${app.slug}/" lang="da" hreflang="da">Læs på dansk</a>` : ''}
+    </div>
     <div class="app-hero-inner">
       <img class="app-icon app-icon-lg" src="${esc(app.icon)}" alt="${esc(app.name)} icon" width="112" height="112">
       <div>
@@ -694,6 +759,8 @@ ${screenshots.length || app.video ? `<section class="section section-tight" aria
       <h2>About ${esc(app.name)}</h2>
       ${paragraphs(app.description)}
       ${features.length ? `<h3>Features</h3>\n      <ul class="check-list">${features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+      ${plusSection(app.plus)}
+      ${whySection(app.why)}
       ${techStack(app.tech)}
     </div>
     <aside class="card info-card" aria-label="App information">
@@ -703,6 +770,85 @@ ${screenshots.length || app.video ? `<section class="section section-tight" aria
       </dl>
       <h2 class="info-title">Support</h2>
       <p class="small muted">Questions, bug reports or data requests for ${esc(app.name)}:</p>
+      <p class="small">${emailLink(site, { subject: `Support: ${app.name}` })}</p>
+    </aside>
+  </div>
+</section>`,
+  };
+}
+
+/**
+ * An app's page in Danish at /da/apps/<slug>/, from content/apps.da.json. Same facts as the English page, without
+ * the tech stack and design notes, which stay in English. The privacy policy is only in English.
+ */
+function appPageDa({ site }, app, da) {
+  const screenshots = app.screenshots ?? [];
+  const play = app.playStoreUrl
+    ? `<a class="btn btn-primary" href="${esc(`${app.playStoreUrl}&hl=da`)}" rel="noopener noreferrer">${icons.play}Hent på Google Play</a>`
+    : `<span class="btn btn-primary is-disabled" aria-disabled="true">${icons.play}Kommer snart på Google Play</span>`;
+  return {
+    path: `/da/apps/${app.slug}/`,
+    lang: 'da',
+    title: app.name,
+    description: da.tagline,
+    ogImage: ogImage(app.slug),
+    head: appLanguages(site, app),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: app.name,
+      description: da.tagline,
+      inLanguage: 'da',
+      operatingSystem: 'Android',
+      ...(app.playStoreUrl && { installUrl: app.playStoreUrl }),
+      author: { '@type': 'Organization', name: site.name, url: site.url },
+    },
+    body: `<section class="page-header app-hero">
+  <div class="container">
+    <div class="app-topbar">
+      <a class="back-link" href="/apps/">${icons.back}Alle apps</a>
+      <a class="back-link" href="/apps/${app.slug}/" lang="en" hreflang="en">Read in English</a>
+    </div>
+    <div class="app-hero-inner">
+      <img class="app-icon app-icon-lg" src="${esc(app.icon)}" alt="" width="112" height="112">
+      <div>
+        <h1>${esc(app.name)}</h1>
+        <p class="lead">${esc(da.tagline)}</p>
+        <div class="actions">
+          ${play}
+          ${emailLink(site, { subject: `Support: ${app.name}`, className: 'btn btn-ghost', label: `${icons.mail}Skriv til os` })}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+${screenshots.length ? `<section class="section section-tight" aria-label="Skærmbilleder">
+  <div class="container">
+    <div class="screenshots" tabindex="0" aria-label="Skærmbilleder, kan rulles">
+      ${screenshots.map((s, i) => `<img src="${esc(s.src)}" alt="${esc(da.screenshots[i])}" width="240" height="520" loading="lazy" decoding="async">`).join('\n      ')}
+    </div>
+  </div>
+</section>` : ''}
+<section class="section section-tight">
+  <div class="container app-body">
+    <div class="prose">
+      <h2>Om ${esc(app.name)}</h2>
+      ${paragraphs(da.description)}
+      <h3>Det kan appen</h3>
+      <ul class="check-list">${da.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${plusSection(da.plus)}
+      <p><a class="text-link" href="/apps/${app.slug}/" hreflang="en">Teknikken bag, på engelsk ${icons.arrow}</a></p>
+    </div>
+    <aside class="card info-card" aria-label="Oplysninger om appen">
+      <h2 class="info-title">Oplysninger</h2>
+      <dl class="info-list">
+        <div><dt>Udvikler</dt><dd>${esc(site.name)}</dd></div>
+        <div><dt>Platform</dt><dd>Android 8.0 eller nyere</dd></div>
+        <div><dt>Sprog</dt><dd>${esc(da.languages)}</dd></div>
+        <div><dt>Privatlivspolitik</dt><dd><a href="/privacy/${app.slug}/" hreflang="en">På engelsk</a></dd></div>
+      </dl>
+      <h2 class="info-title">Hjælp</h2>
+      <p class="small muted">Spørgsmål, fejl eller spørgsmål om dine data:</p>
       <p class="small">${emailLink(site, { subject: `Support: ${app.name}` })}</p>
     </aside>
   </div>
@@ -747,6 +893,7 @@ ${screenshots.length ? `<section class="section section-tight" aria-label="Scree
       ${paragraphs(p.body)}
       ${features.length ? `<h3>Features</h3>
       <ul class="check-list">${features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+      ${whySection(p.why)}
       ${techStack(p.tech)}
     </div>
     <aside class="card info-card" aria-label="Project information">
@@ -984,6 +1131,38 @@ ${sections.length ? sections.join('\n') : `<section class="section section-tight
   };
 }
 
+function aboutPage({ site }, about) {
+  const { data, body } = about;
+  return {
+    path: '/about/',
+    title: `About ${data.title || site.legal.owner}`,
+    description: data.lead || site.description,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      mainEntity: {
+        '@type': 'Person',
+        name: site.legal.owner,
+        jobTitle: 'Software Engineer',
+        ...(site.linkedin && { sameAs: [site.linkedin] }),
+      },
+    },
+    body: `${pageHeader({ title: esc(data.title || site.legal.owner), lead: esc(data.lead || '') })}
+<section class="section section-tight">
+  <div class="container app-body">
+    <div class="prose">
+      ${renderMarkdown(body).html}
+    </div>
+    <aside class="card info-card" aria-label="Contact">
+      <h2 class="info-title">Get in touch</h2>
+      <p class="small">${emailLink(site)}</p>
+      ${site.linkedin ? `<a class="btn btn-ghost about-link" href="${esc(site.linkedin)}" rel="noopener noreferrer me">${icons.linkedin}LinkedIn profile</a>` : ''}
+    </aside>
+  </div>
+</section>`,
+  };
+}
+
 function contactPage({ site, apps }) {
   const legal = [
     ['Business name', esc(site.name)],
@@ -1105,12 +1284,15 @@ export function build({ quiet = false } = {}) {
   // The walking duck (public/duck.js) on every page, when site.json has "duck": { "relay": "wss://..." }.
   const duck = content.site.duck;
   if (duck && duck.relay) assets.duck = { css: versioned('/duck.css'), js: versioned('/duck.js'), relay: duck.relay };
-  const ctx = { site: content.site, assets, hasPartners: content.partners.length > 0, hasGames: content.games.length > 0, hasTools: content.tools.length > 0, hasDesign: fs.existsSync(path.join(CONTENT, 'design.json')) };
+  const aboutFile = path.join(CONTENT, 'about.md');
+  const about = fs.existsSync(aboutFile) ? parseFrontMatter(fs.readFileSync(aboutFile, 'utf8')) : null;
+  const ctx = { hasAbout: Boolean(about), site: content.site, assets, hasPartners: content.partners.length > 0, hasGames: content.games.length > 0, hasTools: content.tools.length > 0, hasDesign: fs.existsSync(path.join(CONTENT, 'design.json')) };
 
   const pages = [
     homePage(content),
     appsIndexPage(content),
     ...content.apps.map((app) => appPage(content, app, content.policies.get(app.slug))),
+    ...content.apps.filter((app) => content.appsDa[app.slug]).map((app) => appPageDa(content, app, content.appsDa[app.slug])),
     privacyIndexPage(content),
     ...content.apps.map((app) => privacyPage(content, app, content.policies.get(app.slug))),
     ...(content.games.length ? [gamesIndexPage(content), ...content.games.map((g) => gamePage(content, g))] : []),
@@ -1119,6 +1301,7 @@ export function build({ quiet = false } = {}) {
     ...(content.tools.length ? [toolsIndexPage(content), ...content.tools.map((t) => toolPage(content, t))] : []),
     ...(ctx.hasDesign ? [designPage(content, loadDesign())] : []),
     partnersPage(content),
+    ...(about ? [aboutPage(content, about)] : []),
     contactPage(content),
     notFoundPage(),
   ];

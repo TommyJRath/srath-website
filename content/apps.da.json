@@ -64,22 +64,24 @@
     "languages": "19 sprog",
     "description": "Ever After er en bryllupsplanlægger til Android. Den samler nedtællingen til jeres bryllupsdag, tjeklisten, budgettet, gæstelisten og leverandørerne ét sted, i en stil som trykte bryllupsinvitationer.\n\nVælg jeres bryllupsfarver blandt otte farvetemaer, eller find jeres egen, og brug appen i lyst eller mørkt udseende.\n\nJeres planer ligger på telefonen. I skal ikke oprette en konto, og vi ser dem aldrig.\n\nEver After er gratis med en lille bannerannonce fra Google AdMob. For at vise den kan Google bruge data som dit annonce-id og din omtrentlige placering. Appen spørger dig, før der vises personlige annoncer. Annoncen kan ikke se jeres planer. Annoncerne kan fjernes med et engangskøb.",
     "features": [
-      "Nedtælling til bryllupsdagen",
-      "Tjekliste med forslag til opgaver fra start",
-      "Budget med udgifter",
+      "Nedtælling til bryllupsdagen, også som widget på startskærmen",
+      "Tjekliste med forslag til opgaver og rigtige frister",
+      "Budget med betalinger, frister og påmindelser",
       "Gæsteliste og leverandørliste",
+      "Bordkort og bordnumre til print i jeres farver",
+      "Send hele planen til din partner som en fil, eller gem en kopi",
       "Otte farvetemaer, eller jeres egen farve",
       "Lyst og mørkt udseende",
       "Jeres planer bliver på telefonen, uden konto"
     ],
     "screenshots": [
-      "Nedtælling til bryllupsdagen",
-      "Valg af bryllupsfarver",
-      "Tjekliste til brylluppet",
+      "Nedtælling, kommende betalinger og de næste opgaver",
+      "Tjekliste med frister",
       "Budget og udgifter",
+      "Betalinger med frister og påmindelser",
+      "Bordnumre klar til print",
       "Gæsteliste",
-      "Leverandørliste",
-      "Startskærmen i et andet farvetema",
+      "Valg af bryllupsfarver",
       "Mørkt udseende"
     ]
   }

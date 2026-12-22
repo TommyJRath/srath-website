@@ -152,10 +152,12 @@
     "playStoreUrl": "https://play.google.com/store/apps/details?id=com.srath.everafter",
     "homeLast": true,
     "features": [
-      "Countdown to the wedding day",
-      "Wedding checklist with a starter list of tasks",
-      "Budget with expenses",
+      "Countdown to the wedding day, also as a home-screen widget",
+      "Checklist with a starter list of tasks and real due dates",
+      "Budget with payments, due dates and reminders",
       "Guest list and vendor list",
+      "Place cards and table numbers to print in your colours",
+      "Send the whole plan to your partner as a file, or keep a copy",
       "Eight wedding colour schemes, or your own colour",
       "Light and dark appearance",
       "Available in 19 languages",
@@ -164,31 +166,31 @@
     "screenshots": [
       {
         "src": "/images/apps/ever-after/1-home.webp",
-        "alt": "Countdown to the wedding day"
+        "alt": "Countdown, payments due and the next tasks"
       },
       {
-        "src": "/images/apps/ever-after/2-colors.webp",
-        "alt": "Choosing the wedding colours"
+        "src": "/images/apps/ever-after/2-checklist.webp",
+        "alt": "Checklist with due dates"
       },
       {
-        "src": "/images/apps/ever-after/3-checklist.webp",
-        "alt": "Wedding checklist"
-      },
-      {
-        "src": "/images/apps/ever-after/4-budget.webp",
+        "src": "/images/apps/ever-after/3-budget.webp",
         "alt": "Budget and expenses"
       },
       {
-        "src": "/images/apps/ever-after/5-guests.webp",
+        "src": "/images/apps/ever-after/4-payments.webp",
+        "alt": "Payments with due dates and reminders"
+      },
+      {
+        "src": "/images/apps/ever-after/5-table-numbers.webp",
+        "alt": "Table numbers ready to print"
+      },
+      {
+        "src": "/images/apps/ever-after/6-guests.webp",
         "alt": "Guest list"
       },
       {
-        "src": "/images/apps/ever-after/6-vendors.webp",
-        "alt": "Vendor list"
-      },
-      {
-        "src": "/images/apps/ever-after/7-home-sage.webp",
-        "alt": "The home screen in another colour scheme"
+        "src": "/images/apps/ever-after/7-colors.webp",
+        "alt": "Choosing the wedding colours"
       },
       {
         "src": "/images/apps/ever-after/8-home-dark.webp",
@@ -199,6 +201,9 @@
       "Kotlin: the whole app, with Jetpack Compose and Material 3 for the interface",
       "Compose Canvas: custom drawing for the letterpress look (ruled lines, stamps, pen ticks)",
       "On-device storage: everything saved as JSON files on the phone, with no server and no account",
+      "WorkManager and notifications: a daily look for payments that are due",
+      "PdfDocument and Android printing: place cards and table numbers, drawn in the wedding colours",
+      "Home-screen widget: the countdown, drawn in the app's own typefaces",
       "Google AdMob: a small banner ad, with the User Messaging Platform for GDPR consent",
       "Google Play Billing: the one-time \"Remove ads\" purchase",
       "Google Play In-App Review: an occasional request for a rating",

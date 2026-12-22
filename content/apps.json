@@ -1,69 +1,5 @@
 [
   {
-    "slug": "ever-after",
-    "name": "Ever After",
-    "tagline": "A wedding planner for Android: countdown, checklist, budget, guests and vendors in one place.",
-    "description": "Ever After is a wedding planner for Android. It brings the countdown to your wedding day, your checklist, budget, guest list and vendor list together in one place, styled like a letterpress stationery set.\n\nPick your wedding colours from eight schemes or choose your own, and use the app in light mode, dark mode or following your phone. Everything you enter is stored on your phone. There is no account to create.\n\nEver After is free with a small banner ad. A one-time \"Remove ads\" purchase turns the ads off.",
-    "category": "Lifestyle",
-    "packageName": "com.srath.everafter",
-    "icon": "/images/apps/ever-after/icon.png",
-    "playStoreUrl": "https://play.google.com/store/apps/details?id=com.srath.everafter",
-    "features": [
-      "Countdown to the wedding day",
-      "Wedding checklist with a starter list of tasks",
-      "Budget with expenses",
-      "Guest list and vendor list",
-      "Eight wedding colour schemes, or your own colour",
-      "Light and dark appearance",
-      "Available in 19 languages",
-      "Data stays on your phone, no account needed"
-    ],
-    "screenshots": [
-      {
-        "src": "/images/apps/ever-after/1-home.webp",
-        "alt": "Countdown to the wedding day"
-      },
-      {
-        "src": "/images/apps/ever-after/2-colors.webp",
-        "alt": "Choosing the wedding colours"
-      },
-      {
-        "src": "/images/apps/ever-after/3-checklist.webp",
-        "alt": "Wedding checklist"
-      },
-      {
-        "src": "/images/apps/ever-after/4-budget.webp",
-        "alt": "Budget and expenses"
-      },
-      {
-        "src": "/images/apps/ever-after/5-guests.webp",
-        "alt": "Guest list"
-      },
-      {
-        "src": "/images/apps/ever-after/6-vendors.webp",
-        "alt": "Vendor list"
-      },
-      {
-        "src": "/images/apps/ever-after/7-home-sage.webp",
-        "alt": "The home screen in another colour scheme"
-      },
-      {
-        "src": "/images/apps/ever-after/8-home-dark.webp",
-        "alt": "Dark appearance"
-      }
-    ],
-    "tech": [
-      "Kotlin: the whole app, with Jetpack Compose and Material 3 for the interface",
-      "Compose Canvas: custom drawing for the letterpress look (ruled lines, stamps, pen ticks)",
-      "On-device storage: everything saved as JSON files on the phone, with no server and no account",
-      "Google AdMob: a small banner ad, with the User Messaging Platform for GDPR consent",
-      "Google Play Billing: the one-time \"Remove ads\" purchase",
-      "Google Play In-App Review: an occasional request for a rating",
-      "Localisation: English plus 18 translations, with a per-app language setting on Android 13+",
-      "Android 8.0 (API 26) and newer, built with Gradle and shrunk with R8"
-    ]
-  },
-  {
     "slug": "kvit-og-frit",
     "name": "Kvit og frit",
     "tagline": "A receipt and warranty keeper for Android: scan a receipt and get a reminder before the warranty or return window runs out.",
@@ -190,6 +126,71 @@
       "Google AdMob: a small banner ad, with the User Messaging Platform for GDPR consent",
       "Google Play Billing: the one-time Regnorm Plus purchase, which removes the ad and adds photos, your own plants, the widget and outfits for the worm",
       "Localisation: English plus 19 translations, with a per-app language setting on Android 13+",
+      "Android 8.0 (API 26) and newer, built with Gradle and shrunk with R8"
+    ]
+  },
+  {
+    "slug": "ever-after",
+    "name": "Ever After",
+    "tagline": "A wedding planner for Android: countdown, checklist, budget, guests and vendors in one place.",
+    "description": "Ever After is a wedding planner for Android. It brings the countdown to your wedding day, your checklist, budget, guest list and vendor list together in one place, styled like a letterpress stationery set.\n\nPick your wedding colours from eight schemes or choose your own, and use the app in light mode, dark mode or following your phone. Everything you enter is stored on your phone. There is no account to create.\n\nEver After is free with a small banner ad. A one-time \"Remove ads\" purchase turns the ads off.",
+    "category": "Lifestyle",
+    "packageName": "com.srath.everafter",
+    "icon": "/images/apps/ever-after/icon.png",
+    "playStoreUrl": "https://play.google.com/store/apps/details?id=com.srath.everafter",
+    "homeLast": true,
+    "features": [
+      "Countdown to the wedding day",
+      "Wedding checklist with a starter list of tasks",
+      "Budget with expenses",
+      "Guest list and vendor list",
+      "Eight wedding colour schemes, or your own colour",
+      "Light and dark appearance",
+      "Available in 19 languages",
+      "Data stays on your phone, no account needed"
+    ],
+    "screenshots": [
+      {
+        "src": "/images/apps/ever-after/1-home.webp",
+        "alt": "Countdown to the wedding day"
+      },
+      {
+        "src": "/images/apps/ever-after/2-colors.webp",
+        "alt": "Choosing the wedding colours"
+      },
+      {
+        "src": "/images/apps/ever-after/3-checklist.webp",
+        "alt": "Wedding checklist"
+      },
+      {
+        "src": "/images/apps/ever-after/4-budget.webp",
+        "alt": "Budget and expenses"
+      },
+      {
+        "src": "/images/apps/ever-after/5-guests.webp",
+        "alt": "Guest list"
+      },
+      {
+        "src": "/images/apps/ever-after/6-vendors.webp",
+        "alt": "Vendor list"
+      },
+      {
+        "src": "/images/apps/ever-after/7-home-sage.webp",
+        "alt": "The home screen in another colour scheme"
+      },
+      {
+        "src": "/images/apps/ever-after/8-home-dark.webp",
+        "alt": "Dark appearance"
+      }
+    ],
+    "tech": [
+      "Kotlin: the whole app, with Jetpack Compose and Material 3 for the interface",
+      "Compose Canvas: custom drawing for the letterpress look (ruled lines, stamps, pen ticks)",
+      "On-device storage: everything saved as JSON files on the phone, with no server and no account",
+      "Google AdMob: a small banner ad, with the User Messaging Platform for GDPR consent",
+      "Google Play Billing: the one-time \"Remove ads\" purchase",
+      "Google Play In-App Review: an occasional request for a rating",
+      "Localisation: English plus 18 translations, with a per-app language setting on Android 13+",
       "Android 8.0 (API 26) and newer, built with Gradle and shrunk with R8"
     ]
   }

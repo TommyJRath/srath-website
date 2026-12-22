@@ -493,8 +493,10 @@ function workRow({ kind, name, desc, status, url, quiet = false }) {
 }
 
 function homePage({ site, apps, projects, partners, games, tools, news }) {
-  const live = apps.filter((a) => a.playStoreUrl);
-  const coming = apps.filter((a) => !a.playStoreUrl);
+  // homeLast: listed after every other app on the home page, wherever it is in apps.json.
+  const live = apps.filter((a) => a.playStoreUrl && !a.homeLast);
+  const coming = apps.filter((a) => !a.playStoreUrl && !a.homeLast);
+  const last = apps.filter((a) => a.homeLast);
   const appRow = (app) => workRow({
     kind: 'Android app',
     name: app.name,
@@ -513,6 +515,7 @@ function homePage({ site, apps, projects, partners, games, tools, news }) {
       url: '/tools/',
     })] : []),
     ...coming.map(appRow),
+    ...last.map(appRow),
     ...projects.map((p) => workRow({
       kind: p.type,
       name: p.name,

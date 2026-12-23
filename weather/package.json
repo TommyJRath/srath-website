@@ -1,0 +1,15 @@
+{
+  "name": "regnorm-weather",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker that keeps the weather for Regnorm's gardens, so the app never asks DMI or MET Norway in the background.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.80.0"
+  }
+}

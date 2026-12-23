@@ -1,0 +1,54 @@
+name: Deploy Regnorm's weather server to Cloudflare
+
+# Runs when the server's code changes on main, or by hand from the Actions tab.
+# Uses the same two repository secrets as the game relay: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+on:
+  push:
+    branches: [main]
+    paths: ['weather/**', '.github/workflows/weather.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weather
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Test the server
+        working-directory: weather
+        run: npm test
+
+      - name: Deploy the Worker
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: weather
+          wranglerVersion: '4.162.0'
+
+      # Both sources, so a change at DMI or MET Norway shows up here and not first in the app.
+      - name: Check that it has weather for Copenhagen and Stockholm
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          check() {
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS "$URL/v1/weather?$1" | grep -q "$2"; then echo "$3 has weather."; return 0; fi
+              sleep 10
+            done
+            echo "::error::No weather for $3 from $URL"; return 1
+          }
+          check "lat=55.7&lon=12.6&cell=10km_617_72" '"source":"dmi".*pot_evaporation_makkink.*temperature-2m' Copenhagen
+          check "lat=59.3&lon=18.1" '"source":"met".*timeseries' Stockholm

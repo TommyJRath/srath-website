@@ -1,0 +1,25 @@
+# Cloudflare Worker with the weather for Regnorm's gardens. Deployed by .github/workflows/weather.yml.
+name = "regnorm-weather"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+# No request logs: the address would show which area a garden is in.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "AREAS"
+class_name = "Area"
+
+# SQLite-backed Durable Objects are the kind included in the Workers Free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Area"]
+
+# A phone asks a few times a day. This stops one address from using up the free plan's requests.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "4711"
+simple = { limit = 20, period = 60 }

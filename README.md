@@ -267,6 +267,16 @@ With the relay on `127.0.0.1:8787` and the site on `127.0.0.1:4321` (`npm run de
 - The daily word depends only on the visitor's local date. Gridword #1 is 13 November 2026, and the 793 answers last until January 2029. To add answers, append to the list. Keep the existing order, or past and future days change.
 - Statistics and today's progress are saved in the visitor's browser under `gridword:v1`.
 
+## Regnorm's weather server
+
+`weather/` is a Cloudflare Worker, `https://regnorm-weather.tommyjon.workers.dev`, that fetches the weather for the plant app Regnorm. DMI and MET Norway don't allow apps to fetch from them while nobody uses the app, so the phones ask this server, also in the background for the morning reminder.
+
+- **One fetch per area:** it asks DMI (Denmark) or MET Norway (elsewhere) at most every three hours for an area of about 10 km, however many gardens are in it. One Durable Object per area keeps the answer. If the source is down, the last answer is used for up to a day.
+- **Privacy:** positions are rounded to one decimal, request logs are off, and nothing about who asks is kept. An area nobody has asked for in three days is deleted.
+- **Cost:** it shares the Workers Free plan's daily limits with the game relay. The plan can't charge anything. Each phone asks a few times a day.
+- **Deploying:** `.github/workflows/weather.yml` tests and deploys it whenever `weather/` changes on `main`, with the same two secrets as the relay, and then checks that it has weather for Copenhagen and Stockholm.
+- **Testing locally:** `cd weather`, `npm install`, `npm test`, or `npm run dev` for a server on `127.0.0.1:8788`.
+
 ## Partners and suppliers
 
 `content/partners.json` lists suppliers and partners, for example the webshop's suppliers. They appear on `/partners/`, grouped by `project`, and the first six also appear on the home page.

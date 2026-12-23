@@ -1,11 +1,11 @@
 ---
-lastUpdated: 2026-11-16
+lastUpdated: 2026-12-23
 placeholder: false
 ---
 
 <!--
   Written from Regnorm's code on 12 November 2026 (C:\Apps\Regnorm). Reviewed and published
-  12 November 2026; photos and garden sharing added 15 November 2026; MET Norway weather outside Denmark added 16 November 2026. Keep it in step with the app's Data safety answers in Play Console
+  12 November 2026; photos and garden sharing added 15 November 2026; MET Norway weather outside Denmark added 16 November 2026; the weather server, the background job and the garden file added 23 December 2026. Keep it in step with the app's Data safety answers in Play Console
   (Regnorm/PUBLISHING.md).
 -->
 
@@ -14,6 +14,8 @@ placeholder: false
 ## Your plants stay on your phone
 
 Everything you add, including your plants, where they grow, when you watered them, their heights, pot sizes and photos, is stored only on your phone. There is no account to create. The one exception is if you choose to share your garden with other people (see below); otherwise your plants are never uploaded.
+
+You can save your garden as a file, with your plants, their photos and the garden's location, for example to move it to a new phone. The file goes only where you put it. We never receive it.
 
 ## Photos of your plants
 
@@ -36,9 +38,11 @@ To estimate when garden plants need water, {{appName}} uses the weather where yo
 - **Use my location.** If you tap this, the app asks Android for your approximate location (not your precise location), once. Android may use Google's location services to find it.
 - **Typing a town or postcode.** The text you type is looked up with Android's built-in place search, which on most phones is provided by Google. The same search finds a place name for your approximate location.
 - **What is kept.** The app keeps only a position rounded to about 1 km and the place name, on your phone.
-- **The weather in Denmark.** For a garden in Denmark, the weather comes from the Danish Meteorological Institute's open data (DMI). To get it, the app sends the rounded position, and the 10 km weather square it lies in, to DMI's servers. Read about DMI's open data: <https://www.dmi.dk/friedata>
-- **The weather elsewhere.** For a garden outside Denmark, the weather comes from the Norwegian Meteorological Institute's forecast (MET Norway). To get it, the app sends the rounded position to MET Norway's servers, with the app's name so they can see which app is asking. Read MET Norway's terms: <https://api.met.no/doc/TermsOfService>
-- Like any website, these servers see your IP address. The app only asks while it is open, and at most every few hours.
+- **Our weather server.** The app gets the weather from our own server, which runs at Cloudflare. The app sends only the area your garden is in: the position rounded to about 10 km and, in Denmark, the 10 km weather square it lies in. The server asks the weather services once for everyone in that area, so they don't see you. It keeps the area's weather, not who asked for it, and deletes an area nobody has asked about for three days. We keep no log of the requests.
+- **Where the weather comes from.** For a garden in Denmark it is the Danish Meteorological Institute's open data (DMI): <https://www.dmi.dk/friedata>. Elsewhere it is the Norwegian Meteorological Institute's forecast (MET Norway): <https://api.met.no/doc/TermsOfService>
+- **If our server can't be reached** while the app is open, the app asks DMI or MET Norway itself, with the position rounded to about 1 km.
+- **Your IP address.** Like any website, these servers see your IP address. Ours uses it only in the moment, to stop one address from sending too many requests, and doesn't save it. Cloudflare handles the traffic on our behalf: <https://www.cloudflare.com/privacypolicy/>
+- **How often.** The app asks at most every few hours while it is open. If the daily reminder is on, or the home-screen widget is in use, it also asks our server about twice a day in the background, so the advice is up to date.
 
 ## The plant list
 
@@ -46,7 +50,7 @@ The app comes with a list of plants and their care needs. While the app is open,
 
 ## Reminders and the widget
 
-The daily reminder and the home-screen widget are worked out on your phone from your plants and the last weather the app fetched. They do not go online, also in a shared garden.
+The daily reminder and the home-screen widget are worked out on your phone from your plants and the weather. To keep the weather fresh, the app asks our weather server about twice a day in the background, as described above. Nothing about your plants is sent. Without a garden location, or with the reminder off and no widget, the app does not go online in the background.
 
 ## Ads
 
@@ -89,6 +93,7 @@ If this policy changes, the new version will be posted on this page with a new d
 
 - 15 November 2026: added photos of your plants (Plus) and sharing a garden.
 - 16 November 2026: gardens outside Denmark get their weather from MET Norway.
+- 23 December 2026: the weather comes through our own server, also in the background for the reminder and the widget; added saving the garden as a file.
 
 ## Contact
 

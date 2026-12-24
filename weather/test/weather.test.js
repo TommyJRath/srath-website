@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AreaWeather, FORGET, FRESH, RETRY, USABLE } from '../src/area.js';
+import { AreaWeather, FORGET, FRESH, RETRY, RETRY_EMPTY, USABLE } from '../src/area.js';
 import { areaOf, fetchArea } from '../src/sources.js';
 
 const T = Date.parse('2027-05-10T06:00:00Z');
@@ -82,5 +82,32 @@ test('DMI: three measured series and the forecast in one answer, and an error pa
   assert.equal(urls[0].searchParams.get('coords'), 'POINT(12.6 55.7)');
   assert.equal(urls[1].searchParams.get('datetime'), '2027-04-25T00:00:00Z/..');
   await assert.rejects(fetchArea(cph, null, T, async () => new Response('<html>busy</html>')));
-  await assert.rejects(fetchArea(cph, null, T, async () => new Response('{}', { status: 429 })));
+  await assert.rejects(fetchArea(cph, null, T, async () => new Response('{}', { status: 429 }), async () => {}));
+});
+
+test('a question DMI fails to answer is asked again, but not a wrong one', async () => {
+  const cph = area('lat=55.68&lon=12.57&cell=10km_617_72');
+  const asked = {}, pauses = [];
+  const flaky = async (url) => {
+    const key = new URL(url).searchParams.get('parameterId') ?? 'forecast';
+    asked[key] = (asked[key] ?? 0) + 1;
+    if (key === 'min_temp' && asked[key] === 1) return new Response('busy', { status: 502 });
+    if (key === 'forecast' && asked[key] < 3) throw new Error('connection lost');
+    return new Response('{}');
+  };
+  assert.equal(JSON.parse((await fetchArea(cph, null, T, flaky, async (ms) => void pauses.push(ms))).body).source, 'dmi');
+  assert.deepEqual(asked, { forecast: 3, acc_precip: 1, pot_evaporation_makkink: 1, min_temp: 2 });
+  assert.deepEqual(pauses.sort(), [1000, 1000, 2000]);
+  let calls = 0;
+  await assert.rejects(fetchArea(cph, null, T, async () => { calls++; return new Response('{}', { status: 400 }); }, async () => {}));
+  assert.equal(calls, 4);
+});
+
+test('an area with no weather yet is tried again after seconds, not ten minutes', async () => {
+  let calls = 0;
+  const w = new AreaWeather(store(), async () => { if (++calls === 1) throw new Error('502'); return { body: '{}' }; });
+  await assert.rejects(w.get({}, T));
+  await assert.rejects(w.get({}, T + RETRY_EMPTY - 1));
+  assert.equal(calls, 1);
+  assert.equal((await w.get({}, T + RETRY_EMPTY)).body, '{}');
 });

@@ -7,6 +7,8 @@ export const USABLE = 24 * HOUR;
 export const FORGET = 72 * HOUR;
 /** After a failure, wait this long before trying again, so an outage isn't made worse. */
 export const RETRY = 10 * 60e3;
+/** With no weather at all to give, try again sooner. */
+export const RETRY_EMPTY = 20e3;
 
 /** One area's weather, kept in [storage] and fetched with [fetchArea] when it is too old. */
 export class AreaWeather {
@@ -22,7 +24,7 @@ export class AreaWeather {
   async get(area, now) {
     this.saved ??= (await this.storage.get('weather')) ?? null;
     if (this.saved && now < Math.max(this.saved.at + FRESH, this.saved.expires ?? 0)) return this.answer();
-    if (now - this.failedAt >= RETRY) {
+    if (now - this.failedAt >= (this.saved && now - this.saved.at < USABLE ? RETRY : RETRY_EMPTY)) {
       // Phones that ask at the same time wait for the same fetch.
       this.running ??= this.refresh(area, now).finally(() => { this.running = null; });
       try { await this.running; } catch { this.failedAt = now; }

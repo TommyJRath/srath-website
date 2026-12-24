@@ -34,8 +34,29 @@ export function areaOf(params) {
 }
 
 /** Fetches an area's weather: { body, lastModified, expires }, or null when it hasn't changed since [before]. */
-export async function fetchArea(area, before, now, get = fetch) {
-  return area.cell ? fetchDmi(area, now, get) : fetchMet(area, before, get);
+export async function fetchArea(area, before, now, get = fetch, pause = wait) {
+  const patient = patiently(get, pause);
+  return area.cell ? fetchDmi(area, now, patient) : fetchMet(area, before, patient);
+}
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * [get], tried up to three times. DMI now and then fails to answer one of the four questions, and is
+ * fine again a second later. An answer that says the question itself is wrong isn't asked again.
+ */
+function patiently(get, pause) {
+  return async (url, options) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await get(url, options);
+        if (attempt === 3 || !(response.status === 429 || response.status >= 500)) return response;
+      } catch (error) {
+        if (attempt === 3) throw error;
+      }
+      await pause(attempt * 1000);
+    }
+  };
 }
 
 async function json(response) {

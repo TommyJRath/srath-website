@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-10-31
+lastUpdated: 2026-12-24
 placeholder: false
 ---
 
@@ -10,6 +10,8 @@ placeholder: false
 ## Your wedding plans stay on your phone
 
 Everything you enter, including names, the wedding date, venue, budget, expenses, guests, vendors and checklist, is stored only on your phone. We do not have servers, we do not upload your plans, and we cannot see them.
+
+If you choose to send or save a copy of your plan as a file, it goes only where you put it. We never receive it.
 
 If Android backup is turned on, your phone may include the app's data in your personal Google backup, so it can be restored on a new phone. That backup belongs to your Google account and we cannot access it.
 

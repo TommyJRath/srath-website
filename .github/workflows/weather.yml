@@ -45,7 +45,8 @@ jobs:
         run: |
           check() {
             for i in 1 2 3 4 5 6; do
-              if curl -fsS "$URL/v1/weather?$1" | grep -q "$2"; then echo "$3 has weather."; return 0; fi
+              # DMI's answer has line breaks and grep reads line by line, so they are taken out first.
+              if curl -fsS "$URL/v1/weather?$1" | tr -d '\n' | grep "$2" > /dev/null; then echo "$3 has weather."; return 0; fi
               sleep 10
             done
             echo "::error::No weather for $3 from $URL"; return 1

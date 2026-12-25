@@ -239,6 +239,8 @@ GOOD FURNITURE
 - Beds are drawn with their slats, 90 wide with gaps under 70, resting on ledgers fixed to the side rails. Do not draw mattresses. Sofas and easy chairs get cushion boards with corner 40.
 - Make it look like what they asked for. That matters most: if they want a round back, a hexagon or a wave, find the parts that show it. Use as few parts as do it well, usually 5 to 30 entries. Name them in the visitor's language, each kind of part with its own short name.
 - When it should look like something, such as an animal, a house, a cloud or a car: the silhouette and the colour do the work. Make a front board, 18 to 20 thick, with that outline, smooth, in a fitting paint, as wide and high as the whole piece. Exaggerate what makes the thing easy to recognise (a frog: two round bumps for eyes on top, a very wide mouth, a broad body). Cut openings in it with holes. Put eyes, spots and the like on it as thin boards 8 thick with corner half their size, each layer in front of the last: white disc, then a smaller black one before it. Leave room for these in front, so the front board starts at z 16. Behind it goes a plain box with sides, bottom, shelf, top and back that stays hidden inside the silhouette and does the carrying. The outline may get wavy, but its lowest part is flat on the floor.
+- Everything the visitor names is a part, a hole or an outline of its own. Count them before you finish: if they said two teeth, there are two teeth. When something they asked for is in the way of a lid, make room for it; never leave it out.
+- What sticks out on the real thing, such as ears, horns, a snout, a beak or a tail, must stick out past the body here too, in the outline or as boards that reach beyond it. Ears flat on a face cannot be seen. Give details another colour or shade than what is behind them.
 - It must still work. A bookcase or shelf has to be open where the books go in: put the animal BEHIND the shelves as a tall back board that shows above and beside them, or saw both side panels into its shape, or cut large openings in the front, one at each shelf. A closed front is only for a chest or a box.
 - Choose the view that people know best. Frog, cat, owl, bear, pig: from the front. Elephant, dinosaur, horse, whale, crocodile, bird, fish, car: from the side, with the head at one end. An elephant from the side: a big round body, a head at one end with a thick trunk that hangs down in front to near the floor, two thick legs, and an ear as its own half-round board on the head.
 - When a mouth, a roof or the like must really open, there are two good ways. A lid: divide the figure at that line. The lower half is a fixed front board, the upper half another one that touches the front edge of the lid and rides on it (with=[Lid]), and so do the eyes. Leave 2 to 4 mm between the halves. Or a flap: cut a slot hole in the front board and put a flap in it, 4 mm smaller all round, at the same z as the front board, with corner half its height, in a colour like Pink paint so it becomes a tongue when it folds down.
@@ -323,10 +325,30 @@ const BJARNE = {
 
 const MAX_LIST = 16000;               // characters of a parts list sent back by the page
 
+// The picture he looks at: one JPEG from the drawing board, as a data URL.
+const PICTURE = /^data:image\/jpeg;base64,([A-Za-z0-9+/]{1000,200000}={0,2})$/;
+
 function readBuild(body) {
   const ask = body.ask.trim();
   const from = listText(body.from);
-  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts:\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change. Everything in the drawing is in the list, openings too (hole=):\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
+  const picture = from && typeof body.picture === 'string' && body.picture.match(PICTURE);
+  const messages = picture ? [{ role: 'user', content: [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: picture[1] } },
+    { type: 'text', text: `You built this piece. The picture shows it from the front (top left), from a corner (top right), from the right side (bottom left) and, if something opens, half open (bottom right).
+
+The visitor asked for:
+${ask}
+
+This is your list of parts:
+${from}
+
+Take a step back and look at the picture the way a stranger would, who has not read the wish.
+1. What would they say it is? If it should look like something and they could not tell, the outline is wrong: change the outline itself, not just details on it. Ears, horns, snouts and tails must stick out past the body.
+2. Go through the wish word by word. Is every thing they named there, in the right place and easy to see? A tooth, a drawer or a handle that is missing must be added.
+3. Do details that lie on top of something have another colour than what is behind them?
+4. Can it still be used, and does it open?
+Then improve what matters most, and give the complete new list. Keep the sizes the visitor asked for. Let note say in one or two sentences what you saw and what you changed. If it is good as it is, give the same list and say so.${language(ask)}` },
+  ] }] : [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts:\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change. Everything in the drawing is in the list, openings too (hole=):\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
   const tried = listText(body.plan);
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 400)}`);
@@ -342,9 +364,10 @@ const BUILDER = {
   format: BUILD_FORMAT,
   maxTokens: 16000,
   effort: 'medium',
+  maxBody: 260 * 1024,               // room for a picture
   model: (env) => env.FURNITURE_BUILD_MODEL,
   cap: BJARNE.cap,
-  read: (body) => (typeof body.ask !== 'string' || !body.ask.trim() ? 'nothing asked' : body.ask.length > MAX_ASK ? 'too long' : readBuild(body)),
+  read: (body) => (typeof body.ask !== 'string' || !body.ask.trim() ? 'nothing asked' : body.ask.length > (body.picture ? 1000 : MAX_ASK) ? 'too long' : readBuild(body)),
   mock(state) {
     const one = { mirror: 'none', repeat: 1, stepX: 0, stepY: 0, stepZ: 0 }, board = (name, x, y, z, w, h, d, more) => ({ type: 'board', name, wood: 'Oak', x, y, z, w, h, d, corner: 0, bend: 0, bendTo: 'none', ...one, ...more });
     const wrong = state.messages.length === 1 && /fault/i.test(state.ask);

@@ -1955,30 +1955,41 @@ async function askServer(body){const r=await fetch(AI_URL,{method:'POST',headers
 async function askPlan(ask,from,now,onBuild){
  let plan=null,faults=[],tries=0;const t0=performance.now(),done=()=>({plan,faults,tries,ms:Math.round(performance.now()-t0)});
  if(from?.kind!=='free'){while(tries<2){tries++;plan=await askServer({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})});if(plan.kind==='free')break;faults=planFaults(plan);if(!faults.length)break}if(plan.kind!=='free')return done()}
- onBuild?.();const small=l=>l.map(o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==0&&v!=='none'&&v!==false&&!(Array.isArray(v)&&!v.length)&&!(k==='repeat'&&v===1)))),base=from&&now?{...now,parts:small(now.parts)}:null;let best=null;plan=null;faults=[];
- for(let i=0;i<3;i++){tries++;let p;try{p=await askServer({ask,build:true,...(base?{from:base}:{}),...(faults.length?{plan:{...best.plan.free,parts:small(best.plan.free.parts)},faults}:{})})}catch(e){if(best)break;throw e}
-  if(p.kind==='none'){if(best)break;plan=p;faults=[];return done()}
-  const f=planFaults(p);if(!best||f.length<=best.faults.length)best={plan:p,faults:f};faults=best.faults;if(!faults.length)break}
- plan=best.plan;faults=best.faults;return done();
+ onBuild?.();const r=await buildPlan({ask,...(from&&now?{from:slim(now)}:{})});tries+=r.tries;plan=r.plan;faults=r.faults;return done();
+}
+const slim=f=>({...f,parts:f.parts.map(o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==0&&v!=='none'&&v!==false&&!(Array.isArray(v)&&!v.length)&&!(k==='repeat'&&v===1))))});
+async function buildPlan(body){let best=null,tries=0;
+ for(let i=0;i<3;i++){tries++;let p;try{p=await askServer({...body,build:true,...(best?{plan:slim(best.plan.free),faults:best.faults}:{})})}catch(e){if(best)break;throw e}
+  if(p.kind==='none'){if(best)break;return{plan:p,faults:[],tries}}
+  const f=planFaults(p);if(!best||f.length<=best.faults.length)best={plan:p,faults:f};if(!best.faults.length)break}
+ return{...best,tries};
+}
+/* One picture of the drawing for him to look at: front, corner, side, and half open when something opens. */
+function snapshot(){
+ if(!gl)return'';const k=[view,sel,fsel,placing,showFix,grid.on,openT],w=500,h=380,c=document.createElement('canvas'),x=c.getContext('2d');c.width=w*2;c.height=h*2;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+ try{sel=fsel=placing=null;showFix=false;grid.on=false;gl.setPixelRatio(1);gl.setSize(w,h,false);const shots=[[VIEWS.front,0],[{yaw:32,pitch:18},0],[VIEWS.side,0],...(moves()?[[{yaw:32,pitch:18},.6]]:[])];
+  shots.forEach(([v,t],i)=>{setT(t);sync();const a=fitted(v,w,h,22);aim(a,w,h);render(a);x.drawImage(cv,i%2*w,(i>>1)*h,w,h)});
+  return c.toDataURL('image/jpeg',.8)}
+ catch(e){console.warn(e);return''}finally{[view,sel,fsel,placing,showFix,grid.on]=k;setT(k[6]);sync();draw()}
 }
 let lastPlan=null;
 if(AI_ON){
  const box=document.createElement('section');box.id='ai';box.className='all';box.dataset.in='design';
- box.innerHTML='<h2><button class="fold" data-fold="ai" aria-expanded="true"><img src="beaver.svg" alt="" width="26" height="29"><span>Ask Bjarne</span></button></h2><div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><p class="soft" id="ai-more" hidden></p><p class="soft">Bjarne is an AI. Your text is sent to Claude, by Anthropic. Check sizes and strength yourself before you build.</p>';
+ box.innerHTML='<h2><button class="fold" data-fold="ai" aria-expanded="true"><img src="beaver.svg" alt="" width="26" height="29"><span>Ask Bjarne</span></button></h2><div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><div class="row" id="ai-second" hidden><button id="ai-look">Step back and have a look</button></div><p class="soft" id="ai-more" hidden></p><p class="soft">Bjarne is an AI. Your text, and the drawing when he changes or looks at it, is sent to Claude, by Anthropic. Check sizes and strength yourself before you build.</p>';
  $('warn').after(box);{const b=box.querySelector('.fold');b.onclick=()=>{const c=!shut.includes('ai');fold('ai',c);try{localStorage.setItem('furniture-folds',JSON.stringify(shut))}catch(e){}};fold('ai',shut.includes('ai'))}const any=l=>l[Math.random()*l.length|0],hello='Bjarne here. Beaver, carpenter. What are we building?',tell=t=>$('ai-say').textContent=t;tell(hello);
- const run=async change=>{
-  const ask=$('ai-ask').value.trim();if(ask.length<4){tell('I need a bit more than that. What is it for, and how big?');$('ai-ask').focus();return}
-  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');$('ai-more').hidden=true;tell(any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
+ let wishes=[];const run=async(change,look)=>{
+  const ask=look?wishes.join('. Then: ').slice(-900):$('ai-ask').value.trim();if(ask.length<4){tell('I need a bit more than that. What is it for, and how big?');$('ai-ask').focus();return}
+  for(const b of['ai-go','ai-change','ai-look'])$(b).disabled=true;box.classList.add('busy');$('ai-more').hidden=true;tell(look?any(['Right. Two steps back, one eye shut…','Let me see it from over here. Hm…']):any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
   try{
-   const{plan,faults}=await askPlan(ask,change?lastPlan:null,change?toFree(S):null,()=>tell(any(['No recipe for that one. I’ll build it from scratch, so give me a minute…','That’s a new one. Let me sketch it piece by piece. It takes a minute…'])));
+   const{plan,faults}=look?await buildPlan({ask,from:slim(toFree(S)),picture:snapshot()}):await askPlan(ask,change?lastPlan:null,change?toFree(S):null,()=>tell(any(['No recipe for that one. I’ll build it from scratch, so give me a minute…','That’s a new one. Let me sketch it piece by piece. It takes a minute…'])));
    if(plan.kind==='none'){tell(plan.note||'I can’t draw that one. I’m best at cabinets, shelves, tables, benches, chairs and beds.');return}
-   const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;touched=false;fit();redraw();$('ai-change').hidden=false;
-   tell(plan.note||'Here you are.');$('ai-more').textContent=(plan.kind==='free'?faults.length?'I’m not quite happy with it: look it over, or tell me what to change. ':'Built from scratch, so look it over. ':faults.length?'Some sizes were adjusted so the parts fit. ':'')+'Undo brings your last drawing back.';$('ai-more').hidden=false;
+   const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;if(!look)wishes=change?[...wishes,ask]:[ask];$('ai-second').hidden=plan.kind!=='free';touched=false;fit();redraw();$('ai-change').hidden=false;
+   tell(plan.note||'Here you are.');$('ai-more').textContent=(plan.kind==='free'?faults.length?'I’m not quite happy with it: look it over, or tell me what to change. ':look?'':'Are you happy with it, or should I step back and have a look? ':faults.length?'Some sizes were adjusted so the parts fit. ':'')+'Undo brings your last drawing back.';$('ai-more').hidden=false;
   }catch(e){console.warn(e);tell(e.say||'That one split on me. Try again in a moment, or describe it another way.')}
-  finally{for(const b of['ai-go','ai-change'])$(b).disabled=false;box.classList.remove('busy')}
+  finally{for(const b of['ai-go','ai-change','ai-look'])$(b).disabled=false;box.classList.remove('busy')}
  };
- $('ai-go').onclick=()=>run(false);$('ai-change').onclick=()=>run(true);
- $('new').addEventListener('change',()=>{lastPlan=null;$('ai-change').hidden=true});
+ $('ai-go').onclick=()=>run(false);$('ai-change').onclick=()=>run(true);$('ai-look').onclick=()=>run(true,true);
+ $('new').addEventListener('change',()=>{lastPlan=null;wishes=[];$('ai-change').hidden=$('ai-second').hidden=true});
 }
 window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }

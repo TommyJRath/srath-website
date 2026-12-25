@@ -36,7 +36,9 @@ export function json(data, status, cors) {
 
 // Worst-case cost of one request, reserved before the call.
 function worstCase(model, system, messages, maxTokens) {
-  const chars = system.length + messages.reduce((n, m) => n + m.content.length, 0);
+  // A picture is counted as 3,000 tokens, more than any it can really cost here.
+  const size = (c) => typeof c === 'string' ? c.length : c.reduce((n, b) => n + (b.type === 'text' ? b.text.length : 6000), 0);
+  const chars = system.length + messages.reduce((n, m) => n + size(m.content), 0);
   const inputTokens = Math.ceil(chars / 2) + 200;  // generous: real text is about 4 characters a token
   const [inP, outP] = price(model);
   return (inputTokens * inP + maxTokens * outP) / 1e6;
@@ -60,6 +62,7 @@ function actualCost(response, model) {
 //   mock(state)        a canned reply object for local testing (AI_MOCK=1)
 //   cap(env)           optional { name, daily, monthly }: a spending cap of its own, in USD
 //   effort             optional, how hard the model thinks ('low' if left out)
+//   maxBody            optional size limit for a request, in bytes (32 KB if left out)
 //   model(env)         optional model of its own; AI_MODEL if it gives nothing
 //   answer(text, state)  -> the reply object sent to the page; text is null after a refusal
 export async function handleChat(request, env, character) {
@@ -76,7 +79,7 @@ export async function handleChat(request, env, character) {
   if (env.AI_ENABLED === '0' || (!mock && !env.ANTHROPIC_API_KEY)) return json({ error: 'asleep' }, 503, cors);
 
   const raw = await request.text();
-  if (raw.length > 32 * 1024) return json({ error: 'too long' }, 413, cors);
+  if (raw.length > (character.maxBody || 32 * 1024)) return json({ error: 'too long' }, 413, cors);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400, cors); }
   const state = character.read(body);

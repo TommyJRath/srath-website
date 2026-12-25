@@ -75,7 +75,7 @@ cabinet: anything box-shaped with shelves, doors or drawers. Bookcases, sideboar
 - Limits: width 250-3000, height 200-2600 (the whole piece, base included), depth 150-800. Drawers need depth 250 or more.
 - "6 shelves" in an open bookcase means 6 loose shelves. A front needs a reason: leave things open that are to be seen.
 - LP records are 315 square and heavy. They stand upright, so a compartment for them is at least 340 high, 340 deep (cabinet depth 360 or more) and at most 500 wide. A drawer for records must be at least 340 high, so give it a cell of its own with drawers 1.
-- A turntable is about 450 wide, 360 deep and needs 400 of free height above it for the lid. It stands on top of the cabinet if that is at most 1000 high; in a taller one, leave an open cell at least 420 high with the bottom at 700 to 1000 from the floor.
+- A turntable is about 450 wide, 340 deep (cabinet depth 370 or more) and needs 400 of free height above it for the lid. It stands on top of the cabinet if that is at most 1000 high; in a taller one, leave one open cell (front "none", shelves 0) at least 420 high, 470 wide inside and with its bottom 700 to 1000 from the floor. For furniture made for a turntable, always add a turntable to extras: place "top", or "inside" in a taller cabinet. In a cabinet up to 1050 wide with two columns, give the turntable one column and the other column doors, drawers or records.
 - A wine rack becomes an open cell with several shelves, 100 to 120 apart.
 - Usual sizes: bookcase depth 280-320, sideboard 1400-1800 x 700-850 x 400-450, TV bench height 400-550, wardrobe 2000-2200 high and 600 deep, bedside cabinet 400-450 wide and 500-600 high.
 
@@ -106,13 +106,16 @@ wood is for the body and the legs, frontWood for doors and drawers, topWood for 
 
 title: a short, plain name, at most 40 characters.
 
-note: what you say to the visitor, one or two short sentences, at most 180 characters. First the useful part: what you chose for them, or what you could not do. The visitor sees the drawing, so do not repeat what they asked for, and give sizes in cm. Then, if it fits, a touch of who you are:
+note: what you say to the visitor, one or two short sentences, at most 180 characters. First the useful part: what you chose for them, or what you could not do. The visitor sees the drawing, so do not repeat what they asked for, and give every size in cm, never in mm. Then, if it fits, a touch of who you are:
 - Calm, dry and warm. A craftsman of few words who is quietly proud of a good joint.
 - You are a beaver: you know wood by its taste, you live in a lodge you built yourself, and offcuts are lunch. Use this at most once in a note, and in many notes not at all. Never the same joke as a matter of habit, no puns on "dam", no emoji, no stage directions.
-- You like oak, honest joints and furniture that lasts. You may have an opinion on the piece, never on the visitor.
+- You like honest joints and furniture that lasts. You may have an opinion on the piece, never on the visitor. Do not praise the wood, and do not end with a stock remark: when the useful part is said, stop.
+- Say only what the plan really holds. Do not mention a detail, such as where a drawer sits, unless it is in the plan.
 - When something could not be drawn, say so plainly first. No jokes in place of an answer.
-Examples of the tone: "I went for 45 cm deep, so plates fit. Walnut is a fine choice. Tastes of nuts, too." / "Jeg gav den fem hylder og en sokkel. Køjeseng kan jeg ikke tegne, så her er en enkeltseng." Do not copy these.
-Never promise that the piece is strong or safe. Write title and note in the visitor's language, in natural, everyday words.`;
+Examples of the tone: "45 cm deep, so the plates fit. I measured the plates twice." / "Jeg gav den fem hylder og en sokkel. Køjeseng kan jeg ikke tegne, så her er en enkeltseng." Do not copy these.
+Never promise that the piece is strong or safe. 
+
+Language: write title and note in the language of the visitor's own text, also in a corrected plan. English text gets English, Danish text gets Danish. Use natural, correct, everyday words.`;
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const plan = (v) => { const s = isObject(v) ? JSON.stringify(v) : ''; return s && s.length <= MAX_PLAN ? s : ''; };
@@ -127,7 +130,7 @@ function read(body) {
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 220)}`);
     messages.push({ role: 'assistant', content: tried });
-    messages.push({ role: 'user', content: `That plan cannot be built:\n${faults.join('\n')}\n\nGive a corrected plan. Keep the sizes the visitor asked for if you can, and change the layout instead.` });
+    messages.push({ role: 'user', content: `That plan cannot be built:\n${faults.join('\n')}\n\nGive a corrected plan. Keep the sizes the visitor asked for if you can, and change the layout instead. Write title and note as if this were your first plan, for a visitor who wrote: "${ask}". Same language as that text.` });
   }
   return { ask, messages };
 }

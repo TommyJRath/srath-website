@@ -275,4 +275,17 @@
 .launch-shot:hover { border-color: var(--accent); }
 .launch img { display: block; width: 100%; height: auto; }
 .launch .actions { margin: 20px 0 10px; }
-.launch .launch-render { margin-top: 28px; border-radius: var(--radius); }
+.launch figure { margin: 0; }
+.launch figure img { border-radius: var(--radius); }
+.launch figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+.launch-wide { margin-top: 32px !important; }
+.launch-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; margin-top: 32px; }
+@media (max-width: 900px) { .launch-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } }
+
+/* Wide card with a cover picture, at the top of /tools/ */
+.tool-feature { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.tool-feature-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tool-feature-text { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: clamp(20px, 3vw, 36px); }
+.tool-feature-text h3 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); margin: 0 0 .4em; }
+.tool-feature-text p { margin: 0 0 1.4em; }
+@media (max-width: 760px) { .tool-feature { grid-template-columns: minmax(0, 1fr); } }

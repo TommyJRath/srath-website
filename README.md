@@ -172,7 +172,7 @@ The time tracker and the quote calculator hand lines to the invoice generator wi
 
 `/tools/moebeltegner/` is a page about the tool; the tool itself fills the window at `/tools/moebeltegner/app/`. It is one HTML file (styles, page and script) in `public/tools/moebeltegner/app/`, next to its own copies of three.js, polygon-clipping and the Barlow font, so nothing is loaded from other sites. Their licences are in `licenses.txt`. The tool is in English only.
 
-In `content/tools.json` its entry has two extra fields: `"app": true` (the tool is `app/index.html` instead of `tool.js`) and `"group": "workshop"` (its own heading on `/tools/`, its own row on the home page, and no accountant disclaimer).
+In `content/tools.json` its entry has two extra fields: `"app": true` (the tool is `app/index.html` instead of `tool.js`) and `"group": "workshop"` (a wide card at the top of `/tools/` with the picture in `"cover"`, its own row on the home page, and no accountant disclaimer). The pictures were made with the tool's own Render view.
 
 ### CVR lookup
 

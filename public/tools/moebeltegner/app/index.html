@@ -92,7 +92,7 @@ p{margin:0 0 10px;font-size:15px}.soft{color:var(--soft);font-size:14px}
 #parts button[aria-pressed=true],#shows button[aria-pressed=true],#fixes button[aria-pressed=true]{background:var(--pick);color:var(--ink);border-color:var(--rule)}
 #parts span:last-child,#shows span:last-child,#fixes span:last-child{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #clash{list-style:none;margin:10px 0 0;padding:0}#clash li{border:2px solid var(--red);border-radius:4px;padding:10px;margin-bottom:8px;font-size:15px}#clash .row{margin-top:8px}#clash .rest{display:flex;align-items:center;justify-content:space-between;gap:10px;border-width:1px;padding:4px 4px 4px 10px}#clash .rest button{flex:none}
-#f-twin{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:6px 6px 6px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--field);font-size:15px}#f-twin button{flex:none}
+#f-twin,#f-grp{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:6px 6px 6px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--field);font-size:15px}#f-twin button,#f-grp button{flex:none}
 #f-cuts{list-style:none;margin:0 0 8px;padding:0}#f-cuts li,#meas li{display:flex;justify-content:space-between;align-items:center}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th{font-weight:500;color:var(--soft);font-size:14px;text-align:left}td,th{padding:6px 6px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
@@ -113,8 +113,8 @@ aside #warn,aside #edit,aside section[data-in=fix],aside section[data-in=cut],as
 .groups{margin:14px 0}summary small{margin-left:auto;margin-right:12px;font-size:14px;font-weight:500;color:var(--soft)}summary small+*{margin-left:0}summary:has(small:not(:empty))::after{margin-left:0}
 .do{border-top:1px solid var(--rule);padding-top:12px}.do button{flex:1}#del{color:var(--red)}
 label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 0 14px}
-.list li.in button:first-child{padding-left:28px!important}#fixes span:last-child{white-space:normal!important;text-align:right}#fixes span:first-child{flex:none}.list li.grp b{font-weight:600;color:var(--soft)}.list li.grp>button:first-child>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(-45deg)}.list li.grp>button[aria-expanded=true]>span:first-child::before{transform:translateY(-3px) rotate(45deg)}
-.pop{position:fixed;z-index:8;width:270px;max-height:calc(100vh - 20px);overflow-y:auto;padding:6px;background:var(--field);border:1px solid var(--ink);border-radius:4px;box-shadow:0 6px 20px #0003}.pop button{display:block;width:100%;border:0;text-align:left;padding:8px 12px;position:relative}.pop button:hover{background:var(--panel)}.pop button small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.list li.in button:first-child{padding-left:28px!important}#fixes span:last-child{white-space:normal!important;text-align:right}#fixes span:first-child{flex:none}.list li.grp b{font-weight:600;color:var(--soft)}.list li.grp>button[data-g]>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(-45deg)}.list li.grp>button[aria-expanded=true]>span:first-child::before{transform:translateY(-3px) rotate(45deg)}
+.pop{position:fixed;z-index:8;width:270px;max-height:calc(100vh - 20px);overflow-y:auto;padding:6px;background:var(--field);border:1px solid var(--ink);border-radius:4px;box-shadow:0 6px 20px #0003}.pop button{display:block;width:100%;border:0;text-align:left;padding:8px 12px;position:relative}.pop button:hover{background:var(--panel)}.pop .sub{margin:6px 12px 2px;padding-top:8px;border-top:1px solid var(--rule)}.pop button small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
 #showpop button{padding-left:40px}#showpop button[aria-pressed=true]{background:none;color:inherit}#showpop button::before{content:"";position:absolute;left:12px;top:14px;width:16px;height:16px;border:1.5px solid var(--soft);border-radius:3px}#showpop button[aria-pressed=true]::before{background:var(--red);border-color:var(--red)}#showpop button[aria-pressed=true]::after{content:"";position:absolute;left:18px;top:16px;width:5px;height:9px;border:solid var(--field);border-width:0 2px 2px 0;transform:rotate(45deg)}#showpop label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px 6px 40px}#showpop input{width:84px;margin:0}
 @media(max-width:820px){.bar{flex-wrap:nowrap;overflow-x:auto;left:0;right:0;padding:3px 12px;top:8px;pointer-events:auto}.bar>*,.seg button{flex:none}main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,50%) minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--rule)}header{padding-top:8px;gap:6px}header h1{flex:1 1 60%}header input{font-size:22px;height:36px}header button,header select{padding:0 9px}#new{max-width:84px}.bar button{padding:0 10px}}@media(max-width:560px){#hint{display:none}}
 </style>
@@ -138,6 +138,7 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <section id="edit" data-in="design">
 <label>Name<input id="f-name" maxlength="40"></label>
 <div id="f-twin" hidden><span></span><button id="twin"></button></div>
+<div id="f-grp" hidden><span></span><button id="ungrp">Take apart</button></div>
 <div class="g3" style="margin-top:10px"><label>Width<input id="f-w" inputmode="decimal"></label><label>Height<input id="f-h" inputmode="decimal"></label><label>Depth<input id="f-d" inputmode="decimal"></label></div>
 <div class="g3"><label>From left<input id="f-x" inputmode="decimal"></label><label>From floor<input id="f-y" inputmode="decimal"></label><label>From front<input id="f-z" inputmode="decimal"></label></div>
 <label>Material<select id="f-wood"></select></label>
@@ -160,6 +161,9 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <div id="o-slide" class="g2" style="margin-top:8px"><label>Direction<select id="o-dir"><option value="2,-1">to the front</option><option value="2,1">to the back</option><option value="0,-1">to the left</option><option value="0,1">to the right</option><option value="1,1">up</option><option value="1,-1">down</option></select></label><label>Distance<input id="o-dist" inputmode="decimal"></label></div>
 <label id="o-with" style="margin-top:8px">Moves with<select id="o-lead"></select></label>
 <div id="o-free" style="margin-top:8px"><button id="o-pose">Set the open position</button></div></details>
+<details id="d-light"><summary>Light<small id="h-light"></small></summary>
+<label class="chk"><input type="checkbox" id="l-on">Gives light in the render</label>
+<div id="l-set"><label>Brightness<input type="range" id="l-s" min="5" max="100"></label><label style="margin-top:8px">Colour of the light<select id="l-t"><option value="candle">Candlelight</option><option value="warm">Warm white</option><option value="neutral">Neutral white</option><option value="cool">Cool daylight</option></select></label></div></details>
 <details id="d-more"><summary>More</summary>
 <p class="sub">Copy to the other side</p><div class="row"><button id="mirx">Mirror left/right</button><button id="mirz">Mirror front/back</button></div>
 <div class="row" style="margin-top:8px"><button id="matall">Use this material for all parts</button></div>
@@ -205,13 +209,13 @@ main{position:relative}
 #pic{position:absolute;inset:0;z-index:6;background:#e9e4dc}#pic canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 #picbar{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;pointer-events:none}#picbar>*{pointer-events:auto}#picbar select{width:auto;min-width:150px}#picbar .end{margin-left:auto}
 #picopen{position:absolute;right:12px;bottom:12px;z-index:1;display:flex;align-items:center;border:1px solid var(--rule);border-radius:4px;background:var(--field)}#picopen[hidden]{display:none}#picopen button{border:0;border-right:1px solid var(--rule);border-radius:4px 0 0 4px;min-width:118px}#picopen input{width:130px;margin:0 12px;padding:0;border:0;accent-color:var(--red)}@media(max-width:820px){#picopen{bottom:48px}}
-#picnote{position:absolute;left:12px;bottom:10px;margin:0;padding:4px 10px;border-radius:4px;background:var(--field);color:var(--ink);font-size:14px}
+#piclook{position:absolute;left:12px;bottom:48px;width:236px;padding:12px;border:1px solid var(--rule);border-radius:4px;background:var(--field)}#piclook label{display:grid;grid-template-columns:72px 1fr;align-items:center;min-height:36px;color:var(--ink);font-size:15px}#piclook input,#l-set input[type=range],#openbar input{accent-color:var(--red)}#piclook input,#l-set input[type=range]{height:28px;margin:0;padding:0;border:0;background:none}#piclook .row{margin-top:8px}#piclook .row button{flex:1}#picnote{position:absolute;left:12px;bottom:10px;margin:0;padding:4px 10px;border-radius:4px;background:var(--field);color:var(--ink);font-size:14px}
 </style>
-<div id="pic" role="region" aria-label="Realistic picture" hidden><div id="picopen" hidden><button id="p-open">Play opening</button><input id="p-at" type="range" min="0" max="100" value="0" aria-label="How far open"></div><div id="picbar"><select id="p-light" aria-label="Light"><option value="window">Window light</option><option value="sun">Sunshine</option><option value="soft">Soft daylight</option></select><select id="p-room" aria-label="Room"><option value="#ece6dc">Warm white room</option><option value="#c9cdc6">Grey-green room</option><option value="#c98f6d">Clay room</option><option value="#4c5560">Dark blue room</option></select><button id="p-save" class="end">Save picture</button><button id="p-close">Back to drawing</button></div><p id="picnote" role="status"></p></div>
+<div id="pic" role="region" aria-label="Realistic picture" hidden><div id="picopen" hidden><button id="p-open">Play opening</button><input id="p-at" type="range" min="0" max="100" value="0" aria-label="How far open"></div><div id="picbar"><select id="p-light" aria-label="Light"><option value="window">Window light</option><option value="sun">Sunshine</option><option value="soft">Soft daylight</option><option value="evening">Evening</option></select><select id="p-room" aria-label="Room"><option value="#ece6dc">Warm white room</option><option value="#c9cdc6">Grey-green room</option><option value="#c98f6d">Clay room</option><option value="#4c5560">Dark blue room</option></select><button id="p-adj" aria-expanded="true" aria-controls="piclook">Adjust</button><button id="p-save" class="end">Save picture</button><button id="p-close">Back to drawing</button></div><div id="piclook"><label>Light<input type="range" id="v-light" min="0" max="100"></label><label>Contrast<input type="range" id="v-con" min="0" max="100"></label><label>Warmth<input type="range" id="v-warm" min="0" max="100"></label><label id="v-lampl">Lamps<input type="range" id="v-lamp" min="0" max="100"></label><div class="row"><button id="v-cozy">Cozy</button><button id="v-reset">Reset</button></div></div><p id="picnote" role="status"></p></div>
 <div id="shop" role="region" aria-label="Shopping list and cutting plan" hidden></div>
 </main>
 <div id="showpop" class="pop" hidden><button id="tone">Wood colours</button><button id="lets">Part letters</button><button id="showfix">Screws, dowels and nails</button><button id="grid">Floor grid</button><label>Grid spacing, mm<input id="g-size" inputmode="decimal"></label></div>
-<div id="addpop" class="pop" hidden><button data-add="flat">Flat board<small>Top, shelf or seat</small></button><button data-add="side">Upright board<small>Side, divider or door</small></button><button data-add="leg">Leg</button><button data-add="rail">Rail</button><button data-add="tool">Cutting shape<small>Cuts a hole where it overlaps a part</small></button><button data-add="show">Showpiece<small>A lamp, plant or turntable, not part of the build</small></button></div>
+<div id="addpop" class="pop" hidden><button data-add="flat">Flat board<small>Top, shelf or seat</small></button><button data-add="side">Upright board<small>Side, divider or door</small></button><button data-add="leg">Leg</button><button data-add="rail">Rail</button><button data-add="tool">Cutting shape<small>Cuts a hole where it overlaps a part</small></button><button data-add="show">Showpiece<small>A plant, vase or turntable, not part of the build</small></button><p class="sub">Lamps, for the render</p><button data-lamp="table">Table lamp</button><button data-lamp="floor">Floor lamp</button><button data-lamp="hang">Hanging lamp</button></div>
 <div id="msg" role="status" hidden></div>
 <script src="three.min.js"></script>
 <script src="polygon-clipping.umd.min.js"></script>
@@ -262,8 +266,14 @@ const kit=()=>{
  /* An overlay door, hinged at its left (-1) or right (1) edge. */
  const door=(x,y,w,h,z,e,mat,kmat,ky)=>{const p=add('Door',x,y,z,w,h,18,mat,{move:{k:'swing',edge:[0,e],side:-1,t:2,ang:100}});knob(p,e<0?x+w-45:x+45,ky??y+h*.55,kmat);return p};
  const books=(x,y,z,n,size=1)=>{const c=['Red paint','Blue paint','White paint','Green paint','Black paint','Grey paint'];for(let i=0;i<n;i++){const w=[28,36,22,31][i%4],h=[230,210,245,200][(i*3+n)%4]*size;show('Book',x,y,z,w,h,165,c[(i*5+n)%6]);x+=w+.5}};
- const lamp=(x,y,z)=>{show('Lamp base',x,y,z,150,20,150,'Black steel',disc(150));show('Lamp stem',x+69,y+20,z+69,12,260,12,'Brass',disc(12));show('Lamp shade',x-25,y+280,z-25,200,150,200,'Linen cushion',disc(200))};
+ const lamp=(x,y,z)=>parts.push(...lampParts('table',x+75,y,z+75));
  return{parts,fix,join,at,add,follow,show,disc,knob,drawer,door,books,lamp}};
+/* Lamps are showpieces in one group: [name, width, height, depth, up from the lamp's foot, material]. The glowing piece lights the render. */
+const GLOW={candle:[1,.5,.18],warm:[1,.67,.36],neutral:[1,.84,.66],cool:[.84,.92,1]};
+const LAMPS={table:['Table lamp',55,[['Lamp base',150,20,150,0,'Black steel'],['Lamp stem',12,260,12,20,'Brass'],['Lamp shade',200,150,200,280,'Linen cushion',1]]],
+ floor:['Floor lamp',75,[['Lamp base',280,25,280,0,'Black steel'],['Lamp stem',20,1265,20,25,'Brass'],['Lamp shade',380,260,380,1290,'Linen cushion',1]]],
+ hang:['Hanging lamp',75,[['Lamp shade',340,220,340,0,'Linen cushion',1],['Lamp cable',8,600,8,220,'Black steel']]]};
+const lampParts=(k,x,y,z)=>{const[g,s,l]=LAMPS[k],id=nid++;return l.map(([n,w,h,d,up,m,glow])=>P(n,x-w/2,y+up,z-d/2,w,h,d,m,{prop:true,cut:1,cor:[w/2,w/2,w/2,w/2],grp:id,gname:g,...(glow?{glow:{s,t:'warm'}}:{})}))};
 const START={
  chest:()=>{
   const{parts,fix,join,add,disc,drawer,show}=kit(),w='Oak',T=18,top=add('Top',0,982,0,900,T,450,w),L=add('Side',0,120,18,T,862,432,w),Q=add('Side',882,120,18,T,862,432,w),bot=add('Bottom',18,120,18,864,T,426,w),sh=add('Shelf',18,784,18,864,T,426,w),mid=add('Divider',441,802,18,T,180,426,w),back=add('Back',18,120,444,864,862,6,'Birch plywood');
@@ -420,13 +430,13 @@ function clean(o){
  const sg=v=>v===-1?-1:1,ax3=v=>[0,1,2].includes(v),moveOf=m=>!m?null:m.k==='swing'&&ax3(m.edge?.[0])?{k:'swing',edge:[m.edge[0],sg(m.edge[1])],side:sg(m.side),t:ax3(m.t)?m.t:2,ang:Math.max(-360,Math.min(360,num(m.ang,90)))}:m.k==='slide'&&ax3(m.ax)?{k:'slide',ax:m.ax,dir:sg(m.dir),dist:num(m.dist,100)}:m.k==='with'?{k:'with',id:num(m.id,0)}:m.k==='free'&&Array.isArray(m.d)&&Array.isArray(m.q)?{k:'free',d:[0,1,2].map(i=>num(m.d[i],0)),q:[0,1,2,3].map(i=>num(m.q[i],i===3?1:0))}:null;
  const bendOf=b=>b&&num(b.d,0)>0&&[0,1,2].includes(b.l)&&[0,1,2].includes(b.t)&&b.l!==b.t?{d:num(b.d,0),l:b.l,t:b.t,dir:b.dir===-1?-1:1}:null;
  const four=a=>[0,1,2,3].map(i=>num(a?.[i],0));
- const parts=o.parts.slice(0,500).map(p=>({id:num(p.id,0),name:String(p.name??'Part').slice(0,40),x:num(p.x,0),y:num(p.y,0),z:num(p.z,0),w:Math.max(1,num(p.w,100)),h:Math.max(1,num(p.h,100)),d:Math.max(1,num(p.d,100)),rx:num(p.rx,0),ry:num(p.ry,0),rz:num(p.rz,0),wood:String(p.wood??'').slice(0,30),dims:!!p.dims,tool:!!p.tool,prop:!!p.prop,hide:!!p.hide,twin:num(p.twin,0),move:moveOf(p.move),cut:[0,1,2].includes(p.cut)?p.cut:null,cor:four(p.cor).map(Math.abs),arc:four(p.arc),bend:bendOf(p.bend)}));
+ const parts=o.parts.slice(0,500).map(p=>({id:num(p.id,0),name:String(p.name??'Part').slice(0,40),x:num(p.x,0),y:num(p.y,0),z:num(p.z,0),w:Math.max(1,num(p.w,100)),h:Math.max(1,num(p.h,100)),d:Math.max(1,num(p.d,100)),rx:num(p.rx,0),ry:num(p.ry,0),rz:num(p.rz,0),wood:String(p.wood??'').slice(0,30),dims:!!p.dims,tool:!!p.tool,prop:!!p.prop,...(p.glow?{glow:{s:Math.max(1,Math.min(100,num(p.glow.s,60))),t:Object.hasOwn(GLOW,p.glow.t)?p.glow.t:'warm'}}:{}),...(num(p.grp,0)?{grp:num(p.grp,0),gname:String(p.gname??'Group').slice(0,40)}:{}),hide:!!p.hide,twin:num(p.twin,0),move:moveOf(p.move),cut:[0,1,2].includes(p.cut)?p.cut:null,cor:four(p.cor).map(Math.abs),arc:four(p.arc),bend:bendOf(p.bend)}));
  for(const p of parts)if(p.twin&&parts.find(q=>q.id===p.twin)?.twin!==p.id)p.twin=0;
  const ids=new Set(parts.map(p=>p.id)),ok=e=>Array.isArray(e)&&ids.has(e[0])&&e[1]>=0&&e[1]<8;
  const meas=(Array.isArray(o.meas)?o.meas:[]).filter(m=>ok(m.a)&&ok(m.b)).map(m=>({id:num(m.id,0),a:m.a,b:m.b}));
  const an=a=>Array.isArray(a)&&[-1,0,1].includes(a[0])?[a[0],num(a[1],0)]:[0,0];
  const fix=(Array.isArray(o.fix)?o.fix:[]).filter(f=>f&&KIND[f.kind]&&ids.has(f.host)&&[0,1,2].includes(f.ax)).slice(0,2000).map(f=>({id:num(f.id,0),kind:f.kind,host:f.host,ax:f.ax,side:f.side?1:0,p:[an(f.p?.[0]),an(f.p?.[1])],dia:Math.max(.5,num(f.dia,4)),len:Math.max(1,num(f.len,40)),dep:Math.max(isCut(f)?0:1,num(f.dep,isCut(f)?0:20)),...(f.kind==='rect'?(()=>{const pts=(Array.isArray(f.pts)?f.pts:[]).slice(0,200).map(a=>[num(a?.[0],0),num(a?.[1],0)]),own=pts.length>2;return{shape:Object.hasOwn(SHAPES,f.shape)&&(f.shape!=='own'||own)?f.shape:'rect',rot:num(f.rot,0),smooth:!!f.smooth,...(own?{pts}:{})}})():{})}));
- nid=Math.max(nid,...fix.map(f=>f.id+1),...(Array.isArray(o.cuts)?o.cuts:[]).map(c=>num(c?.id,0)+1),...parts.map(p=>p.id+1),...meas.map(m=>m.id+1));
+ nid=Math.max(nid,...parts.map(p=>(p.grp||0)+1),...fix.map(f=>f.id+1),...(Array.isArray(o.cuts)?o.cuts:[]).map(c=>num(c?.id,0)+1),...parts.map(p=>p.id+1),...meas.map(m=>m.id+1));
  return{title:String(o.title??'Design').slice(0,60),mirror:!!o.mirror,mx:num(o.mx,0),own:hex(o.own),stock:stocks(o.stock),cuts:cleanCuts(o.cuts,ids),saw:{kerf:Math.max(0,Math.min(20,num(o.saw?.kerf,3))),grain:o.saw?.grain!==false},extra:(Array.isArray(o.extra)?o.extra:[]).slice(0,100).map(t=>String(t).slice(0,80)),parts,meas,fix,ok:(Array.isArray(o.ok)?o.ok:[]).filter(a=>Array.isArray(a)&&ids.has(a[0])&&ids.has(a[1])).map(a=>[a[0],a[1]])};
 }
 let S,sel=null,past=[],future=[];
@@ -450,8 +460,11 @@ function reflect(p,q){
  S.cuts=[...(S.cuts||[]).filter(c=>c.in!==id),...(S.cuts||[]).filter(c=>c.in===p.id).map(c=>{const g=JSON.parse(JSON.stringify(c));g.in=id;g.by=other(c.by);if(c.u){g.id=was[m++]||nid++;g.u[0]=SZ(p)[0]-c.u[0];g.r=[c.r[0],-c.r[1]+0,-c.r[2]+0];const j=plane(c.ax).indexOf(0);if(g.polys&&j>=0)g.polys=g.polys.map(a=>a.map(x=>x.map(v=>v.map((t,i)=>i===j?c.s[0]-t:t))))}return g})];
 }
 function addTwin(p){if(p.twin||middle(p))return null;const q={id:nid++};p.twin=q.id;S.parts.push(q);reflect(p,q);return q}
+/* Pieces in one group (a lamp) move together: when one is moved, the rest go along. */
+const mates=p=>p&&p.grp?S.parts.filter(o=>o!==p&&o.grp===p.grp):[];
 /* After any change: see which twin moved, and let the other follow. */
 function follow(before){
+ const c=cur();if(c?.grp){const D=JSON.parse(before).parts,w=D.find(o=>o.id===c.id);if(w&&['w','h','d','rx','ry','rz'].every(k=>w[k]===c[k])&&['x','y','z'].some(k=>w[k]!==c[k]))for(const o of mates(c)){const v=D.find(q=>q.id===o.id);if(v&&['x','y','z'].every(k=>v[k]===o[k]))for(const k of['x','y','z'])o[k]=Math.round((o[k]+c[k]-w[k])*10)/10}}
  if(!S.parts.some(p=>p.twin))return;const D=JSON.parse(before);
  for(const p of[...S.parts]){const q=twinOf(p);if(!q){p.twin=0;continue}if(q.id<p.id)continue;
   const ch=o=>{const w=D.parts.find(v=>v.id===o.id);return!w||w.twin&&stateOf(D,w)!==stateOf(S,o)},a=ch(p),b=ch(q);
@@ -970,6 +983,8 @@ function folded(items,key,one,head){
  return[...m].map(([k,l])=>{if(l.length<GROUP)return l.map(x=>one(x,'')).join('');const o=unfolded.has(k);return head(l,k,o)+(o?l.map((x,i)=>one(x,i+1)).join(''):'')}).join('');
 }
 const unfold=e=>{const b=e.target.closest('[data-g]');if(!b)return false;const k=b.dataset.g,u=b.closest('ul');unfolded.has(k)?unfolded.delete(k):unfolded.add(k);panel();[...u.querySelectorAll('[data-g]')].find(x=>x.dataset.g===k)?.focus();return true};
+/* The light settings of any piece of a lamp are those of its glowing piece. */
+const lampOf=p=>p.glow?p:mates(p).find(o=>o.glow)||p;
 const isShow=p=>!!p.prop&&!p.tool,listOf=id=>$(isShow(S.parts.find(p=>p.id===id)||{})?'shows':'parts');
 function panel(){
  const moved=sel!==was[0]||fsel!==was[1],side=$('panel');
@@ -982,7 +997,7 @@ function panel(){
  const eye=h=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>${h?'<path d="M4 21 20 3"/>':''}</svg>`,hid=S.parts.filter(p=>p.hide&&!isShow(p)).length,shows=S.parts.filter(isShow);
  $('showall').hidden=!hid;$('showall').textContent=`Show ${hid===1?'the hidden part':hid+' hidden parts'}`;
  const row=(p,n)=>`<li class="${p.hide?'off ':''}${n?'in':''}"><button data-id="${p.id}" aria-pressed="${p.id===sel}"><span>${n?'':let_(p.id)}${esc(p.name)}${n?' '+n:''}</span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eye="${p.id}" aria-label="${p.hide?'Show':'Hide'} ${esc(p.name)}" title="${p.hide?'Show':'Hide'}">${eye(p.hide)}</button><button class="x" data-px="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">×</button></li>`,
-  heads=(l,k,o)=>{const p=l[0],h=l.every(q=>q.hide);return`<li class="grp${h?' off':''}"><button data-g="${esc(k)}" aria-expanded="${o}"><span>${let_(p.id)}${esc(p.name)} <b>× ${l.length}</b></span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eyes="${l.map(q=>q.id)}" aria-label="${h?'Show':'Hide'} all ${esc(p.name)}" title="${h?'Show all':'Hide all'}">${eye(h)}</button></li>`},same=p=>p.name+'|'+(isShow(p)?[p.w,p.h,p.d]:let_(p.id)||[p.tool,p.w,p.h,p.d]);
+  heads=(l,k,o)=>{const p=l[0],h=l.every(q=>q.hide);if(p.grp)return`<li class="grp${h?' off':''}"><button data-id="${(l.find(q=>q.glow)||p).id}"><span>${esc(p.gname)}</span><span>${l.length} pieces</span></button><button class="x" data-eye="${p.id}" aria-label="${h?'Show':'Hide'} ${esc(p.gname)}" title="${h?'Show':'Hide'}">${eye(h)}</button><button class="x" data-px="${p.id}" aria-label="Delete ${esc(p.gname)}" title="Delete">×</button></li>`;return`<li class="grp${h?' off':''}"><button data-g="${esc(k)}" aria-expanded="${o}"><span>${let_(p.id)}${esc(p.name)} <b>× ${l.length}</b></span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eyes="${l.map(q=>q.id)}" aria-label="${h?'Show':'Hide'} all ${esc(p.name)}" title="${h?'Show all':'Hide all'}">${eye(h)}</button></li>`},same=p=>p.grp?'group '+p.grp:p.name+'|'+(isShow(p)?[p.w,p.h,p.d]:let_(p.id)||[p.tool,p.w,p.h,p.d]);
  $('parts').innerHTML=folded(S.parts.filter(p=>!isShow(p)),same,row,heads)||'<li class="soft">No parts yet. Press + Add to start.</li>';
  $('shows').innerHTML=folded(shows,same,row,heads);$('ssec').hidden=!shows.length;$('showhide').textContent=shows.some(p=>!p.hide)?'Hide all showpieces':'Show all showpieces';
  $('chip').hidden=!CL.length&&!WEAK.length;$('chip').textContent=CL.length?CL.length===1?'2 parts overlap':CL.length+' overlaps':WEAK.length===1?'Weak joint':WEAK.length+' weak joints';
@@ -990,7 +1005,8 @@ function panel(){
  $('clash').innerHTML=near.slice(0,most).map(([c,i])=>`<li><b>${esc(c.p.name)}</b> and <b>${esc(c.q.name)}</b> ${openT?'hit each other when open':`overlap${c.n?` by ${fmt(c.n)} mm`:''}`}.<div class="row"><button data-c="${i}">Show</button>${openT?'<!--':''}<button data-in="p${i}">Cut into ${esc(c.p.name)}</button><button data-in="q${i}">Cut into ${esc(c.q.name)}</button>${openT?'-->':''}<button data-j="${i}">Leave it</button></div></li>`).join('')+(near.length>5&&!cur()?`<li>And ${near.length-5} more.</li>`:'')+weak.slice(0,most).map(([o,i])=>`<li><b>${esc(o.c.name)}</b> is as thick as <b>${esc(o.p.name)}</b> where it goes in, so the hole leaves very little wood. Make ${esc(o.p.name)} thicker or ${esc(o.c.name)} thinner, then cut again.<div class="row"><button data-ws="${i}">Show</button><button data-wo="${i}">Leave it</button></div></li>`).join('')+(rest?`<li class="rest"><span>${rest} other ${rest===1?'warning':'warnings'} in this design</span><button data-next>Show next</button></li>`:'');
  const p=cur(); $('edit').hidden=!p;side.dataset.tab=tab;side.classList.toggle('one',!!p);$('back').hidden=!p;
  document.querySelectorAll('[data-tab][role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- if(p){$('h-turn').textContent=p.rx||p.ry||p.rz?'Turned':'';$('h-form').textContent=p.bend?'Bent':curved(p)?'Rounded':'';$('h-open').textContent={swing:'Swings',slide:'Slides',with:'Follows a part',free:'Moves'}[p.move?.k]||''}
+ if(p){const lm=lampOf(p);$('f-grp').hidden=!p.grp;$('f-grp').firstChild.textContent=`Piece of a ${(p.gname||'').toLowerCase()}. It moves as one.`;$('l-on').checked=!!lm.glow;$('l-set').hidden=!lm.glow;$('h-light').textContent=lm.glow?'On':'';if(lm.glow){$('l-s').value=lm.glow.s;$('l-t').value=lm.glow.t}
+ $('h-turn').textContent=p.rx||p.ry||p.rz?'Turned':'';$('h-form').textContent=p.bend?'Bent':curved(p)?'Rounded':'';$('h-open').textContent={swing:'Swings',slide:'Slides',with:'Follows a part',free:'Moves'}[p.move?.k]||''}
 openPanel(p);openLabel();
  if(p){for(const f of flds)setv('f-'+f,fmt(p[f]));setv('f-name',p.name);mats(p.wood);$('f-dims').checked=p.dims;{const t=twinOf(p),on=t||S.mirror&&!middle(p);$('f-twin').hidden=!on;if(on){$('f-twin').firstChild.textContent=t?'Mirrored: its twin follows every change.':'Has no mirrored twin.';$('twin').textContent=t?'Unlink':'Add twin'}}$('f-tool').checked=!!p.tool;$('f-prop').checked=!!p.prop;const nm=id=>esc(S.parts.find(o=>o.id===id)?.name||'');$('f-cuts').innerHTML=(p.tool?[]:S.cuts||[]).map((c,i)=>[c,i]).filter(([c])=>c.by===p.id||c.in===p.id).map(([c,i])=>{const own=c.in===p.id,by=S.parts.some(o=>o.id===c.by),n=esc(c.name)||nm(c.by);return`<li><span>${own?`Cut by <b>${n}</b>${c.u?'':', follows it'}`:`Cuts into <b>${nm(c.in)}</b>`}</span><span class="row">${own&&by&&!c.tool?`<button data-fol="${i}">${c.u?'Follow it':'Keep it here'}</button>`:''}<button data-un="${i}">Undo cut</button></span></li>`}).join('')+(p.tool&&S.parts.some(o=>cutters(o).includes(p))?'<li><button id="stamp">Cut now and remove this shape</button></li>':'');const ax=cutAx(p);$('f-cut').value=ax;$('f-cut').disabled=cutsOf(p).length>0;$('d-shape').hidden=!!p.bend;
   const bl=p.bend?p.bend.l:[0,1,2].reduce((m,i)=>SZ(p)[i]>SZ(p)[m]?i:m,0),bo=[0,1,2].filter(i=>i!==bl),bt=p.bend?p.bend.t:SZ(p)[bo[0]]<SZ(p)[bo[1]]?bo[0]:bo[1],W=[['to the left','to the right'],['down','up'],['to the front','to the back']];
@@ -1054,6 +1070,9 @@ $('own-add').onclick=()=>{const n=$('own-name').value.trim(),c=$('own-color').va
  $('own').hidden=true;$('own-name').value='';edit(()=>{(S.own||={})[n]=c;const p=cur();if(p)p.wood=n})};
 $('matall').onclick=()=>edit(()=>{const p=cur();if(p)for(const o of S.parts)o.wood=p.wood});
 $('f-prop').addEventListener('change',e=>edit(()=>{const p=cur();if(!p)return;p.prop=e.target.checked;const t=twinOf(p);if(t)t.prop=p.prop;fold(isShow(p)?'shows':'boards',false)}));
+const setGlow=fn=>edit(()=>{const p=cur();if(!p)return;const l=lampOf(p);l.glow=fn(l.glow||{s:60,t:'warm'});if(!l.glow)delete l.glow});
+$('l-on').onchange=e=>setGlow(g=>e.target.checked?g:null);$('l-s').onchange=e=>setGlow(g=>({...g,s:+e.target.value}));$('l-t').onchange=e=>setGlow(g=>({...g,t:e.target.value}));
+$('ungrp').onclick=()=>edit(()=>{const p=cur();for(const o of[p,...mates(p)]){delete o.grp;delete o.gname}});
 $('f-tool').addEventListener('change',e=>edit(()=>{const p=cur();if(p)p.tool=e.target.checked}));
 $('f-cuts').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='stamp'){const q=cur(),t=S.parts.filter(p=>cutters(p).includes(q));edit(()=>{S.cuts=[...(S.cuts||[]),...t.map(p=>keepCut(p,q))];S.parts=S.parts.filter(p=>p!==q);S.fix=S.fix.filter(f=>f.host!==q.id);sel=t[0].id});return}
@@ -1066,7 +1085,7 @@ $('title').addEventListener('change',e=>edit(()=>S.title=e.target.value.trim()||
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=checkbox])'))e.target.blur()});
 $('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
 $('new').onchange=e=>{const k=e.target.value;e.target.value='';if(START[k]){mark();load(START[k]())}};
-const setHide=(p,h)=>{if(h&&sel===p.id)sel=null;edit(()=>p.hide=h)};
+const setHide=(p,h)=>{const l=[p,...mates(p)];if(h&&l.some(o=>o.id===sel))sel=null;edit(()=>l.forEach(o=>o.hide=h))};
 $('showall').onclick=()=>edit(()=>S.parts.forEach(p=>{if(!isShow(p))p.hide=false}));
 $('showhide').onclick=()=>{const l=S.parts.filter(isShow),h=l.some(p=>!p.hide);if(h&&l.some(p=>p.id===sel))sel=null;edit(()=>l.forEach(p=>p.hide=h))};
 $('parts').onclick=$('shows').onclick=e=>{if(unfold(e))return;const all=e.target.closest('[data-eyes]');if(all){const ids=all.dataset.eyes.split(',').map(Number),l=S.parts.filter(p=>ids.includes(p.id)),h=l.some(p=>!p.hide);edit(()=>l.forEach(p=>p.hide=h));return}const y=e.target.closest('[data-eye]');if(y){const p=S.parts.find(p=>p.id===+y.dataset.eye);setHide(p,!p.hide);listOf(p.id).querySelector(`[data-eye="${p.id}"]`)?.focus();return}const x=e.target.closest('[data-px]');if(x){sel=+x.dataset.px;del();return}const b=e.target.closest('[data-id]');if(b){const id=+b.dataset.id;select(sel===id?null:id);$('back').focus()}};
@@ -1075,16 +1094,20 @@ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>edit(()=>{
  const last=solid()[solid().length-1],wd=last?last.wood:'Oak',bb=S.parts.length?box(S.parts):null,x=bb?Math.round(bb.max.x)+60:0;
  const d={flat:['Board',600,20,300],side:['Upright',20,600,300],leg:['Leg',45,450,45],rail:['Rail',500,70,20],tool:['Cutting shape',100,100,100],show:['Showpiece',300,200,300]}[b.dataset.add];
  const p=P(d[0],x,0,0,d[1],d[2],d[3],wd);if(b.dataset.add==='tool')p.tool=true;const sh=b.dataset.add==='show';if(sh){p.prop=true;p.wood='White paint'}S.parts.push(p);if(S.mirror&&!sh){if(S.parts.length===1)S.mx=p.x+p.w/2+Math.max(300,p.w);addTwin(p)}sel=p.id;fsel=placing=null;view.t=null}));
+document.querySelectorAll('[data-lamp]').forEach(b=>b.onclick=()=>edit(()=>{
+ const k=b.dataset.lamp,bb=S.parts.length?box(S.parts):null,m=bb?bb.getCenter(V(0,0,0)):V(0,0,0),n=Math.round,at=!bb?[0,k==='hang'?1500:0,0]:k==='table'?[n(bb.max.x)-130,n(bb.max.y),n(-m.z)]:k==='floor'?[n(bb.max.x)+230,0,n(-bb.min.z)-150]:[n(m.x),n(Math.max(1500,bb.max.y+450)),n(-m.z)],l=lampParts(k,...at);
+ S.parts.push(...l);sel=l.find(p=>p.glow).id;fsel=placing=null;view.t=null}));
 function copy(fn,k){const p=cur();if(p)edit(()=>{const q={...p,id:nid++,hide:false,twin:0};if(k!==undefined)q.move=mirrorMove(p.move,k,i=>i);fn(q);if(k!==undefined&&p.bend){if(p.bend.t===k)q.bend={...p.bend,dir:-p.bend.dir}}else if(k!==undefined&&curved(p)){const j=plane(cutAx(p)).indexOf(k),o=j===0?[1,0,3,2]:j===1?[3,2,1,0]:[0,1,2,3],e=j===0?[0,3,2,1]:j===1?[2,1,0,3]:[0,1,2,3];q.cor=o.map(i=>p.cor[i]);q.arc=e.map(i=>p.arc[i])}S.parts.push(q);S.fix.push(...S.fix.filter(f=>f.host===p.id).map(f=>{const g={...f,id:nid++,host:q.id,p:f.p.map(a=>[...a])};if(k!==undefined){if(g.ax===k)g.side=1-g.side;else{const j=faceAx(g).indexOf(k);g.p[j][0]*=-1;flipCut(g,j)}}return g}));for(const c of S.cuts||[])if(c.u&&c.in===p.id){const g={...c,id:nid++,in:q.id,u:[...c.u],s:[...c.s],r:[...c.r]};if(k!==undefined){g.u[k]=SZ(p)[k]-g.u[k];g.r[1]*=-1;g.r[k===0?2:0]*=-1;const j=plane(c.ax).indexOf(k);if(g.polys&&j>=0)g.polys=g.polys.map(a=>a.map(x=>x.map(v=>v.map((t,i)=>i===j?c.s[k]-t:t))))}S.cuts=[...S.cuts,g]}
  for(const c of S.cuts||[])if(!c.u){const o=S.parts.find(x=>x.id===(c.by===p.id?c.in:c.in===p.id?c.by:-1));if(o&&overlap(q,o))S.cuts=[...S.cuts,c.by===p.id?{by:q.id,in:o.id}:{by:o.id,in:q.id}]}if(S.mirror)addTwin(q);sel=q.id})}
 $('twin').onclick=()=>{const p=cur(),t=twinOf(p);if(!p)return;edit(()=>{if(t)p.twin=t.twin=0;else addTwin(p)});if(t)say('The two parts are now separate.')};
 $('mirror').onclick=()=>{let n=0;const on=!S.mirror;edit(()=>{S.mirror=on;if(on){const l=solid();if(!S.parts.some(p=>p.twin)&&l.length){const b=box(l);S.mx=Math.round((b.min.x+b.max.x)*50)/100}n=findTwins()}});
  say(on?`Mirror mode is on. New parts get a twin on the other side${n?`, and ${n===1?'1 matching pair is':n+' matching pairs are'} now linked`:''}.`:'Mirror mode is off. Linked twins still follow each other; use Unlink to separate them.')};
 $('hide').onclick=()=>{const p=cur();if(p)setHide(p,!p.hide)};
-$('dup').onclick=()=>copy(q=>{q.x+=q.w+20});
+$('dup').onclick=()=>{const c=cur();if(!c?.grp){copy(q=>{q.x+=q.w+20});return}const l=[c,...mates(c)],b=box(l),dx=Math.round(b.max.x-b.min.x)+20;edit(()=>{const g=nid++,n=l.map(p=>({...p,id:nid++,grp:g,x:p.x+dx,twin:0,hide:false}));S.parts.push(...n);sel=n[0].id})};
 const mirror=k=>copy(q=>{const p=cur(),b=box(solid());if(k){const c=-(b.min.z+b.max.z)/2;q.z=Math.round((2*c-p.z-p.d)*10)/10;q.rx=-p.rx;q.ry=-p.ry}else{const c=(b.min.x+b.max.x)/2;q.x=Math.round((2*c-p.x-p.w)*10)/10;q.rz=-p.rz;q.ry=-p.ry}},k?2:0);
 $('mirx').onclick=()=>{const p=cur();if(!p)return;if(twinOf(p)){say(`${p.name} already has a mirrored twin.`);return}if(S.mirror){if(middle(p)){say(`${p.name} sits in the middle, so it mirrors onto itself.`);return}edit(()=>addTwin(p));return}mirror(0)};$('mirz').onclick=()=>mirror(1);
-const del=()=>{const tw=twinOf(cur());if(tw){const n=cur().name;edit(()=>{const g=new Set([sel,tw.id]);S.parts=S.parts.filter(p=>!g.has(p.id));S.meas=S.meas.filter(m=>!g.has(m.a[0])&&!g.has(m.b[0]));S.fix=S.fix.filter(f=>!g.has(f.host));S.cuts=(S.cuts||[]).filter(c=>!g.has(c.in)&&(c.u||!g.has(c.by)));sel=null});say(`${n} and its mirrored twin are deleted. Undo brings both back.`);return}
+const del=()=>{if(cur()?.grp){const c=cur();edit(()=>{S.parts=S.parts.filter(p=>p.grp!==c.grp);const ids=new Set(S.parts.map(p=>p.id));S.meas=S.meas.filter(m=>ids.has(m.a[0])&&ids.has(m.b[0]));S.fix=S.fix.filter(f=>ids.has(f.host));S.cuts=(S.cuts||[]).filter(c=>ids.has(c.in)&&(c.u||ids.has(c.by)));sel=null});say(`${c.gname} is deleted. Undo brings it back.`);return}
+ const tw=twinOf(cur());if(tw){const n=cur().name;edit(()=>{const g=new Set([sel,tw.id]);S.parts=S.parts.filter(p=>!g.has(p.id));S.meas=S.meas.filter(m=>!g.has(m.a[0])&&!g.has(m.b[0]));S.fix=S.fix.filter(f=>!g.has(f.host));S.cuts=(S.cuts||[]).filter(c=>!g.has(c.in)&&(c.u||!g.has(c.by)));sel=null});say(`${n} and its mirrored twin are deleted. Undo brings both back.`);return}
  const gone=cur()&&(S.cuts||[]).filter(c=>c.by===sel&&!c.u).map(c=>S.parts.find(p=>p.id===c.in)?.name);if(gone?.length)say(`The cut in ${gone.join(', ')} went with it. To keep the cut, press Undo and choose “Keep it here” first.`);if(cur())edit(()=>{S.parts=S.parts.filter(p=>p.id!==sel);S.meas=S.meas.filter(m=>m.a[0]!==sel&&m.b[0]!==sel);S.fix=S.fix.filter(f=>f.host!==sel);S.cuts=(S.cuts||[]).filter(c=>c.in!==sel&&(c.u||c.by!==sel));sel=null});else if(curf())edit(()=>{S.fix=S.fix.filter(f=>f.id!==fsel);fsel=null})};$('del').onclick=del;
 $('x-del').onclick=$('act-del').onclick=()=>{sel=null;del()};$('act-copy').onclick=()=>$('x-copy').click();
 const xcopy=fn=>{const f=curf();if(f)edit(()=>{const g={...f,id:nid++,p:f.p.map(a=>[...a])};S.fix.push(g);fn(g);fsel=g.id})};
@@ -1233,12 +1256,13 @@ cv.addEventListener('pointermove',e=>{
  else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
  else if(act.k==='rot'){const p=cur(),a=p&&ringAngle(q,p,act.axis);if(a===null||a===undefined||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;d=(e.altKey||e.shiftKey)?Math.round(d*10)/10:Math.round(d/15)*15;turned={deg:d,x:q.x,y:q.y};turnTo(p,act.start,act.axis,d);live(p);sync();panel()}
  else if(act.k==='fix'){const h=rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),f=curf();if(!h||!f||!act.from)return;const p=hostOf(f),a=toU(p,h),b=toU(p,act.from);snapU(f,faceAx(f).map(i=>act.u0[i]+a[i]-b[i]),(e.altKey||e.shiftKey)?0:7/view.zoom);live(p);sync();panel()}
- else{const g=act.ax,t=g?((q.x-act.q0.x)*g.x+(q.y-act.q0.y)*g.y)/g.per:0,h=g?V(0,0,0).setComponent(g.k,t):rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),p=cur();if(!h||!p)return;
+ else{const g=act.ax,t=g?((q.x-act.q0.x)*g.x+(q.y-act.q0.y)*g.y)/g.per:0,h=g?V(0,0,0).setComponent(g.k,t):rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),p=cur();if(!h||!p)return;act.m0||=mates(p).map(o=>[o,o.x,o.y,o.z]);
   const d=g?h:h.sub(act.from),mv=[d.x,d.y,-d.z],tol=10/view.zoom;Object.assign(p,{x:act.p0.x,y:act.p0.y,z:act.p0.z});
-  const others=S.parts.filter(o=>o!==p&&o.id!==p.twin).map(o=>box([o])),me=box([p]),rng=(b,k)=>k===2?[-b.max.z,-b.min.z]:[b.min.getComponent(k),b.max.getComponent(k)];
+  const others=S.parts.filter(o=>o!==p&&o.id!==p.twin&&!(p.grp&&o.grp===p.grp)).map(o=>box([o])),me=box([p]),rng=(b,k)=>k===2?[-b.max.z,-b.min.z]:[b.min.getComponent(k),b.max.getComponent(k)];
   for(let k=0;k<3;k++){if(Math.abs(mv[k])<.01)continue;let v=mv[k],best=tol,add=Math.round(v+act.p0[AX[k][0]])-act.p0[AX[k][0]];
    if(!(e.altKey||e.shiftKey))for(const t of[...(k===1?[0]:[]),...others.flatMap(b=>rng(b,k))])for(const m of rng(me,k)){const g=t-(m+v);if(Math.abs(g)<best){best=Math.abs(g);add=v+g}}
    p[AX[k][0]]=Math.round((act.p0[AX[k][0]]+add)*10)/10}
+  for(const[o,x,y,z]of act.m0){const u=v=>Math.round(v*10)/10;o.x=u(x+p.x-act.p0.x);o.y=u(y+p.y-act.p0.y);o.z=u(z+p.z-act.p0.z)}
   live(p);sync();panel()}
  redraw();
 });
@@ -1354,12 +1378,13 @@ function openPic(){
  placing=null;draft=dcur=null;clearGhost();sync();panel();
  const root=$('pic'),cn=document.createElement('canvas');root.hidden=false;root.prepend(cn);
  let g;try{g=new T.WebGLRenderer({canvas:cn,antialias:false,powerPreference:'high-performance'})}catch(e){root.hidden=true;cn.remove();say('This browser could not make the picture.');return}
+ T.ShaderChunk.bsdfs=T.ShaderChunk.bsdfs.replace('return pow( saturate( -lightDistance / cutoffDistance + 1.0 ), decayExponent );','return 1000000.0/(lightDistance*lightDistance+100000.0);');
  const sc=new T.Scene(),set=new T.Group(),seen=S.parts.filter(p=>!p.tool&&!p.hide),b=box(seen),z=b.getSize(V(0,0,0)),Rr=z.length()/2,ctr=b.getCenter(V(0,0,0));sc.add(set);
  const fl=g.capabilities.isWebGL2&&g.extensions.get('EXT_color_buffer_float')?T.FloatType:T.HalfFloatType,lin=c=>new T.Color(c).convertSRGBToLinear();
  const junk=[];
  for(const p of seen){
   const m=SH.get(p.id),geo=finish(p,cutters(p).length?cutGeo(p,SHADE,{r:1,g:1,b:1}):m&&m.length?shapeGeo(p,m,SHADE,{r:1,g:1,b:1}):new T.BoxGeometry(p.w,p.h,p.d).toNonIndexed()),k=looks(p.wood);
-  const mat=new T.MeshStandardMaterial({color:lin(colorOf(p.wood)),roughness:k.rough,metalness:k.metal||0,shadowSide:T.DoubleSide,...(k.glass?{transparent:true,opacity:.32,depthWrite:false}:{})});
+  const mat=new T.MeshStandardMaterial({color:lin(colorOf(p.wood)),roughness:k.rough,metalness:k.metal||0,shadowSide:T.DoubleSide,...(k.glass?{transparent:true,opacity:.32,depthWrite:false}:{}),...(p.glow?{emissive:new T.Color(...GLOW[p.glow.t])}:{})});if(p.glow)mat.color.multiplyScalar(.3);
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uW:{value:new T.Vector4(k.ring||0,k.sp||6,k.pore||0,Math.min(p.w,p.h,p.d))},uSeed:{value:(p.id*7.31)%97},uKind:{value:k.kind}});
    sh.vertexShader='attribute vec3 gpos;attribute vec3 gnor;varying vec3 vG;varying vec3 vGN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=gpos;vGN=gnor;');
    sh.fragmentShader=GRAIN+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=surface(diffuseColor.rgb);')};
@@ -1372,6 +1397,11 @@ function openPic(){
  cove.setAttribute('position',new T.Float32BufferAttribute(cp,3));cove.setAttribute('normal',new T.Float32BufferAttribute(cN,3));cove.setIndex(ci);
  const wallMat=new T.MeshStandardMaterial({roughness:.95,side:T.DoubleSide}),wall=new T.Mesh(cove,wallMat);wall.receiveShadow=true;sc.add(wall);
  const light=new T.DirectionalLight(0xffffff,1),hemi=new T.HemisphereLight(0xffffff,0xffffff,0),ms=Math.min(4096,g.capabilities.maxTextureSize);light.castShadow=true;light.shadow.mapSize.set(ms,ms);light.shadow.normalBias=Rr*.0009;light.shadow.bias=-.00012;sc.add(light,light.target,hemi);
+ /* Lamps: one point light takes turns between the glowing parts, each time from another spot inside them. That gives soft shadows. */
+ const lamps=set.children.filter(h=>h.userData.p.glow),bulb=lamps.length?new T.PointLight(0xffffff,0,Rr*16,2):null;
+ if(bulb){bulb.castShadow=true;bulb.shadow.mapSize.set(1024,1024);bulb.shadow.camera.near=6;bulb.shadow.normalBias=2;bulb.shadow.bias=-.0004;bulb.shadow.autoUpdate=false;sc.add(bulb)}$('v-lampl').hidden=!bulb;
+ const shine=n=>{if(!bulb)return;const on=n>0,pw=Math.pow(2,(look.lamp-50)/20);for(const h of lamps){h.castShadow=!on;h.material.emissiveIntensity=(.2+h.userData.p.glow.s/100*.5)*Math.min(2.2,pw)}bulb.shadow.needsUpdate=on;if(!on){bulb.intensity=0;return}
+  const h=lamps[(n-1)%lamps.length],p=h.userData.p,q=[2,3,5].map(b=>(halton(Math.ceil(n/lamps.length),b)-.5)*.75);set.updateMatrixWorld(true);bulb.position.copy(h.localToWorld(V(q[0]*p.w,q[1]*p.h,q[2]*p.d)));bulb.color.setRGB(...GLOW[p.glow.t]);bulb.intensity=p.glow.s/100*2.3*lamps.length*pw};
  const lc=light.shadow.camera;light.target.position.set(0,z.y*.4,0);
  /* A window the sun shines through: seen by the light only, never by the camera. */
  const sun=V(-.78,.72,.62).normalize(),frame=new T.Shape(),W0=Rr*2.0,H0=Rr*2.5,big=Rr*14;frame.moveTo(-big,-big);frame.lineTo(big,-big);frame.lineTo(big,big);frame.lineTo(-big,big);
@@ -1380,23 +1410,23 @@ function openPic(){
  const cam3=new T.PerspectiveCamera(27,1,1,10),quad=new T.Mesh(new T.PlaneGeometry(2,2),null),qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;qs.add(quad);
  const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',tex=()=>({value:null});
  const mixer=new T.ShaderMaterial({uniforms:{a:tex(),b:tex(),c:tex(),n:{value:1}},vertexShader:vs,fragmentShader:'varying vec2 u;uniform sampler2D a,b,c;uniform float n;void main(){vec3 s=min(texture2D(b,u).rgb,vec3(6.))+min(texture2D(c,u).rgb,vec3(6.));gl_FragColor=vec4(n<1.5?s:mix(texture2D(a,u).rgb,s,1./n),1.);}',depthTest:false,depthWrite:false});
- const show=new T.ShaderMaterial({uniforms:{a:tex(),e:{value:1}},vertexShader:vs,fragmentShader:'varying vec2 u;uniform sampler2D a;uniform float e;void main(){vec3 x=texture2D(a,u).rgb*e;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);vec2 v=u-.5;x*=1.-.22*dot(v,v);gl_FragColor=vec4(pow(x,vec3(1./2.2)),1.);}',depthTest:false,depthWrite:false});
+ const show=new T.ShaderMaterial({uniforms:{a:tex(),e:{value:1},c:{value:1},w:{value:0}},vertexShader:vs,fragmentShader:'varying vec2 u;uniform sampler2D a;uniform float e,c,w;void main(){vec3 x=texture2D(a,u).rgb*e;x*=vec3(1.+.2*w,1.,1.-.3*w);x=.2*pow(max(x,vec3(1e-5))/.2,vec3(c));x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);vec2 v=u-.5;x*=1.-.22*dot(v,v);gl_FragColor=vec4(pow(x,vec3(1./2.2)),1.);}',depthTest:false,depthWrite:false});
  g.shadowMap.enabled=true;g.shadowMap.type=T.BasicShadowMap;
  pic={g,n:0,max:220,yaw:vname==='3d'?view.yaw:32,pitch:Math.max(6,Math.min(45,vname==='3d'?view.pitch*.7:14)),zoom:1,rt:[],raf:0,W:0,H:0,junk,stop:false};
  const halton=(i,b0)=>{let f0=1,x=0;while(i>0){f0/=b0;x+=f0*(i%b0);i=Math.floor(i/b0)}return x};
  const size3=()=>{const W=root.clientWidth,H=root.clientHeight,pr=Math.min(2,devicePixelRatio||1);if(!W||!H||W===pic.W&&H===pic.H)return;pic.W=W;pic.H=H;g.setPixelRatio(pr);g.setSize(W,H,false);pic.rt.forEach(t=>t.dispose());const w=Math.round(W*pr),h=Math.round(H*pr),mk=(d,t)=>new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,type:t,depthBuffer:d,stencilBuffer:false});pic.rt=[mk(true,T.HalfFloatType),mk(true,T.HalfFloatType),mk(false,fl),mk(false,fl)];pic.n=0};
  const aim3=()=>{set.rotation.y=-pic.yaw*R;const a=pic.W/pic.H,half=27/2*R,fit=Math.min(half,Math.atan(Math.tan(half)*a)),d=Rr*.94/Math.sin(fit)*pic.zoom,t=pic.pitch*R;cam3.aspect=a;cam3.near=d*.05;cam3.far=d*12+Rr*20;cam3.position.set(0,z.y*.47+Math.sin(t)*d,Math.cos(t)*d);cam3.lookAt(0,z.y*.47,0);cam3.updateProjectionMatrix()};
  const pass=(dir,c,i,span,rt)=>{light.position.copy(light.target.position).addScaledVector(dir,Rr*6);light.color.setRGB(...c);light.intensity=i;if(lc.right!==span){lc.left=lc.bottom=-span;lc.right=lc.top=span;lc.near=Rr*.5;lc.far=Rr*24;lc.updateProjectionMatrix()}g.setRenderTarget(rt);g.clear();g.render(sc,cam3)};
- pic.blit=()=>{quad.material=show;show.uniforms.a.value=pic.rt[2+(pic.n&1)].texture;const m=$('p-light').value;show.uniforms.e.value=m==='soft'?.86:m==='sun'?.62:.72;g.setRenderTarget(null);g.render(qs,qc)};
+ pic.blit=()=>{quad.material=show;show.uniforms.a.value=pic.rt[2+(pic.n&1)].texture;const m=$('p-light').value;show.uniforms.e.value=(m==='soft'?.86:m==='sun'?.62:m==='evening'?.95:.72)*Math.pow(2,(look.light-50)/25);show.uniforms.c.value=1+(look.con-50)/50*(look.con>50?.55:.35);show.uniforms.w.value=(look.warm-50)/50;g.setRenderTarget(null);g.render(qs,qc)};
  pic.step=()=>{
   size3();if(!pic.W)return;if(!pic.n){aim3();wallMat.color=lin($('p-room').value);sc.background=wallMat.color}
   const n=++pic.n,m=$('p-light').value,j=[halton(n,2)-.5,halton(n,3)-.5],w=pic.rt[0].width,h=pic.rt[0].height;cam3.setViewOffset(w,h,j[0]*1.2,j[1]*1.2,w,h);
   const a=2*Math.PI*halton(n,5),q=Math.sqrt(halton(n,7))*(m==='soft'?.55:.022),s1=V(0,1,0).cross(sun).normalize(),s2=sun.clone().cross(s1),d1=sun.clone().addScaledVector(s1,Math.cos(a)*q).addScaledVector(s2,Math.sin(a)*q).normalize();
-  occ.visible=m==='window';hemi.intensity=0;pass(d1,m==='soft'?[1,.95,.88]:[1,.87,.69],m==='soft'?.75:m==='sun'?2.5:2.7,m==='window'?Rr*6:Rr*5,pic.rt[0]);
+  const eve=m==='evening';shine(0);occ.visible=m==='window'||eve;hemi.intensity=0;pass(d1,m==='soft'?[1,.95,.88]:eve?[1,.5,.24]:[1,.87,.69],m==='soft'?.75:m==='sun'?2.5:eve?.4:2.7,occ.visible?Rr*6:Rr*5,pic.rt[0]);
   const y=.04+.96*halton(n,3),l=Math.sqrt(1-y*y),t=2*Math.PI*halton(n,2),d2=V(Math.cos(t)*l,y,Math.sin(t)*l);if(d2.z<0&&n%3)d2.z*=-1;
-  occ.visible=false;hemi.intensity=.2;hemi.color.setRGB(1,.96,.9);hemi.groundColor.copy(wallMat.color);pass(d2,[.95,.97,1],m==='soft'?1.25:m==='sun'?.95:.9,Rr*5,pic.rt[1]);
+  occ.visible=false;shine(n);hemi.intensity=eve?.09:.2;hemi.color.setRGB(...(eve?[1,.8,.6]:[1,.96,.9]));hemi.groundColor.copy(wallMat.color);pass(d2,eve?[.5,.62,1]:[.95,.97,1],m==='soft'?1.25:m==='sun'?.95:eve?.2:.9,Rr*5,pic.rt[1]);
   quad.material=mixer;const u=mixer.uniforms;u.a.value=pic.rt[2+((n+1)&1)].texture;u.b.value=pic.rt[0].texture;u.c.value=pic.rt[1].texture;u.n.value=n;g.setRenderTarget(pic.rt[2+(n&1)]);g.render(qs,qc);pic.blit();
-  $('picnote').textContent=n<pic.max?`Getting sharper, ${Math.round(n/pic.max*100)}%. Drag to turn, scroll to zoom.`:'Ready. Drag to turn, scroll to zoom.';
+  $('picnote').textContent=n<pic.max?`Getting sharper, ${Math.round(n/pic.max*100)}%. Drag to turn, scroll to zoom.`:m==='evening'&&!bulb?'Ready. Evenings are dark without a lamp: add one with + Add.':'Ready. Drag to turn, scroll to zoom.';
  };
  pic.place=()=>{for(const h of set.children){const p=h.userData.p;if(p?.move){h.position.copy(mid(p)).sub(V(ctr.x,b.min.y,ctr.z));h.rotation.copy(eul(p))}}pic.n=0};
  const loop=()=>{if(!pic||pic.g!==g)return;if(!pic.stop){size3();if(pic.n<pic.max)pic.step()}pic.raf=requestAnimationFrame(loop)};
@@ -1410,6 +1440,12 @@ function openPic(){
 function closePic(){if(!pic)return;cancelAnimationFrame(pic.raf);pic.rt.forEach(t=>t.dispose());pic.junk.forEach(o=>o.dispose());pic.g.dispose();pic.g.forceContextLoss?.();$('pic').querySelector('canvas')?.remove();pic=null;$('pic').hidden=true;$('photo').focus()}
 $('photo').onclick=openPic;$('p-close').onclick=closePic;
 $('p-light').onchange=$('p-room').onchange=()=>{if(pic)pic.n=0};
+/* Light, contrast and warmth change the finished picture, so they work at once. The lamps are part of the scene, so it starts over. */
+const LOOK0={light:50,con:50,warm:50,lamp:50};let look={...LOOK0};try{const o=JSON.parse(localStorage.getItem('furniture-look'));for(const k in LOOK0)if(Number.isFinite(o?.[k]))look[k]=Math.max(0,Math.min(100,o[k]))}catch(e){}
+const setLook=(o,again)=>{Object.assign(look,o);for(const k in LOOK0)$('v-'+k).value=look[k];try{localStorage.setItem('furniture-look',JSON.stringify(look))}catch(e){}if(pic){if(again)pic.n=0;else if(pic.n)pic.blit()}};setLook({});
+for(const k in LOOK0)$('v-'+k).oninput=e=>setLook({[k]:+e.target.value},k==='lamp');
+$('v-reset').onclick=()=>setLook(LOOK0,true);$('v-cozy').onclick=()=>{$('p-light').value='evening';setLook({light:60,con:60,warm:58,lamp:50},true)};
+$('p-adj').onclick=()=>{const h=!$('piclook').hidden;$('piclook').hidden=h;$('p-adj').setAttribute('aria-expanded',!h)};if(innerWidth<700)$('p-adj').click();
 $('p-save').onclick=()=>{if(!pic||!pic.n)return;const early=pic.n<pic.max*.5;pic.blit();pic.g.domElement.toBlob(b=>{if(b)give(fname()+' picture.png',b)},'image/png');if(early)say('Saved as it is now. Wait a few seconds next time for a smoother picture.')};
 
 /* ---------- shopping list and cutting plan ---------- */

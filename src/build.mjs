@@ -188,6 +188,9 @@ function loadContent() {
     if (t.icon && t.icon.startsWith('/') && !fs.existsSync(path.join(PUBLIC, t.icon))) {
       errors.push(`tools.json[${i}]: image not found: public${t.icon}`);
     }
+    if (t.cover && !fs.existsSync(path.join(PUBLIC, t.cover))) {
+      errors.push(`tools.json[${i}]: image not found: public${t.cover}`);
+    }
   }
 
   return { site, apps, appsDa, projects, partners, games, tools, news: Array.isArray(news) ? news : [], policies, errors, warnings };
@@ -336,6 +339,19 @@ function toolCard(t, lang = 'da') {
   };
 }
 
+/** A tool with a "cover" picture, as a wide card at the top of /tools/. */
+function toolFeature(t) {
+  const url = `/tools/${t.slug}/`;
+  return `<article class="tool-feature">
+      <a class="tool-feature-shot" href="${url}" tabindex="-1" aria-hidden="true">${t.cover ? `<img src="${esc(t.cover)}" alt="" width="1600" height="900">` : ''}</a>
+      <div class="tool-feature-text">
+        <h3>${bi(t.name, t.name_en || t.name)}</h3>
+        <p class="muted">${bi(t.tagline, t.tagline_en || t.tagline)}</p>
+        <a class="btn btn-primary" href="${url}" data-en="Take a look">Se værktøjet</a>
+      </div>
+    </article>`;
+}
+
 const TOOLS_DISCLAIMER = {
   da: 'Beregningerne er vejledende og erstatter ikke rådgivning fra en revisor eller Skattestyrelsen.',
   en: 'The calculations are a guide and do not replace advice from an accountant or the Danish Tax Agency.',
@@ -388,18 +404,19 @@ function toolsIndexPage({ site, tools: all }) {
     )}</p>
   </div>
 </section>
+${workshop.length ? `<section class="section section-tight section-alt">
+  <div class="container">
+    <h2 class="h3">${bi('Til værkstedet', 'For the workshop')}</h2>
+    ${workshop.map(toolFeature).join('\n    ')}
+  </div>
+</section>` : ''}
 <section class="section section-tight">
   <div class="container">
+    ${workshop.length ? `<h2 class="h3">${bi('Til freelancere og selvstændige', 'For freelancers and the self-employed')}</h2>` : ''}
     ${biBlock(projectGrid(tools.map((t) => toolCard(t, 'da'))), projectGrid(tools.map((t) => toolCard(t, 'en'))))}
     <p class="muted small tools-disclaimer">${bi(TOOLS_DISCLAIMER.da, TOOLS_DISCLAIMER.en)}</p>
   </div>
 </section>
-${workshop.length ? `<section class="section section-tight section-alt">
-  <div class="container">
-    <h2 class="h3">${bi('Til værkstedet', 'For the workshop')}</h2>
-    ${biBlock(projectGrid(workshop.map((t) => toolCard(t, 'da'))), projectGrid(workshop.map((t) => toolCard(t, 'en'))))}
-  </div>
-</section>` : ''}
 <script src="${versioned('/tools/tools.js')}" defer></script>`,
   };
 }
@@ -568,14 +585,6 @@ function homePage({ site, apps, projects, partners, games, tools, news }) {
   // What people can use today comes first; what is still on its way comes last.
   const rows = [
     ...live.map(appRow),
-    ...(tools.length ? [workRow({
-      kind: 'Free tools',
-      name: 'Tools for freelancers in Denmark',
-      desc: `${tools.filter((t) => !isWorkshop(t)).map((t) => t.name_en || t.name).join(', ')}. In Danish and English.`,
-      icon: tools[0].icon,
-      status: 'Use them',
-      url: '/tools/',
-    })] : []),
     ...tools.filter(isWorkshop).map((t) => workRow({
       kind: 'Browser tool',
       name: t.name_en || t.name,
@@ -584,6 +593,14 @@ function homePage({ site, apps, projects, partners, games, tools, news }) {
       status: 'Use it',
       url: `/tools/${t.slug}/?lang=en`,
     })),
+    ...(tools.length ? [workRow({
+      kind: 'Free tools',
+      name: 'Tools for freelancers in Denmark',
+      desc: `${tools.filter((t) => !isWorkshop(t)).map((t) => t.name_en || t.name).join(', ')}. In Danish and English.`,
+      icon: tools[0].icon,
+      status: 'Use them',
+      url: '/tools/',
+    })] : []),
     ...(games.length ? [workRow({
       kind: 'Browser games',
       name: games.length === 1 ? 'A browser game' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][games.length] || games.length} small browser games`,

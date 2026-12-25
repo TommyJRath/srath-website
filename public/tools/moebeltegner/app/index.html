@@ -477,9 +477,9 @@ function planFaults(p){
  return f;
 }
 const PLANS={
- cabinet(c,w,fw){
+ cabinet(c,w,fw,tw=w){
   const{parts,fix,join:j0,add,disc,drawer,door,knob}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{T,W,H,D,b,plinth,cols}=cabinetGrid(c),closed=cols.some(k=>k.cells.some(e=>e.front!=='none')),z=closed?T:0,dz=D-z-6,ys=plinth?0:b,ply=/paint|melamine/i.test(w)?w:'Birch plywood',km=c.handles==='none'?null:/Walnut|Smoked|Cherry|Teak|paint/.test(fw)?'Brass':'Black steel',n=cols.length;
-  const top=add('Top',0,H-T,0,W,T,D,w),L=add('Side',0,ys,z,T,H-T-ys,D-z,w),Q=add('Side',W-T,ys,z,T,H-T-ys,D-z,w),bot=add('Bottom',T,b,z,W-2*T,T,dz,w),back=add('Back',T,b,D-6,W-2*T,H-T-b,6,ply);
+  const top=add('Top',0,H-T,0,W,T,D,tw),L=add('Side',0,ys,z,T,H-T-ys,D-z,w),Q=add('Side',W-T,ys,z,T,H-T-ys,D-z,w),bot=add('Bottom',T,b,z,W-2*T,T,dz,w),back=add('Back',T,b,D-6,W-2*T,H-T-b,6,ply);
   for(const p of[L,Q]){join(top,p,'dowel',8,30,{n:3,dep:12});join(p,bot,'screw',4,50,{n:3})}join(back,bot,'nail',1.5,20,{n:Math.max(2,Math.round(W/250))});
   const walls=[L];for(let i=1;i<n;i++){const p=add('Divider',cols[i].x-T,b+T,z,T,H-2*T-b,dz,w);join(bot,p,'screw',4,50,{n:3});join(top,p,'dowel',8,30,{n:2,dep:12,inset:70});join(back,p,'nail',1.5,20,{n:4});walls.push(p)}walls.push(Q);
   const shelf=(k,i,y,name)=>{const s=add(name,k.x,y,z,k.w,T,dz,w),m=dz<200?30:[45,75][i%2];join(walls[i],s,'screw',4,45,{inset:m});join(walls[i+1],s,'screw',4,45,{inset:m});join(back,s,'nail',1.5,20,{n:Math.max(2,Math.round(k.w/200))});return s};
@@ -499,20 +499,20 @@ const PLANS={
   const top=add('Top',0,H-T,0,W,T,D,tw,round?disc(W):{cut:1,cor:Array(4).fill(c.shape==='oval'?Math.min(W,D)/2:c.shape==='rounded'?Math.min(60,D/6):Math.min(12,T/2))}),legH=H-T;
   const stick=(p,a,b,d)=>{const v=V(b[0]-a[0],b[1]-a[1],a[2]-b[2]),h=r1(v.length());v.normalize();const l=add('Leg',(a[0]+b[0]-d)/2,(a[1]+b[1]-h)/2,(a[2]+b[2]-d)/2,d,h,d,w,disc(d));l.rz=Math.asin(-v.x)/R;l.rx=Math.atan2(v.z,v.y)/R;cuts.push({...keepCut(p,l),polys:polys(l)});at('screw',p,1,1,b[0]-p.x,b[2]-p.z,5,60)};
   const sp=Math.tan(lim(c.splay,0,15,0)*R)*legH;
-  if(c.legs==='panel'&&!round){const in2=Math.min(W*.12,150),pd=D-Math.min(60,D*.15),l=[in2,W-in2-28].map(x=>add('Leg panel',x,0,(D-pd)/2,28,legH,pd,w));for(const p of l)join(top,p,'dowel',10,45,{n:4,dep:Math.round(T*.6)});const s=add('Stretcher',in2+28,legH-Math.min(110,legH*.3),e-14,W-2*in2-56,Math.min(110,legH*.3),28,w);for(const p of l)join(p,s,'dowel',10,50,{dep:18,inset:25});join(top,s,'dowel',10,45,{n:Math.max(2,Math.round(W/400)),dep:Math.round(T*.6)})}
+  if(c.legs==='panel'&&!round){const in2=Math.min(W*.12,150),pd=Math.min(D-Math.min(60,D*.15),c.shape==='oval'?2*Math.sqrt((D/2)**2-Math.max(0,D/2-in2)**2)-40:1e9),l=[in2,W-in2-28].map(x=>add('Leg panel',x,0,(D-pd)/2,28,legH,pd,w));for(const p of l)join(top,p,'dowel',10,45,{n:4,dep:Math.round(T*.6)});const s=add('Stretcher',in2+28,legH-Math.min(110,legH*.3),e-14,W-2*in2-56,Math.min(110,legH*.3),28,w);for(const p of l)join(p,s,'dowel',10,50,{dep:18,inset:25});join(top,s,'dowel',10,45,{n:Math.max(2,Math.round(W/400)),dep:Math.round(T*.6)})}
   else if(c.legs==='round'||round){
    /* Round legs sit in cleats under the top, so they can lean. */
    const d=Math.min(sz,55),cw=d+20,ch=40,y=legH-ch,foot=d/2*Math.sin(Math.atan(sp*(round?1:1.414)/legH));
    if(round){const len=W*.72,A=add('Cleat',(W-len)/2,y,e-cw/2,len,ch,cw,w),B=add('Cleat',W/2-cw/2,y,(D-len)/2,cw,ch,len,w),lap=(p,yy)=>cuts.push({id:nid++,in:p.id,by:-1,name:'Half lap',tool:true,s:[cw,20,cw],u:p===A?[len/2,yy,cw/2]:[cw/2,yy,len/2],r:[0,0,0],ax:1,polys:null});lap(A,30);lap(B,10);
     for(const[p,ax]of[[A,0],[B,2]])for(const s of[-1,1]){const a=[W/2,foot,e],b=[W/2,legH-20,e],o=len/2-cw/2-12;b[ax]+=s*o;a[ax]+=s*Math.min(W/2-d/2-15,o+sp);stick(p,a,b,d)}for(const p of[A,B])join(p,top,'screw',4,ch+Math.round(T*.7),{n:4,inset:len*.24})}
-   else{const ix=Math.min(W*.14,190),iz=Math.min(D*.16,130);for(const s of[-1,1]){const x=W/2+s*(W/2-ix),p=add('Cleat',x-cw/2,y,iz-cw/2,cw,ch,D-2*iz+cw,w);for(const t of[-1,1]){const zz=e+t*(e-iz);stick(p,[x+s*Math.min(sp,ix-d/2-5),foot,zz+t*Math.min(sp,iz-d/2-5)],[x,legH-20,zz],d)}join(p,top,'screw',4,ch+Math.round(T*.7),{n:2,inset:(D-2*iz+cw)*.3})}}}
+   else{const ix=Math.min(W*.14,190),iz=c.shape==='oval'?D*.24:Math.min(D*.16,130);for(const s of[-1,1]){const x=W/2+s*(W/2-ix),p=add('Cleat',x-cw/2,y,iz-cw/2,cw,ch,D-2*iz+cw,w);for(const t of[-1,1]){const zz=e+t*(e-iz);stick(p,[x+s*Math.min(sp,ix-d/2-5),foot,zz+t*Math.min(sp,iz-d/2-5)],[x,legH-20,zz],d)}join(p,top,'screw',4,ch+Math.round(T*.7),{n:2,inset:(D-2*iz+cw)*.3})}}}
   else{
-   const m=Math.min(30,W*.05),a=c.drawers>0?125:Math.min(90,legH*.3),t=20,l=[[m,m],[W-m-sz,m],[m,D-m-sz],[W-m-sz,D-m-sz]].map(([x,z])=>add('Leg',x,0,z,sz,legH,sz,w)),X0=m+sz,X1=W-m-sz,Z0=m+sz,Z1=D-m-sz,Lr=add('Side rail',X0-t,legH-a,Z0,t,a,Z1-Z0,w),Rr=add('Side rail',X1,legH-a,Z0,t,a,Z1-Z0,w),bk=add('Back rail',X0,legH-a,D-m-sz/2-t/2,X1-X0,a,t,w),nd=c.drawers>0?lim(c.drawers,1,4,1):0;
-   const fr=nd?add('Front rail',X0,legH-a,m,X1-X0,18,Math.min(sz,45),w):add('Front rail',X0,legH-a,m+sz/2-t/2,X1-X0,a,t,w);
+   const oval=c.shape==='oval',rr=Math.min(W,D)/2,mz=oval?Math.round(rr*.34):Math.min(30,W*.05),m=oval?Math.ceil(rr-Math.sqrt(Math.max(0,(rr-12)**2-(rr-mz)**2))):mz,a=c.drawers>0?125:Math.min(90,legH*.3),t=20,l=[[m,mz],[W-m-sz,mz],[m,D-mz-sz],[W-m-sz,D-mz-sz]].map(([x,z])=>add('Leg',x,0,z,sz,legH,sz,w)),X0=m+sz,X1=W-m-sz,Z0=mz+sz,Z1=D-mz-sz,Lr=add('Side rail',X0-t,legH-a,Z0,t,a,Z1-Z0,w),Rr=add('Side rail',X1,legH-a,Z0,t,a,Z1-Z0,w),bk=add('Back rail',X0,legH-a,D-mz-sz/2-t/2,X1-X0,a,t,w),nd=c.drawers>0?lim(c.drawers,1,4,1):0;
+   const fr=nd?add('Front rail',X0,legH-a,mz,X1-X0,18,Math.min(sz,45),w):add('Front rail',X0,legH-a,mz+sz/2-t/2,X1-X0,a,t,w);
    l.forEach((p,i)=>{join(p,i%2?Rr:Lr,'dowel',8,36,{inset:a*.22,dep:18});join(p,i>1?bk:fr,'dowel',8,36,{inset:nd&&i<2?Math.min(sz,45)*.3:a*.38,dep:18});join(top,p,'dowel',8,Math.round(T*.6)+20,{n:1,dep:Math.round(T*.6)})});
    for(const p of nd?[bk,Lr,Rr]:[bk,fr,Lr,Rr])join(top,p,'dowel',8,Math.round(T*.6)+20,{n:Math.max(2,Math.round(Math.max(p.w,p.d)/350)),dep:Math.round(T*.6),inset:Math.max(p.w,p.d)*.2});
    if(nd){const cw=(X1-X0-(nd-1)*20)/nd,wl=[Lr];for(let i=1;i<nd;i++){const p=add('Divider',X0+i*cw+(i-1)*20,legH-a+18,m+18,20,a-18,bk.z-m-18,w);join(fr,p,'screw',4,50,{n:1});join(bk,p,'screw',4,50,{inset:25});wl.push(p)}wl.push(Rr);for(let i=0;i<nd;i++)drawer([X0+i*(cw+20)+2,legH-a+20,cw-4,a-22],m,wl[i],wl[i+1],legH-a+30,a-43,Math.floor((bk.z-m-18-25)/10)*10,w,c.handles==='none'?null:/Walnut|Cherry|Teak|Smoked/.test(w)?'Brass':'Black steel',c.handles==='none'?0:cw>600?2:1)}
-   if(c.shelf){const y=Math.round(legH*.25),s=add('Lower shelf',m+sz,y,m+sz/2-9,W-2*m-2*sz,18,D-2*m-sz+18,tw);l.forEach(p=>join(p,s,'dowel',8,36,{n:1,dep:18}))}}
+   if(c.shelf){const y=Math.round(legH*.25),s=add('Lower shelf',m+sz,y,mz+sz/2-9,W-2*m-2*sz,18,D-2*mz-sz+18,tw);l.forEach(p=>join(p,s,'dowel',8,36,{n:1,dep:18}))}}
   if(c.cushion)add('Cushion',10,H,10,W-20,60,D-20,'Grey wool cushion',{cut:1,cor:Array(4).fill(Math.min(40,D/6))});
   return{parts,fix,cuts}},
  seat(c,w){
@@ -541,7 +541,7 @@ const PLANS={
 /* Builds a plan into a design. Fixings that would clash or miss are left out, and counted. */
 function fromPlan(p){
  const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
- const w=woodOf(p.wood),o=PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w)),d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
+ const w=woodOf(p.wood),o=PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w),woodOf(p.topWood,w)),d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
  const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<60;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
 }
 
@@ -1752,7 +1752,7 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
    Only on srath.dk, and only with ?ai=1 in the address. The text goes to relay/src/furniture.js, which returns a plan. */
 const AI_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),AI_ON=(AI_LOCAL||/(^|\.)srath\.dk$/.test(location.hostname))&&new URLSearchParams(location.search).has('ai');
 const AI_URL=(AI_LOCAL?'http://127.0.0.1:8787':'https://trails-relay.tommyjon.workers.dev')+'/furniture';
-const AI_SAY={'budget day':'Bjarne has drawn enough for today. Try again tomorrow.','budget month':'Bjarne is fully booked this month.','slow down':'That was a lot of furniture. Take a break and try again in an hour.',asleep:'Bjarne is asleep right now.','too long':'That is a bit long. Try a shorter description.'};
+const AI_SAY={'budget day':'My teeth need a rest. Come back tomorrow.','budget month':'Bjarne is fully booked this month.','slow down':'That’s a lot of furniture for one house. Give me an hour.',asleep:'Bjarne has gone home to his lodge for now.','too long':'That is a bit long. Try a shorter description.'};
 /* Asks for a plan, and once more if it cannot be built. */
 async function askPlan(ask,from){
  let plan=null,faults=[],tries=0;const t0=performance.now();
@@ -1767,16 +1767,16 @@ let lastPlan=null;
 if(AI_ON){
  const box=document.createElement('section');box.id='ai';box.className='all';box.dataset.in='design';
  box.innerHTML='<div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><p class="soft">Trial. Your text is sent to Claude, an AI by Anthropic. Check sizes and strength yourself before you build.</p>';
- $('warn').after(box);const hello='Hi, I’m Bjarne. Describe a piece of furniture and I’ll draw it.',tell=t=>$('ai-say').textContent=t;tell(hello);
+ $('warn').after(box);const any=l=>l[Math.random()*l.length|0],hello='Bjarne here. Beaver, carpenter. What are we building?',tell=t=>$('ai-say').textContent=t;tell(hello);
  const run=async change=>{
-  const ask=$('ai-ask').value.trim();if(ask.length<4){tell('Tell me a little more first: what is it for, and how big?');$('ai-ask').focus();return}
-  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');tell('Measuring twice, sawing once…');
+  const ask=$('ai-ask').value.trim();if(ask.length<4){tell('I need a bit more than that. What is it for, and how big?');$('ai-ask').focus();return}
+  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');tell(any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
   try{
    const{plan,faults}=await askPlan(ask,change?lastPlan:null);
    if(plan.kind==='none'){tell(plan.note||'I can’t draw that one. I’m best at cabinets, shelves, tables, benches, chairs and beds.');return}
    const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;touched=false;fit();redraw();$('ai-change').hidden=false;
-   tell((plan.note||'Here you are.')+(faults.length?' I had to adjust some sizes to make it fit.':'')+' Undo brings your last drawing back.');
-  }catch(e){console.warn(e);tell(e.say||'That didn’t work this time. Try again in a moment, or describe it another way.')}
+   tell((plan.note||'Here you are.')+(faults.length?' I had to adjust some sizes to make it fit.':'')+' (Undo brings your last drawing back.)');
+  }catch(e){console.warn(e);tell(e.say||'That one split on me. Try again in a moment, or describe it another way.')}
   finally{for(const b of['ai-go','ai-change'])$(b).disabled=false;box.classList.remove('busy')}
  };
  $('ai-go').onclick=()=>run(false);$('ai-change').onclick=()=>run(true);

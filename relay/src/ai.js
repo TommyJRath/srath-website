@@ -113,7 +113,8 @@ export async function handleChat(request, env, character) {
     // An error status from the API means nothing was billed; a lost connection might have been, so it keeps the reservation.
     if (err instanceof Anthropic.APIError && err.status) cost = 0;
     console.error('chat', err && err.message);
-    return json({ error: 'busy' }, 502, cors);
+    // The API's status code helps to tell a bad request (400) from a busy service (429, 529).
+    return json({ error: 'busy', status: (err && err.status) || 0 }, 502, cors);
   } finally {
     await budget.settle(reserve, cost);
   }

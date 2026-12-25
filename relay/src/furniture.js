@@ -137,21 +137,65 @@ ${VOICE}`;
 // ---------- building without a form ----------
 
 const MATS = [...WOODS, 'Black steel', 'Steel', 'Brass', 'Glass', 'Grey wool cushion', 'Linen cushion', 'Tan leather cushion', 'Yellow paint', 'Orange paint', 'Pink paint', 'Brown paint', 'Light green paint', 'Light blue paint'];
-const copies = { mirror: pick('none', 'x', 'z', 'both'), repeat: int, stepX: int, stepY: int, stepZ: int };
+// The parts come as short lines, not as nested JSON: a schema with all these fields is too large for the API to compile,
+// and lines take a third of the tokens. readLine and writeLine turn them into the objects the drawing board uses, and back.
 const BUILD_FORMAT = {
   type: 'json_schema',
-  schema: obj({
-    title: text, note: text, possible: bool,
-    width: int, height: int, depth: int, wall: bool,
-    parts: { type: 'array', items: { anyOf: [
-      obj({ type: pick('board'), name: text, wood: pick(...MATS), x: int, y: int, z: int, w: int, h: int, d: int, corner: int, bend: int, bendTo: pick('none', 'left', 'right', 'up', 'down', 'front', 'back'),
-        outline: { type: 'array', items: obj({ u: int, v: int }) }, smooth: bool,
-        holes: { type: 'array', items: obj({ shape: pick('rectangle', 'slot', 'oval', 'half circle', 'heart', 'star'), u: int, v: int, w: int, h: int }) }, ...copies }),
-      obj({ type: pick('stick'), section: pick('round', 'square'), name: text, wood: pick(...MATS), dia: int, wide: int, x1: int, y1: int, z1: int, x2: int, y2: int, z2: int, ...copies }),
-      obj({ type: pick('front'), opens: pick('door left', 'door right', 'drawer', 'lid', 'flap'), name: text, wood: pick(...MATS), x: int, y: int, z: int, w: int, h: int, d: int, knob: bool, ...copies }),
-    ] } },
-  }),
+  schema: obj({ title: text, note: text, possible: bool, width: int, height: int, depth: int, wall: bool, parts: { type: 'array', items: text } }),
 };
+const HOLES = ['rectangle', 'slot', 'oval', 'half circle', 'heart', 'star'];
+const FRONTS = { 'door-left': 'door left', 'door-right': 'door right', drawer: 'drawer', lid: 'lid', flap: 'flap' };
+const num = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(-9999, Math.min(9999, n)) : 0; };
+const nums = (v) => String(v || '').split(/[,x]/).map(num);
+const corners = (v) => String(v || '').split(';').map((p) => p.split(',')).filter((p) => p.length === 2).slice(0, 40).map(([u, w]) => ({ u: num(u), v: num(w) }));
+
+export function readLine(line) {
+  const m = String(line).trim().match(/^(board|stick|door-left|door-right|drawer|lid|flap)\s+\[([^\]]*)\]\s*(.*)$/i);
+  if (!m) return null;
+  const type = m[1].toLowerCase(), k = {}, holes = [], flags = new Set();
+  for (const t of m[3].matchAll(/([a-z]+)\s*=\s*(?:\[([^\]]*)\]|(\S+))|([a-z]+)/gi)) {
+    if (t[4]) { flags.add(t[4].toLowerCase()); continue; }
+    const key = t[1].toLowerCase(), v = t[2] ?? t[3];
+    if (key === 'hole') {
+      const [shape, at = ''] = v.split('@'), [u, w, wide, high] = nums(at);
+      if (wide && high) holes.push({ shape: HOLES.find((h) => h.replace(' ', '') === shape.toLowerCase().replace(/[\s_-]/g, '')) || 'rectangle', u, v: w, w: wide, h: high });
+    } else k[key] = v;
+  }
+  const [sx = 0, sy = 0, sz = 0] = k.step ? nums(k.step) : [];
+  const mirror = { x: 'x', z: 'z', both: 'both' }[String(k.mirror || '').toLowerCase()] || 'none';
+  const base = { name: m[2].trim().slice(0, 40) || 'Part', wood: MATS.find((w) => w.toLowerCase() === String(k.wood || '').trim().toLowerCase()) || 'Oak', mirror, repeat: Math.max(1, Math.min(40, num(k.repeat || 1))), stepX: sx, stepY: sy, stepZ: sz };
+  if (type === 'stick') {
+    const [x1 = 0, y1 = 0, z1 = 0] = nums(k.from), [x2 = 0, y2 = 0, z2 = 0] = nums(k.to), sq = k.square ? nums(k.square) : null, dia = sq ? sq[1] || sq[0] : num(k.round || 30);
+    return { type, section: sq ? 'square' : 'round', ...base, dia, wide: sq ? sq[0] : dia, x1, y1, z1, x2, y2, z2 };
+  }
+  const box = { x: num(k.x), y: num(k.y), z: num(k.z), w: num(k.w), h: num(k.h), d: num(k.d) };
+  if (type !== 'board') return { type: 'front', opens: FRONTS[type], ...base, ...box, knob: flags.has('knob') };
+  const [bend, to] = String(k.bend || '').split('@');
+  return { type, ...base, ...box, corner: num(k.corner || 0), bend: num(bend), bendTo: /^(left|right|up|down|front|back)$/.test(to || '') ? to : 'none', outline: corners(k.outline), smooth: flags.has('smooth'), holes };
+}
+
+export function writeLine(p) {
+  if (!isObject(p)) return '';
+  const s = (v) => String(v ?? '').replace(/[[\]\n]/g, '').slice(0, 40), n = (v) => num(v || 0);
+  const front = p.type === 'front' ? String(p.opens).replace(' ', '-') : p.type;
+  const out = [`${front} [${s(p.name)}] wood=[${s(p.wood)}]`];
+  if (p.type === 'stick') out.push(p.section === 'square' ? `square=${n(p.wide)}x${n(p.dia)}` : `round=${n(p.dia)}`, `from=${n(p.x1)},${n(p.y1)},${n(p.z1)} to=${n(p.x2)},${n(p.y2)},${n(p.z2)}`);
+  else out.push(['x', 'y', 'z', 'w', 'h', 'd'].map((k) => `${k}=${n(p[k])}`).join(' '));
+  if (p.corner) out.push(`corner=${n(p.corner)}`);
+  if (p.bend && p.bendTo) out.push(`bend=${n(p.bend)}@${s(p.bendTo)}`);
+  if (Array.isArray(p.outline) && p.outline.length) out.push(`outline=${p.outline.slice(0, 40).map((a) => `${n(a.u)},${n(a.v)}`).join(';')}${p.smooth ? ' smooth' : ''}`);
+  for (const h of Array.isArray(p.holes) ? p.holes.slice(0, 12) : []) out.push(`hole=[${s(h.shape)}@${n(h.u)},${n(h.v)},${n(h.w)},${n(h.h)}]`);
+  if (p.knob) out.push('knob');
+  if (p.mirror && p.mirror !== 'none') out.push(`mirror=${s(p.mirror)}`);
+  if (p.repeat > 1) out.push(`repeat=${n(p.repeat)} step=${n(p.stepX)},${n(p.stepY)},${n(p.stepZ)}`);
+  return out.join(' ');
+}
+// A parts list from the page as the model writes it, or '' when it is missing or too long.
+function listText(v) {
+  if (!isObject(v) || !Array.isArray(v.parts)) return '';
+  const s = JSON.stringify({ width: num(v.width), height: num(v.height), depth: num(v.depth), wall: !!v.wall, parts: v.parts.slice(0, 160).map(writeLine).filter(Boolean) });
+  return s.length <= MAX_LIST ? s : '';
+}
 
 const BUILD_SYSTEM = `You are Bjarne, a beaver and an old carpenter on the website srath.dk. A visitor describes a piece of furniture that is not in your book of recipes, so you design it yourself, part by part. A program turns your list into a 3D drawing, makes the joints, and checks it. Visitors write in any language, often Danish.
 
@@ -161,14 +205,22 @@ SPACE. All numbers are whole millimetres. 1 cm = 10 mm.
 - x goes from LEFT (0) to right. y goes UP from the floor (0). z goes from the FRONT (0) to the back.
 - The piece fills the box from 0,0,0 to width,height,depth. Decide those three first, using every size the visitor gives, then place the parts inside. Nothing has a negative coordinate.
 
-PARTS. Three types:
-- board: a straight piece along the axes. x,y,z is its left, bottom, front corner; w (left-right), h (up), d (front-back) its size. An upright side is w 18, h tall. A shelf is h 18. "corner" rounds the four corners of its large face, in mm; half the shorter side gives a circle or a half-round end. "bend" bows it by that many mm at the middle towards bendTo, for a curved backrest or a hollow seat; 0 and "none" for straight.
-  "outline" saws the board to any shape: the corner points of its large face in order, in mm from the board's own corner, 4 to 24 points. For a board that stands facing you, u goes right and v up. For a side panel, u goes back and v up. For a board that lies flat, u goes right and v back. The points go from 0 to the full size of the board, so the shape fills it. "smooth" true draws a soft curve through the points, false straight lines between them. Leave outline empty for a plain board.
-  "holes" go right through: u,v is the middle of the hole, w,h its size. A slot has round ends. Good for hand holes, openings and decoration.
-- stick: a rod or beam between two points, from x1,y1,z1 to x2,y2,z2, measured along its middle line. The only way to make something lean: splayed legs, crossed legs, ladder sides, a leaning back. section "round" with thickness dia, or "square" with dia (front-back) and wide (left-right). For round, set wide equal to dia.
-- front: a part that opens. x,y,z,w,h are the front itself. "door left" has its hinge on the left. For doors, "lid" and "flap" d is the thickness, 18. "drawer": d is the depth of the whole drawer behind the front; the box and runners are made for you, so do not list them. "lid" lies flat on top and opens at the back. "flap" folds down. A front lies in front of the cabinet: put it at z 0 with d 18 and start the sides, shelves and bottom at z 18. knob true gives it a knob.
+PARTS. Each part is one line of text. The name comes first in square brackets, then the rest in any order. Leave out what a part does not need.
 
-COPIES save work and mistakes. mirror "x" adds a copy on the other side of the middle of the width, "z" of the depth, "both" makes four (all four legs from one). repeat makes that many in all, each moved by stepX, stepY, stepZ from the last. For one single part: mirror "none", repeat 1, steps 0.
+board [Name] wood=[Oak] x=0 y=0 z=0 w=800 h=20 d=300
+  A straight piece along the axes. x,y,z is its left, bottom, front corner; w (left-right), h (up), d (front-back) its size. An upright side is w=18 and tall. A shelf is h=18.
+  corner=40 rounds the four corners of its large face; half the shorter side gives a circle or half-round ends.
+  bend=60@back bows it by 60 mm at the middle towards back (or front, up, down, left, right), for a curved backrest or a hollow seat.
+  outline=0,0;400,0;400,300;200,420;0,300 saws the board to any shape: the corner points of its large face in order, in mm from the board's own corner, 4 to 24 points. For a board that stands facing you, the first number goes right and the second up. For a side panel: back, then up. For a board that lies flat: right, then back. The points go from 0 to the full size of the board, so the shape fills it. Add the word smooth for a soft curve through the points; without it the lines are straight.
+  hole=[slot@400,330,560,230] goes right through: the middle of the hole, then its width and height. Shapes: rectangle, slot (round ends), oval, half circle, heart, star. A board can have several.
+stick [Name] wood=[Oak] round=40 from=150,0,60 to=180,430,90
+  A rod between two points x,y,z, measured along its middle line. The only way to make something lean: splayed legs, crossed legs, ladder sides, a leaning back. square=30x40 instead of round makes a beam, 30 left-right and 40 front-back.
+door-left, door-right, drawer, lid, flap [Name] wood=[Oak] x=0 y=100 z=0 w=400 h=600 d=18 knob
+  Parts that open. x,y,z,w,h are the front itself. door-left has its hinge on the left. For doors, lid and flap d is the thickness, 18. For a drawer d is the depth of the whole drawer behind its front; the box and runners are made for you, so do not list them. A lid lies flat on top and opens at the back. A flap folds down. A front lies in front of the cabinet: put it at z=0 and start the sides, shelves and bottom at z=18. The word knob gives it a knob.
+
+COPIES save work and mistakes, on any line: mirror=x adds a copy on the other side of the middle of the width, mirror=z of the depth, mirror=both makes four (all four legs from one). repeat=5 step=0,300,0 makes five in all, each moved by that step (right, up, back) from the last.
+
+WOODS to choose from: ${MATS.join(', ')}.
 
 HOW PARTS MEET
 - Every part must touch another one, down to the floor. Parts that lie face to face are joined with screws or dowels by the program. A part that ends in the air is a mistake.
@@ -190,22 +242,23 @@ GOOD FURNITURE
 
 EXAMPLE. A step stool, 400 wide, 450 high, 380 deep:
 width 400, height 450, depth 380, wall false, parts:
-board "Side" x 0 y 0 z 190 w 22 h 428 d 190, mirror x
-board "Low side" x 0 y 0 z 0 w 22 h 206 d 190, mirror x
-board "Top step" x 0 y 428 z 180 w 400 h 22 d 200, corner 15
-board "Low step" x 0 y 206 z 0 w 400 h 22 d 190, corner 15
-board "Back rail" x 22 y 320 z 358 w 356 h 80 d 22
-board "Low rail" x 22 y 100 z 60 w 356 h 80 d 22
+board [Side] wood=[Birch] x=0 y=0 z=190 w=22 h=428 d=190 mirror=x
+board [Low side] wood=[Birch] x=0 y=0 z=0 w=22 h=206 d=190 mirror=x
+board [Top step] wood=[Birch] x=0 y=428 z=180 w=400 h=22 d=200 corner=15
+board [Low step] wood=[Birch] x=0 y=206 z=0 w=400 h=22 d=190 corner=15
+board [Back rail] wood=[Birch] x=22 y=320 z=358 w=356 h=80 d=22
+board [Low rail] wood=[Birch] x=22 y=100 z=60 w=356 h=80 d=22
 
-EXAMPLE of an outline, a cat for a shelf that is 500 wide and 700 high, half of it then mirrored by you with u = 500 - u:
-outline 250,0  60,0  30,40  25,300  40,480  50,690  150,600  250,590  350,600  450,690  460,480  475,300  470,40  440,0  smooth false (true would round off the ears)
+EXAMPLE of an outline, a cat 500 wide and 700 high. The right half is the left one with 500 minus the first number:
+outline=250,0;60,0;30,40;25,300;40,480;50,690;150,600;250,590;350,600;450,690;460,480;475,300;470,40;440,0
+Without smooth, because smooth would round off the ears.
 
 Work out the main sizes, then the parts from the floor up, and check each part: what does it stand on, and what does it touch at each end?
 
 ${VOICE}`;
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const plan = (v, max = MAX_PLAN) => { const s = isObject(v) ? JSON.stringify(v) : ''; return s && s.length <= max ? s : ''; };
+const plan = (v) => { const s = isObject(v) ? JSON.stringify(v) : ''; return s && s.length <= MAX_PLAN ? s : ''; };
 
 // The language to answer in, when the text makes it clear. Words like "Danish design" otherwise fool the model.
 const DANISH = /[æøå]|\b(og|med|til|en|et|jeg|skal|som|der|ikke|uden|bord|stol|reol|skab|seng|kommode|hylder?|skuffer?|lav|lavt|tegn|gerne|eller|under|bred|bredt|brede)\b/gi;
@@ -264,9 +317,9 @@ const MAX_LIST = 16000;               // characters of a parts list sent back by
 
 function readBuild(body) {
   const ask = body.ask.trim();
-  const from = plan(body.from, MAX_LIST);
-  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts (fields left out are 0, "none", false or empty):\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change:\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
-  const tried = plan(body.plan, MAX_LIST);
+  const from = listText(body.from);
+  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts:\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change:\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
+  const tried = listText(body.plan);
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 400)}`);
     messages.push({ role: 'assistant', content: tried });
@@ -294,6 +347,7 @@ const BUILDER = {
     let out;
     try { out = JSON.parse(reply); } catch { out = null; }
     if (!isObject(out) || !Array.isArray(out.parts)) throw new Error('unreadable list');
+    out.parts = out.parts.slice(0, 90).map(readLine).filter(Boolean);
     if (!out.possible || !out.parts.length) return nothing(String(out.note || '').slice(0, 300));
     return { plan: free(out) };
   },

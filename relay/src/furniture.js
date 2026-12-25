@@ -49,6 +49,10 @@ const FORMAT = {
       width: int, height: int, depth: int, seatHeight: int,
       back: bool, slats: int, arms: bool, cushion: bool,
     })),
+    extras: { type: 'array', items: obj({
+      item: pick('tv', 'turntable', 'speaker', 'records', 'books', 'plant', 'vase', 'bowl', 'candles', 'picture', 'laptop', 'table lamp', 'floor lamp'),
+      place: pick('top left', 'top', 'top right', 'inside', 'beside'), size: int,
+    }) },
     bed: orNull(obj({ width: int, length: int, headboard: int, style: pick('slats', 'panel') })),
   }),
 };
@@ -91,6 +95,13 @@ If the wish is vague ("something nice for my hallway"), do not ask. Choose a goo
 
 none: only when it is not furniture, or none of the kinds comes close. Then set all four parts to null, and say in note, kindly, what you can draw. If a kind comes close, use it and say in note what is different.
 
+extras: things that stand on, in or beside the furniture for show, like a TV on a TV bench. They are not built and are not in the cut list.
+- Add one whenever the visitor asks for it, also when changing a drawing: "put a TV on it" or "sæt et TV ovenpå" means the same furniture with a tv in extras. You CAN draw these. Without a wish for any, leave extras empty.
+- place "top" is the middle of the top. "inside" is an open compartment (front "none") or the lower shelf of a table. "beside" is on the floor, the only place next to a chair or bed, and the place for a floor lamp.
+- "books" and "records" with place "inside" fill several open compartments, so add each only once. Records need compartments of 330 or more in height and a cabinet depth of 360 or more. "records" and "books" on top make one row.
+- size is only for a tv: the inches the visitor gives, otherwise 0. A 55 inch TV is 1220 wide, a 65 inch 1440. All other things have size 0. At most 8 extras.
+- If they ask for a thing that is not in the list, take the closest or leave it out, and say so in note.
+
 wood is for the body and the legs, frontWood for doors and drawers, topWood for the top of a table or cabinet. "Walnut top and black legs" is wood "Black paint" and topWood "Walnut". Use the same for all three unless the visitor wants a mix. If the visitor names a wood that is not in the list, take the closest and say so in note.
 
 title: a short, plain name, at most 40 characters.
@@ -111,7 +122,7 @@ function read(body) {
   if (!ask) return 'nothing asked';
   if (ask.length > MAX_ASK) return 'too long';
   const from = plan(body.from);
-  const messages = [{ role: 'user', content: from ? `The drawing now follows this plan:\n${from}\n\nChange it as described here, and keep the rest as it is:\n${ask}` : `Furniture to draw:\n${ask}` }];
+  const messages = [{ role: 'user', content: from ? `The drawing now follows this plan:\n${from}\n\nChange it as described here, keep the rest as it is, and let note be only about the change:\n${ask}` : `Furniture to draw:\n${ask}` }];
   const tried = plan(body.plan);
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 220)}`);
@@ -121,7 +132,7 @@ function read(body) {
   return { ask, messages };
 }
 
-const nothing = (note) => ({ plan: { kind: 'none', title: '', note, wood: 'Oak', frontWood: 'Oak', topWood: 'Oak', cabinet: null, table: null, seat: null, bed: null } });
+const nothing = (note) => ({ plan: { kind: 'none', title: '', note, wood: 'Oak', frontWood: 'Oak', topWood: 'Oak', cabinet: null, table: null, seat: null, bed: null, extras: [] } });
 
 const BJARNE = {
   system: SYSTEM,
@@ -134,6 +145,7 @@ const BJARNE = {
     if (/car|bil\b|rocket/i.test(state.ask)) return nothing('I only draw furniture. (Test reply.)');
     const out = nothing('A test drawing from Bjarne.');
     Object.assign(out.plan, { kind: 'cabinet', title: 'Test TV bench', cabinet: { width: 1600, height: 480, depth: 400, base: 'legs', baseHeight: 140, legStyle: 'round', handles: 'knob', columns: ['drawers', 'none', 'drawers'].map((front) => ({ share: 1, cells: [{ share: 1, front, drawers: front === 'drawers' ? 1 : 0, shelves: front === 'none' ? 1 : 0, rail: false, glass: false }] })) } });
+    if (/\btv\b/i.test(state.ask)) out.plan.extras.push({ item: 'tv', place: 'top', size: 0 });
     if (state.messages.length === 1 && /fault/i.test(state.ask)) out.plan.cabinet.columns[0].cells[0].drawers = 9;
     return out;
   },

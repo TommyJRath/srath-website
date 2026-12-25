@@ -474,6 +474,7 @@ function planFaults(p){
   if(c.shape==='round'&&c.width<450)f.push('A round table must be at least 450 mm across.');
  }
  if(p.kind==='seat'){if(!(c.seatHeight>=200&&c.seatHeight<=800))f.push('seatHeight must be between 200 and 800 mm.');if(c.back&&c.height<c.seatHeight+150)f.push('With a backrest, height must be at least 150 mm more than seatHeight.');if(c.arms&&c.seatHeight>600)f.push('Armrests fit seats up to 600 mm high.')}
+ if(!f.length&&p.extras?.length){try{const{c,o}=planBody(p);f.push(...dress({...p,[p.kind]:c},o.parts).f)}catch(e){}}
  return f;
 }
 const PLANS={
@@ -539,9 +540,50 @@ const PLANS={
   return{parts,fix}}
 };
 /* Builds a plan into a design. Fixings that would clash or miss are left out, and counted. */
+/* Showpieces for a plan: extras [{item,place,size}]. Each entry gives its size and its pieces, measured from the middle of its foot: [name,x,y,z,w,h,d,material,more]. */
+const discAt=(n,d,y,h,m,x=0,z=0)=>[n,x-d/2,y,z-d/2,d,h,d,m,{cut:1,cor:Array(4).fill(d/2)}],SHOWS={
+ tv:(W,s)=>{const i=s>0?lim(s,20,98,50):[75,65,55,50,43,32,24].find(v=>v*22.1<=W*.8)||24,w=Math.round(i*22.1),h=Math.round(i*12.5);return{w,h:h+70,d:220,l:[['TV',-w/2,70,-22,w,h,44,'Black steel'],['TV screen',-w/2+8,78,-24,w-16,h-16,2,'Black leather cushion'],...[-1,1].map(k=>['TV foot',k*w*.34-15,0,-110,30,70,220,'Black steel'])]}},
+ turntable:()=>({w:450,h:180,d:350,l:[['Turntable',-225,0,-175,450,90,350,'Walnut'],discAt('Platter',300,90,14,'Black steel',-50),discAt('Record',300,104,3,'Black leather cushion',-50),discAt('Record label',100,107,1,'Red paint',-50),discAt('Tonearm base',50,90,28,'Aluminium',170,100),['Tonearm',120,118,-90,10,8,190,'Aluminium',{ry:14}]]}),
+ speaker:()=>({w:200,h:340,d:230,l:[['Speaker',-100,0,-115,200,340,230,'Smoked oak'],['Woofer',-70,40,-119,140,140,4,'Black steel',{cut:2,cor:[70,70,70,70]}],['Tweeter',-32,230,-119,64,64,4,'Black steel',{cut:2,cor:[32,32,32,32]}]]}),
+ plant:(W,s,b)=>{const k=b?Math.max(.4,Math.min(1,(b.h-12)/420)):1,l=[discAt('Plant pot',150*k,0,130*k,'White paint')];for(let i=0;i<13;i++){const a=i*2.4,t=10+i%4*11,h=(200+i%3*40)*k,q=h/2*Math.sin(t*R)+6*k,w=(46+i%2*16)*k;l.push(['Leaf',Math.sin(a)*q-w/2,130*k-h/2*(1-Math.cos(t*R))-4*k,Math.cos(a)*q-1.5,w,h,3,i%3?'Green paint':'Green wool cushion',{cut:2,cor:[w/2,w/2,w/2,w/2],ry:a/R,rx:-t}])}return{w:300*k,h:410*k,d:300*k,l}},
+ vase:()=>({w:130,h:230,d:130,l:[discAt('Vase',130,0,230,'Blue paint')]}),
+ bowl:()=>({w:260,h:70,d:260,l:[discAt('Bowl',260,0,70,'White paint')]}),
+ candles:()=>({w:210,h:240,d:90,l:[[-70,150],[0,220],[70,110]].flatMap(([x,h])=>[discAt('Candle holder',64,0,12,'Brass',x),discAt('Candle',24,12,h,'White paint',x)])}),
+ picture:()=>({w:300,h:400,d:20,l:[['Picture frame',-150,0,-10,300,400,20,'Smoked oak'],['Picture',-128,22,-12,256,356,2,'Linen cushion'],['Print',-70,110,-13,140,140,1,'Red paint',{cut:2,cor:[70,70,70,70]}]]}),
+ laptop:()=>({w:340,h:245,d:250,l:[['Laptop',-170,0,-125,340,16,240,'Grey paint'],['Laptop screen',-170,17,107,340,225,8,'Black leather cushion']]}),
+ 'table lamp':()=>({w:200,h:430,d:200,lamp:'table'}),'floor lamp':()=>({w:380,h:1550,d:380,lamp:'floor'}),
+ records:(W,s,b)=>{const n=Math.max(4,Math.min(24,Math.floor((b?b.w*.8:300)/14))),c=['Red paint','Black paint','Linen cushion','Blue paint','White paint','Mustard wool cushion','Green paint','Grey paint'];return{w:n*14,h:315,d:315,l:[...Array(n)].map((_,i)=>['LP record',i*14-n*7,0,-157.5,13.5,315,315,c[(i*5+(i>>2))%8]])}},
+ books:(W,s,b)=>{const c=['Red paint','Blue paint','White paint','Green paint','Black paint','Grey paint'],top=b?Math.min(1,(b.h-12)/245):1,lim2=b?b.w*(.5+(b.i*37%4)*.12):260,l=[];let x=0;for(let i=0;i<14;i++){const w=[28,36,22,31][(i+(b?.i||0))%4];if(x+w>lim2)break;const h=Math.round([230,210,245,200][(i*3+(b?.i||0))%4]*top);l.push(['Book',x,0,-82,w,h,165,c[(i*5+(b?.i||0))%6]]);x+=w+.5}for(const q of l)q[1]-=x/2;return{w:x,h:245*top,d:165,l}}
+};
+/* Puts the extras on, in or beside the furniture. Returns the parts, and in words what did not fit. */
+function dress(p,parts){
+ const out=[],f=[],list=(Array.isArray(p.extras)?p.extras:[]).filter(e=>e&&Object.hasOwn(SHOWS,e.item)).slice(0,8),c=p[p.kind];if(!list.length)return{out,f};
+ const put=(o,item,x,y,z)=>{if(o.lamp){out.push(...lampParts(o.lamp,x,y,z));return}const g=nid++,many=o.l.length>1&&item!=='books'&&item!=='records';for(const[n,a,b,e,w,h,d,m,more]of o.l)out.push(P(n,x+a,y+b,z+e,w,h,d,m,{prop:true,...more,grp:o.l.length>1?g:0,...(o.l.length>1?{gname:many?({tv:'TV',plant:'Potted plant'})[item]||item[0].toUpperCase()+item.slice(1):item==='books'?'Books':'LP records'}:{})}))};
+ const W=Math.max(...parts.map(q=>q.x+q.w)),D=p.kind==='bed'?p.bed.length+120:c.depth,top=parts.find(q=>q.name==='Top'),cu=parts.find(q=>q.name==='Cushion'),place=(e)=>/^top/.test(e.place)&&!top?'beside':e.place==='inside'&&p.kind!=='cabinet'&&!parts.some(q=>q.name==='Lower shelf')?(top?'top':'beside'):e.item==='floor lamp'?'beside':e.place||'top';
+ /* on top: one row, kept in order, pushed apart where they would touch */
+ if(top){const curve=/^(round|oval)$/.test(c.shape),row=list.map(e=>({e,at:place(e),o:SHOWS[e.item](W,e.size)})).filter(t=>/^top/.test(t.at)),o3=['top left','top','top right'],edge=curve?W*.14:15;
+  row.sort((a,b)=>o3.indexOf(a.at)-o3.indexOf(b.at));const sum=row.reduce((t,q)=>t+q.o.w+25,-25);
+  if(row.length===1&&row[0].e.item==='tv'){row[0].x=(W-row[0].o.w)/2;if(row[0].o.w>W*1.25){f.push(`The TV is ${row[0].o.w} mm wide, too wide for a top of ${W} mm.`);row[0].o=SHOWS.tv(W,0);row[0].x=(W-row[0].o.w)/2}}
+  else if(sum>W-2*edge)f.push(`The things on top need ${Math.round(sum)} mm side by side, and there are ${Math.round(W-2*edge)} mm. Use fewer or smaller things.`);
+  else{const n={};for(const q of row)(n[q.at]??=[]).push(q);for(const[k,l]of Object.entries(n)){const w=l.reduce((t,q)=>t+q.o.w+25,-25);let x=k==='top left'?edge+Math.min(60,W*.04):k==='top'?(W-w)/2:W-edge-Math.min(60,W*.04)-w;for(const q of l){q.x=x;x+=q.o.w+25}}
+   for(let i=1;i<row.length;i++)row[i].x=Math.max(row[i].x,row[i-1].x+row[i-1].o.w+25);let end=W-edge;for(let i=row.length-1;i>=0;i--){row[i].x=Math.min(row[i].x,end-row[i].o.w);end=row[i].x-25}if(row.length)row[0].x=Math.max(edge,row[0].x);for(let i=1;i<row.length;i++)row[i].x=Math.max(row[i].x,row[i-1].x+row[i-1].o.w+25)}
+  for(const q of row){if(q.o.d>top.d+30)f.push(`${q.e.item} is ${q.o.d} mm deep and does not fit on a top ${top.d} mm deep.`);else if(q.x!==undefined)put(q.o,q.e.item,Math.round(q.x+q.o.w/2),top.y+top.h+(cu?cu.h:0),Math.round(top.z+top.d/2))}}
+ /* inside: in open compartments, or on the lower shelf of a table */
+ const ins=list.filter(e=>place(e)==='inside');
+ if(ins.length){const bays=[];if(p.kind==='cabinet'){const g=cabinetGrid(c),z=g.cols.some(k=>k.cells.some(e=>e.front!=='none'))?g.T:0;for(const k of g.cols)for(const e of k.cells){if(e.front!=='none'||e.rail)continue;let y=e.y;for(let s=1;s<=e.shelves+1;s++){const t=s>e.shelves?e.y+e.h:Math.round(e.y+(e.h-e.shelves*g.T)*s/(e.shelves+1)+(s-1)*g.T);bays.push({x:k.x,w:k.w,y,h:t-y,z,d:g.D-6-z});y=t+g.T}}}
+  else{const l=parts.find(q=>q.name==='Lower shelf');bays.push({x:l.x,w:l.w,y:l.y+l.h,h:c.height-l.y-l.h-125,z:l.z,d:l.d})}
+  bays.sort((a,b)=>b.y-a.y||a.x-b.x);bays.forEach((b,i)=>b.i=i);const fill=e=>e.item==='books'||e.item==='records',fits=(b,o)=>!b.used&&o.w<=b.w-6&&o.h<=b.h-5&&o.d<=b.d;let left=70;
+  for(const e of[...ins.filter(e=>!fill(e)),...ins.filter(e=>e.item==='records'),...ins.filter(e=>e.item==='books')]){let n=0;for(const b of[...bays].sort((a,b)=>e.item==='records'?a.y-b.y||a.x-b.x:a.h-b.h||a.y-b.y)){const o=SHOWS[e.item](b.w-6,e.size,b);if(!o.l?.length&&!o.lamp||e.item==='books'&&(b.h<160||left<=0)||!fits(b,o))continue;
+    const big=fill(e)&&ins.filter(fill).length>1;put(o,e.item,Math.round(fill(e)&&b.i%3!==1?b.x+o.w/2+4:fill(e)?b.x+b.w-o.w/2-4:b.x+b.w/2),b.y,Math.round(e.item==='books'?b.z+b.d-o.d/2-Math.max(4,(b.d-o.d)*.4):b.z+b.d/2));b.used=1;n++;if(fill(e))left-=o.l.length;if(!fill(e)||big&&n>=Math.ceil(bays.length/2)||n>=8)break}
+   if(!n){const o=SHOWS[e.item](400,e.size);f.push(`No free open compartment is big enough for ${e.item}: it needs about ${Math.ceil(fill(e)?100:o.w+10)} mm width, ${Math.ceil(e.item==='books'?170:o.h+10)} mm height and ${Math.ceil(o.d)} mm depth inside.`)}}}
+ /* beside, on the floor */
+ let r2=W+90,l2=-90;list.filter(e=>place(e)==='beside').forEach((e,i)=>{const o=SHOWS[e.item](800,e.size),x=i%2?l2-o.w/2:r2+o.w/2;put(o,e.item,Math.round(x),0,Math.round(Math.max(o.d/2,D*.6)));if(i%2)l2-=o.w+60;else r2+=o.w+60});
+ return{out,f};
+}
+function planBody(p){const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
+ const w=woodOf(p.wood);return{c,o:PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w),woodOf(p.topWood,w))}}
 function fromPlan(p){
- const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
- const w=woodOf(p.wood),o=PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w),woodOf(p.topWood,w)),d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
+ const{c,o}=planBody(p);o.parts.push(...dress({...p,[p.kind]:c},o.parts).out);const d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
  const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<60;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
 }
 
@@ -825,7 +867,7 @@ const isRound=p=>!p.bend&&p.cor.every(v=>v>0&&plane(cutAx(p)).every(i=>Math.abs(
 function weakJoints(){const ok=new Set((S.ok||[]).map(a=>a.join()));return solid().filter(isRound).flatMap(p=>cutters(p).filter(c=>!c.tool&&!ok.has(p.id+','+(c.by??c.id))&&[...blank(S.parts.find(o=>o.id===(c.by??c.id))||c)].sort((a,b)=>a-b)[0]>=1.8*p.cor[0]).map(c=>({p,c})))}
 function clashes(){
  const ok=new Set((S.ok||[]).map(a=>a.join())),out=[],P=S.parts;
- for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(ok.has(P[i].id+','+P[j].id)||P[i].tool||P[j].tool)continue;const n=overlap(P[i],P[j]);
+ for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(ok.has(P[i].id+','+P[j].id)||P[i].tool||P[j].tool||P[i].grp&&P[i].grp===P[j].grp)continue;const n=overlap(P[i],P[j]);
   if(!n)continue;const p=P[i],q=P[j],b=box([p]).intersect(box([q])),z=b.getSize(V(0,0,0)),at=b.getCenter(V(0,0,0)),shp=real(p)||real(q);
   if(shp){let c=0;const K=14,sum=V(0,0,0),t=V(0,0,0);for(let x=0;x<K;x++)for(let y=0;y<K;y++)for(let w=0;w<K;w++){t.set(b.min.x+z.x*(x+.5)/K,b.min.y+z.y*(y+.5)/K,b.min.z+z.z*(w+.5)/K);if(within(p,toU(p,t))&&within(q,toU(q,t))){c++;sum.add(t)}}if(!c)continue;at.copy(sum.multiplyScalar(1/c))}
   out.push({p,q,n:shp?0:n,b,at,flat:!shp&&[p,q].every(o=>!(o.rx||o.ry||o.rz))})}

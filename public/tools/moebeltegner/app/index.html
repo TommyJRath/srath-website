@@ -673,7 +673,7 @@ function freeBuild(p){
   if(o.type==='stick'){let a=[o.x1,o.y1,o.z1],b=[o.x2,o.y2,o.z2];if(a[1]>b[1])[a,b]=[b,a];const L=Math.hypot(...a.map((v,i)=>v-b[i])),lift=o.dia/2*Math.hypot(a[0]-b[0],a[2]-b[2])/L;if(a[1]<lift&&b[1]-a[1]>L*.3)a[1]=lift;q=stick(o.name,a,b,o.dia);q.wood=o.wood;if(o.section==='square'){q.cor=[0,0,0,0];q.x-=(o.wide-o.dia)/2;q.w=o.wide}parts.push(q);still.push(q)}
   else if(o.type==='front'){const pull=/Walnut|Smoked|Cherry|Teak|paint/.test(o.wood)?'Brass':'Black steel';
    if(o.opens==='drawer'){const dep=Math.max(100,o.d),bx=o.x+32,bw=o.w-64,by=o.y+16,bh=Math.max(40,o.h-40),z1=o.z+18,ply='Birch plywood';q=add(o.name,o.x,o.y,o.z,o.w,o.h,18,o.wood,{move:{k:'slide',ax:2,dir:-1,dist:Math.round(dep*.7)}});const m=follow(q);
-    if(bw>60){const A=add('Drawer side',bx,by,z1,12,bh,dep-18,ply,m),B=add('Drawer side',bx+bw-12,by,z1,12,bh,dep-18,ply,m),C=add('Drawer inner front',bx+12,by,z1,bw-24,bh,12,ply,m),E=add('Drawer back',bx+12,by,z1+dep-30,bw-24,bh,12,ply,m),G=add('Drawer bottom',bx+12,by,z1+12,bw-24,9,dep-42,ply,m);for(const s of[A,B]){join(s,C,'screw',3,30,{inset:bh*.28});join(s,E,'screw',3,30,{inset:bh*.28});join(s,G,'nail',1.5,25,{n:3,inset:50})}join(C,q,'screw',3.5,25,{inset:50});info.push({A,B,dep,by,bh,z1})}
+    if(bw>60&&o.h>=60){const A=add('Drawer side',bx,by,z1,12,bh,dep-18,ply,m),B=add('Drawer side',bx+bw-12,by,z1,12,bh,dep-18,ply,m),C=add('Drawer inner front',bx+12,by,z1,bw-24,bh,12,ply,m),E=add('Drawer back',bx+12,by,z1+dep-30,bw-24,bh,12,ply,m),G=add('Drawer bottom',bx+12,by,z1+12,bw-24,9,dep-42,ply,m);for(const s of[A,B]){join(s,C,'screw',3,30,{inset:bh*.28});join(s,E,'screw',3,30,{inset:bh*.28});join(s,G,'nail',1.5,25,{n:3,inset:50})}join(C,q,'screw',3.5,25,{inset:50});info.push({A,B,dep,by,bh,z1})}
     if(o.knob!==false)for(const x of o.w>600?[.2,.8]:[.5])knob(q,o.x+o.w*x,o.y+o.h/2,pull)}
    else{const lid=o.opens==='lid',flap=o.opens==='flap',e=o.opens==='door right'?1:-1;q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood,{move:lid?{k:'swing',edge:[2,1],side:1,t:1,ang:80}:flap?{k:'swing',edge:[1,-1],side:-1,t:2,ang:90}:{k:'swing',edge:[0,e],side:-1,t:2,ang:80}});if(!lid&&o.knob!==false)knob(q,flap?o.x+o.w/2:e<0?o.x+o.w-45:o.x+45,flap?o.y+o.h-40:o.y+o.h/2,pull)}}
   else{const more={},s=[o.w,o.h,o.d],r=Math.max(0,iv(o.corner)),bi={left:[0,-1],right:[0,1],down:[1,-1],up:[1,1],front:[2,-1],back:[2,1]}[o.bendTo],bd=Math.max(0,iv(o.bend));
@@ -691,13 +691,19 @@ function freeBuild(p){
  /* Where still parts meet: notches and holes where one goes into the other, screws or dowels where they touch. */
  {const k=S;S={...S,fix,parts,cuts};SH=new Map(parts.map(q=>[q.id,polys(q)]));S=k}
  const round=q=>own.get(q)?.type==='stick',into=[],touch=[];
- for(let i=0;i<still.length;i++)for(let j=i+1;j<still.length;j++){const a=still[i],b=still[j];if(!near3(a,b))continue;
+ for(let i=0;i<still.length;i++)for(let j=i+1;j<still.length;j++){const a=still[i],b=still[j];if(!near3(a,b)||!meets(a,b))continue;
   if(overlap(a,b)>.3){const aIn=round(a)!==round(b)?round(a):vol3(a)<vol3(b),t=aIn?a:b,h=aIn?b:a;cuts.push({...keepCut(h,t),polys:polys(t)});into.push([t,h])}
   else{touch.push([a,b]);if(a.rx||a.rz||b.rx||b.rz||a.bend||b.bend)continue;const lo=q=>[q.x,q.y,q.z],k=[0,1,2].find(k=>Math.abs(lo(a)[k]+SZ(a)[k]-lo(b)[k])<1||Math.abs(lo(b)[k]+SZ(b)[k]-lo(a)[k])<1);if(k===undefined||fix.length>500)continue;
    const[s,t]=SZ(a)[k]<=SZ(b)[k]?[a,b]:[b,a],A=SZ(s)[k],B=SZ(t)[k],run=Math.max(...plane(k).map(i=>Math.min(lo(a)[i]+SZ(a)[i],lo(b)[i]+SZ(b)[i])-Math.max(lo(a)[i],lo(b)[i]))),n=run<70?1:Math.max(2,Math.min(6,Math.round(run/220)+1));
    if(/cushion|Glass/.test(s.wood+t.wood))continue;if(A<=10)join(s,t,'nail',1.5,A+14,{n});else if(A<=30&&B>=A+20)join(s,t,'screw',4,A+Math.min(32,Math.round(B*.6)),{n});else{const x=Math.floor(Math.min(A*.6,25)),y=Math.floor(Math.min(B*.6,25));join(s,t,'dowel',Math.min(A,B)<16?6:8,x+y,{n,dep:x})}}}
  for(const[q,l]of riders)for(const t of[l,...riders.filter(o=>o[1]===l&&o[0].id<q.id).map(o=>o[0])]){if(q.rx||q.rz||t.rx||t.rz||!near3(q,t)||overlap(q,t)>.3)continue;const[a,b]=vol3(q)<vol3(t)?[q,t]:[t,q];join(a,b,'screw',3.5,Math.min(...SZ(a))+10,{n:2})}
  return{parts,fix,cuts,still,into,touch,own,riders};
+}
+/* Do two parts really meet, sawn shapes and holes counted? Points between them must lie on both. */
+function meets(a,b,t=1.5){
+ if(!SH.get(a.id)&&!SH.get(b.id))return true;const A=box([a]).expandByScalar(t),B=box([b]).expandByScalar(t),I=A.intersect(B);if(I.isEmpty())return false;const z=I.getSize(V(0,0,0)),v=V(0,0,0),on=(p,w)=>{const u=toU(p,w),n=SZ(p),q=u.map((x,i)=>Math.max(.01,Math.min(n[i]-.01,x)));return Math.hypot(...q.map((x,i)=>x-u[i]))<t*2+.5&&withinBase(p,q)},k=z.toArray().map(n=>n<8?2:14);let c=0;
+ for(let i=0;i<k[0];i++)for(let j=0;j<k[1];j++)for(let m=0;m<k[2];m++){v.set(I.min.x+z.x*(i+.5)/k[0],I.min.y+z.y*(j+.5)/k[1],I.min.z+z.z*(m+.5)/k[2]);if(on(a,v)&&on(b,v)&&++c>1)return true}
+ return false;
 }
 const whereIs=q=>`"${q.name}" (x ${Math.round(q.x)} to ${Math.round(q.x+q.w)}, y ${Math.round(q.y)} to ${Math.round(q.y+q.h)}, z ${Math.round(q.z)} to ${Math.round(q.z+q.d)})`;
 function freeFaults(p){
@@ -711,6 +717,13 @@ function freeFaults(p){
   if(f.wall){let best=null;for(const q of still){if(best?.has(q))continue;seen=new Set();walk(q);if(!best||seen.size>best.size)best=seen}seen=best}else{if(!feet.length){const m=Math.min(...still.map(low));out.push(`Nothing stands on the floor: the lowest part starts at y ${Math.round(m)}. The floor is y 0.`)}feet.forEach(walk);if(!feet.length)walk(still[0])}
   const loose=still.filter(q=>!seen.has(q));let told=0;for(const q of loose){if(told>=5)break;told++;let g=0,w=null;for(const t of[4,8,15,30,60,120,250]){w=[...seen].find(o=>near3(q,o,t));if(w){g=t;break}}out.push(`${whereIs(q)} hangs in the air: it touches nothing that stands on the floor.${w?` The closest part is ${whereIs(w)}, less than ${g} mm away.`:''}`)}
   if(low(still.reduce((m,q)=>low(q)<low(m)?q:m))<-6)out.push(`${whereIs(still.reduce((m,q)=>low(q)<low(m)?q:m))} goes below the floor. The floor is y 0.`);
+  /* shelves held along one edge only */
+  for(const q of still){if(out.length>6)break;const o=own.get(q);if(o.type!=='board'||q.bend||q.h>45||q.w<200||q.d<140||/cushion/i.test(q.wood))continue;const l=link.get(q).filter(a=>!inner.has(a));if(!l.length)continue;const back=a=>a.d<=a.w&&a.d<=a.h&&(a.z>=q.z+q.d-3||a.z+a.d<=q.z+3),end=(a,k)=>!a.rx&&!a.rz&&a.w<=a.d&&a.w<=a.h&&(k?a.x>=q.x+q.w-3:a.x+a.w<=q.x+3);
+   const one=l.every(a=>back(a)&&a.z>q.z)||l.every(a=>back(a)&&a.z<q.z)?'back or front edge':l.every(a=>end(a,0))||l.every(a=>end(a,1))?'one end':'';if(one)out.push(`${whereIs(q)} is held only along its ${one} and would break off. Give it uprights at both ends, or brackets under it.`)}
+  /* fronts with nothing to hang on or slide in */
+  for(const[q,o]of own){if(o.type!=='front'||out.length>6)continue;if(o.opens==='drawer'){if(q.h>=60&&!b.parts.some(a=>a.name==='Drawer runner'&&a.y<q.y+q.h&&a.y+a.h>q.y&&a.x>q.x-60&&a.x<q.x+q.w+60))out.push(`${whereIs(q)} is a drawer with nothing to slide in: it needs a fixed upright board on its left and right, with their faces up to 32 mm inside the edges of its front.`);continue}
+   const g=8,e=o.opens==='door left'?{x:q.x-g,w:2*g,y:q.y+q.h*.3,h:q.h*.4,z:q.z-2,d:q.d+g}:o.opens==='door right'?{x:q.x+q.w-g,w:2*g,y:q.y+q.h*.3,h:q.h*.4,z:q.z-2,d:q.d+g}:o.opens==='flap'?{x:q.x+q.w*.3,w:q.w*.4,y:q.y-g,h:2*g,z:q.z-2,d:q.d+g}:{x:q.x+q.w*.3,w:q.w*.4,y:q.y-g,h:q.h+g,z:q.z+q.d-g,d:2*g},h=P('hinge',e.x,e.y,e.z,e.w,e.h,e.d);
+   if(!still.some(a=>overlap(h,a)>.3&&meets(h,a,.5)))out.push(`${whereIs(q)} has nothing to hang on. Its hinge is at the ${{'door left':'left edge','door right':'right edge',flap:'bottom edge',lid:'back edge'}[o.opens]}, and there must be a fixed part right next to it. Set it in a hole in a front board, or against the edge of a side.`)}
   /* falling over */
   if(!f.wall&&feet.length&&!out.length){let m=0,X=0,Z=0;for(const q of still){const v=vol3(q)*(/cushion/.test(q.wood)?.1:/steel|Steel|Brass/.test(q.wood)?8:1);m+=v;X+=v*(q.x+q.w/2);Z+=v*(q.z+q.d/2)}X/=m;Z/=m;const pts=[];for(const q of feet){if(q.rx||q.rz){const d=V(0,-q.h/2,0).applyEuler(eul0(q)),cx=q.x+q.w/2+d.x,cz=q.z+q.d/2-d.z,r=q.w/2;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]])pts.push([cx+i*r,cz+j*q.d/2])}else for(const[i,j]of[[0,0],[1,0],[1,1],[0,1]])pts.push([q.x+i*q.w,q.z+j*q.d])}
    pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=l=>{const h=[];for(const q of l){while(h.length>1&&cr(h.at(-2),h.at(-1),q)<=0)h.pop();h.push(q)}h.pop();return h},hull=[...half(pts),...half([...pts].reverse())];

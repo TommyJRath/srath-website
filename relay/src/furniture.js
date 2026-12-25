@@ -169,9 +169,10 @@ export function readLine(line) {
     return { type, section: sq ? 'square' : 'round', ...base, dia, wide: sq ? sq[0] : dia, x1, y1, z1, x2, y2, z2 };
   }
   const box = { x: num(k.x), y: num(k.y), z: num(k.z), w: num(k.w), h: num(k.h), d: num(k.d) };
-  if (type !== 'board') return { type: 'front', opens: FRONTS[type], ...base, ...box, knob: flags.has('knob') };
+  const saw = { corner: num(k.corner || 0), outline: corners(k.outline), smooth: flags.has('smooth'), holes };
+  if (type !== 'board') return { type: 'front', opens: FRONTS[type], ...base, ...box, ...saw, knob: flags.has('knob') };
   const [bend, to] = String(k.bend || '').split('@');
-  return { type, ...base, ...box, corner: num(k.corner || 0), bend: num(bend), bendTo: /^(left|right|up|down|front|back)$/.test(to || '') ? to : 'none', outline: corners(k.outline), smooth: flags.has('smooth'), holes };
+  return { type, ...base, ...box, ...saw, bend: num(bend), bendTo: /^(left|right|up|down|front|back)$/.test(to || '') ? to : 'none', ...(k.with ? { with: k.with.slice(0, 40) } : {}) };
 }
 
 export function writeLine(p) {
@@ -185,6 +186,7 @@ export function writeLine(p) {
   if (p.bend && p.bendTo) out.push(`bend=${n(p.bend)}@${s(p.bendTo)}`);
   if (Array.isArray(p.outline) && p.outline.length) out.push(`outline=${p.outline.slice(0, 40).map((a) => `${n(a.u)},${n(a.v)}`).join(';')}${p.smooth ? ' smooth' : ''}`);
   for (const h of Array.isArray(p.holes) ? p.holes.slice(0, 12) : []) out.push(`hole=[${s(h.shape)}@${n(h.u)},${n(h.v)},${n(h.w)},${n(h.h)}]`);
+  if (p.with) out.push(`with=[${s(p.with)}]`);
   if (p.knob) out.push('knob');
   if (p.mirror && p.mirror !== 'none') out.push(`mirror=${s(p.mirror)}`);
   if (p.repeat > 1) out.push(`repeat=${n(p.repeat)} step=${n(p.stepX)},${n(p.stepY)},${n(p.stepZ)}`);
@@ -216,7 +218,8 @@ board [Name] wood=[Oak] x=0 y=0 z=0 w=800 h=20 d=300
 stick [Name] wood=[Oak] round=40 from=150,0,60 to=180,430,90
   A rod between two points x,y,z, measured along its middle line. The only way to make something lean: splayed legs, crossed legs, ladder sides, a leaning back. square=30x40 instead of round makes a beam, 30 left-right and 40 front-back.
 door-left, door-right, drawer, lid, flap [Name] wood=[Oak] x=0 y=100 z=0 w=400 h=600 d=18 knob
-  Parts that open. x,y,z,w,h are the front itself. door-left has its hinge on the left. For doors, lid and flap d is the thickness, 18. For a drawer d is the depth of the whole drawer behind its front; the box and runners are made for you, so do not list them. A lid lies flat on top and opens at the back. A flap folds down. A front lies in front of the cabinet: put it at z=0 and start the sides, shelves and bottom at z=18. The word knob gives it a knob.
+  Parts that open. x,y,z,w,h are the front itself. door-left has its hinge on the left. For doors, lid and flap d is the thickness, 18. For a drawer d is the depth of the whole drawer behind its front; the box and runners are made for you, so do not list them. A lid lies flat on top and opens at the back. A flap folds down. A front lies in front of the cabinet: put it at z=0 and start the sides, shelves and bottom at z=18. The word knob gives it a knob. Fronts can have corner, outline, smooth and hole, like a board.
+  with=[Lid] on a board makes it ride along when the front with that name opens. It must touch that front, or another part that rides on it.
 
 COPIES save work and mistakes, on any line: mirror=x adds a copy on the other side of the middle of the width, mirror=z of the depth, mirror=both makes four (all four legs from one). repeat=5 step=0,300,0 makes five in all, each moved by that step (right, up, back) from the last.
 
@@ -238,6 +241,8 @@ GOOD FURNITURE
 - When it should look like something, such as an animal, a house, a cloud or a car: the silhouette and the colour do the work. Make a front board, 18 to 20 thick, with that outline, smooth, in a fitting paint, as wide and high as the whole piece. Exaggerate what makes the thing easy to recognise (a frog: two round bumps for eyes on top, a very wide mouth, a broad body). Cut openings in it with holes. Put eyes, spots and the like on it as thin boards 8 thick with corner half their size, each layer in front of the last: white disc, then a smaller black one before it. Leave room for these in front, so the front board starts at z 16. Behind it goes a plain box with sides, bottom, shelf, top and back that stays hidden inside the silhouette and does the carrying. The outline may get wavy, but its lowest part is flat on the floor.
 - It must still work. A bookcase or shelf has to be open where the books go in: put the animal BEHIND the shelves as a tall back board that shows above and beside them, or saw both side panels into its shape, or cut large openings in the front, one at each shelf. A closed front is only for a chest or a box.
 - Choose the view that people know best. Frog, cat, owl, bear, pig: from the front. Elephant, dinosaur, horse, whale, crocodile, bird, fish, car: from the side, with the head at one end. An elephant from the side: a big round body, a head at one end with a thick trunk that hangs down in front to near the floor, two thick legs, and an ear as its own half-round board on the head.
+- When a mouth, a roof or the like must really open, there are two good ways. A lid: divide the figure at that line. The lower half is a fixed front board, the upper half another one that touches the front edge of the lid and rides on it (with=[Lid]), and so do the eyes. Leave 2 to 4 mm between the halves. Or a flap: cut a slot hole in the front board and put a flap in it, 4 mm smaller all round, at the same z as the front board, with corner half its height, in a colour like Pink paint so it becomes a tongue when it folds down.
+  EXAMPLE of the lid way, front to back: board [Jaw] x=0 y=0 z=16 w=800 h=246 d=18, lid [Lid] x=20 y=250 z=34 w=760 h=18 d=366, board [Head] x=0 y=250 z=16 w=800 h=180 d=18 with=[Lid], board [Eye] x=130 y=345 z=8 w=80 h=80 d=8 corner=40 mirror=x with=[Lid], and a box behind with sides 248 high under the lid.
 - For a child: rounded corners, low, nothing that tips.
 - Danish and mid-century: oak, teak, walnut or beech, round legs leaning outwards, slim parts, soft corners. Rustic: pine, thick square parts. Industrial: Black steel sticks 25 square and oak boards.
 - Danish words: stumtjener = coat stand, a pole about 175 cm with pegs near the top and wide feet (umbrellas stand in a ring or tray low on it); knagerække = coat rack on the wall; køjeseng = bunk bed; skammel or puf = footstool; slagbænk = bench with a lid and storage; chatol = secretary desk; amagerhylde = small wall shelf with shaped sides; sminkebord = dressing table; entré = hallway; hems = loft bed.

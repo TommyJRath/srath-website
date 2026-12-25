@@ -168,6 +168,14 @@ The time tracker and the quote calculator hand lines to the invoice generator wi
 | Every December | Next year's mileage rates (skat.dk/hjaelp/satser, category Kørsel) | `RATES` in `public/tools/koerebog/tool.js` |
 | 1 January and 1 July | Late-payment interest: Nationalbanken's lending rate + 8 percentage points | `RATES` in `public/tools/rykker/tool.js` (it warns for dates after `KNOWN_UNTIL`) |
 | When skat.dk publishes them (the list runs to March 2028) | VAT deadlines | `VAT` in `public/tools/frister/tool.js` |
+### Furniture drawing board
+
+`/tools/moebeltegner/` is a page about the tool; the tool itself fills the window at `/tools/moebeltegner/app/`. It is one HTML file (styles, page and script) in `public/tools/moebeltegner/app/`, next to its own copies of three.js, polygon-clipping and the Barlow font, so nothing is loaded from other sites. Their licences are in `licenses.txt`. The tool is in English only.
+
+In `content/tools.json` its entry has two extra fields: `"app": true` (the tool is `app/index.html` instead of `tool.js`) and `"group": "workshop"` (its own heading on `/tools/`, its own row on the home page, and no accountant disclaimer).
+
+### CVR lookup
+
 - The CVR lookup calls CVR API (cvrapi.dk) from the visitor's own browser, only when they search. The privacy page describes this (`#cvr-lookup`).
 
 ## Web design page

@@ -269,3 +269,10 @@
   content: ""; display: block; height: 1px; background: var(--border-strong);
   margin: 0 24px 26px;
 }
+
+/* Page for a tool that opens in its own window-filling page (furniture drawing board) */
+.launch-shot { display: block; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
+.launch-shot:hover { border-color: var(--accent); }
+.launch img { display: block; width: 100%; height: auto; }
+.launch .actions { margin: 20px 0 10px; }
+.launch .launch-render { margin-top: 28px; border-radius: var(--radius); }

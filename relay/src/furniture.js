@@ -66,7 +66,7 @@ ALL SIZES ARE IN MILLIMETRES. 1 cm = 10 mm, 1 m = 1000 mm, so "160 cm" is 1600 a
 Choose one kind, fill in the part with the same name, and set the other parts to null:
 
 cabinet: anything box-shaped with shelves, doors or drawers. Bookcases, sideboards, TV benches, wardrobes, chests of drawers, bedside cabinets, shoe cabinets, display cabinets, record cabinets.
-- It is a grid. "columns" go from left to right, and each column has "cells" from TOP to BOTTOM. "share" is the relative size, e.g. shares 2 and 1 give two thirds and one third.
+- It is a grid. "columns" go from left to right, and each column has "cells" from TOP to BOTTOM. "share" is the relative size, e.g. shares 2 and 1 give two thirds and one third. When a cell needs a certain height, give every cell in that column its inside height in mm as share instead, e.g. 470, 430, 350. The tool keeps those heights and lets the tallest cell take up any difference, so do not work out the exact sum.
 - front "none" is an open compartment; "drawers" is a stack of "drawers" drawers; "door" is one door; "doors" is a pair of doors.
 - "shelves" is the number of loose shelves INSIDE that cell. Cells are already divided by a shelf, so a bookcase with 5 levels is one cell with 4 shelves. "rail" is a rail for hanging clothes. "glass" makes the door glass.
 - Set drawers to 0 unless front is "drawers", and shelves to 0 when it is.
@@ -75,7 +75,7 @@ cabinet: anything box-shaped with shelves, doors or drawers. Bookcases, sideboar
 - Limits: width 250-3000, height 200-2600 (the whole piece, base included), depth 150-800. Drawers need depth 250 or more.
 - "6 shelves" in an open bookcase means 6 loose shelves. A front needs a reason: leave things open that are to be seen.
 - LP records are 315 square and heavy. They stand upright, so a compartment for them is at least 340 high, 340 deep (cabinet depth 360 or more) and at most 500 wide. A drawer for records must be at least 340 high, so give it a cell of its own with drawers 1.
-- A turntable is about 450 wide, 340 deep (cabinet depth 370 or more) and needs 400 of free height above it for the lid. It stands on top of the cabinet if that is at most 1000 high; in a taller one, leave one open cell (front "none", shelves 0) at least 420 high, 470 wide inside and with its bottom 700 to 1000 from the floor. For furniture made for a turntable, always add a turntable to extras: place "top", or "inside" in a taller cabinet. In a cabinet up to 1050 wide with two columns, give the turntable one column and the other column doors, drawers or records.
+- A turntable is about 450 wide, 340 deep (cabinet depth 370 or more) and needs 400 of free height above it for the lid. It stands on top of the cabinet if that is at most 1000 high; in a taller one, leave one open cell (front "none", shelves 0) at least 420 high, 470 wide inside and with its bottom anywhere from 400 to 1000 from the floor. For furniture made for a turntable, always add a turntable to extras: place "top", or "inside" in a taller cabinet. In a cabinet up to 1050 wide with two columns, make both columns alike. A good one, 1400 high and 370 deep: two equal columns, each with a cell of share 470 (front "door", shelves 1), one of 430 (front "none", shelves 0) and one of 350 (front "drawers", drawers 1), and the turntable in extras with place "inside". Drawers for records work from a cabinet depth of 370.
 - A wine rack becomes an open cell with several shelves, 100 to 120 apart.
 - Usual sizes: bookcase depth 280-320, sideboard 1400-1800 x 700-850 x 400-450, TV bench height 400-550, wardrobe 2000-2200 high and 600 deep, bedside cabinet 400-450 wide and 500-600 high.
 
@@ -130,7 +130,7 @@ function read(body) {
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 220)}`);
     messages.push({ role: 'assistant', content: tried });
-    messages.push({ role: 'user', content: `That plan cannot be built:\n${faults.join('\n')}\n\nGive a corrected plan. Keep the sizes the visitor asked for if you can, and change the layout instead. Write title and note as if this were your first plan, for a visitor who wrote: "${ask}". Same language as that text.` });
+    messages.push({ role: 'user', content: `That plan cannot be built:\n${faults.join('\n')}\n\nGive a corrected plan, with the simplest change that solves it. Keep the sizes the visitor asked for if you can, and change the layout instead. Write title and note as if this were your first plan, for a visitor who wrote: "${ask}". Same language as that text.` });
   }
   return { ask, messages };
 }
@@ -140,7 +140,7 @@ const nothing = (note) => ({ plan: { kind: 'none', title: '', note, wood: 'Oak',
 const BJARNE = {
   system: SYSTEM,
   format: FORMAT,
-  maxTokens: 3000,
+  maxTokens: 6000,                  // hard wishes take some thinking; 3000 cut the answer short
   cap: (env) => ({ name: 'furniture', daily: Number(env.FURNITURE_DAILY_USD) || 0.3, monthly: Number(env.FURNITURE_MONTHLY_USD) || 3 }),
   read,
   mock(state) {

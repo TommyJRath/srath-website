@@ -449,8 +449,8 @@ const lim=(v,a,b,d)=>{v=+v;return Number.isFinite(v)&&v>0?Math.max(a,Math.min(b,
 const LIMITS={cabinet:{width:[250,3000],height:[200,2600],depth:[150,800]},table:{width:[250,3000],height:[200,1200],depth:[200,1400]},seat:{width:[350,2200],height:[300,1400],depth:[350,900]},bed:{width:[700,2000],length:[1400,2200]}};
 function cabinetGrid(c){
  const T=18,W=c.width,H=c.height,cols=(c.columns?.length?c.columns:[{share:1,cells:[{share:1,front:'none',shelves:1}]}]).slice(0,6),plinth=c.base==='plinth',b=c.base==='legs'?lim(c.baseHeight,60,400,140):plinth?lim(c.baseHeight,40,200,70):0,n=cols.length,IW=W-2*T-(n-1)*T,sum=l=>l.reduce((t,o)=>t+(+o.share>0?+o.share:1),0),ws=sum(cols);
- let x=T;const out=cols.map(k=>{const w=Math.round(IW*(+k.share>0?+k.share:1)/ws),cells=(k.cells?.length?k.cells:[{share:1,front:'none',shelves:0}]).slice(0,8),IH=H-T-b-T-(cells.length-1)*T,hs=sum(cells);let y=H-T;
-  const q=cells.map(e=>{const h=Math.round(IH*(+e.share>0?+e.share:1)/hs);y-=h;const r={...e,y,h,drawers:e.front==='drawers'?lim(e.drawers,1,8,1):0,shelves:e.front==='drawers'?0:lim(e.shelves,0,8,0)};y-=T;return r});q[q.length-1].h+=q[q.length-1].y-(b+T);q[q.length-1].y=b+T;const r={x,w,cells:q};x+=w+T;return r});
+ let x=T;const out=cols.map(k=>{const w=Math.round(IW*(+k.share>0?+k.share:1)/ws),cells=(k.cells?.length?k.cells:[{share:1,front:'none',shelves:0}]).slice(0,8),IH=H-T-b-T-(cells.length-1)*T,hs=sum(cells),mm=cells.length>1&&cells.every(e=>e.share>=60),big=cells.reduce((m,e,i)=>e.share>cells[m].share?i:m,0),rest=IH-hs+cells[big].share,exact=mm&&rest>=60;let y=H-T;
+  const q=cells.map((e,i)=>{const h=exact?Math.round(i===big?rest:e.share):Math.round(IH*(+e.share>0?+e.share:1)/hs);y-=h;const r={...e,y,h,drawers:e.front==='drawers'?lim(e.drawers,1,8,1):0,shelves:e.front==='drawers'?0:lim(e.shelves,0,8,0)};y-=T;return r});q[q.length-1].h+=q[q.length-1].y-(b+T);q[q.length-1].y=b+T;const r={x,w,cells:q};x+=w+T;return r});
  out[n-1].w=W-T-out[n-1].x;return{T,W,H,D:c.depth,b,plinth,cols:out};
 }
 function planFaults(p){

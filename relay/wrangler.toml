@@ -17,6 +17,8 @@ ALLOWED_ORIGINS = "https://srath.dk,https://www.srath.dk"
 AI_MODEL = "claude-haiku-5-5"
 DAILY_BUDGET_USD = "1"       # the characters stop answering for the rest of the day (UTC) at this spend
 MONTHLY_BUDGET_USD = "10"    # ...and for the rest of the month at this one
+FURNITURE_DAILY_USD = "0.3"  # Bjarne, the furniture beaver (src/furniture.js), has a cap of his own
+FURNITURE_MONTHLY_USD = "3"
 AI_ENABLED = "1"             # "0" switches them off without a code change
 
 [[durable_objects.bindings]]

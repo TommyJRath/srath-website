@@ -240,6 +240,14 @@ Bill talks through Claude, via the relay. The API key is a Worker secret and nev
 - **Switch off:** set `AI_ENABLED = "0"` and deploy. To remove the duck from the pages, delete `"duck"` from `site.json`.
 - **Local testing:** `npm run dev` in `relay/` sets `AI_MOCK=1`, so both give canned test replies without a key and without spending. To test the real model locally, put `ANTHROPIC_API_KEY=...` in `relay/.dev.vars` (ignored by git) and run `npm run dev:real` instead. It spends real money, within the same daily and monthly caps (kept separately from the live Worker's).
 
+### The furniture beaver: Bjarne (trial)
+
+Bjarne turns a description into a drawing in the furniture drawing board (`public/tools/moebeltegner/app/`). He is hidden: add `?ai=1` to the tool's address to see him.
+
+- **How it works:** the page sends the text to `POST /furniture` (`relay/src/furniture.js`). The model only fills in a form: kind, sizes and options. The tool builds the parts from it (`fromPlan`), after checking it (`planFaults`). If the plan can't be built, the faults go back to the model once.
+- **Spending cap:** his own, `FURNITURE_DAILY_USD` and `FURNITURE_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3), on top of Bill's. Model, key and the off switch are shared with Bill.
+- **Local testing:** `npm run dev` in `relay/` gives a test drawing without a key. Open the tool with `?ai=1`.
+
 ### Global rankings
 
 The relay also keeps anonymous global stats (`relay/src/stats.js`, one Durable Object with SQLite storage), and the games show players their rank and percentage. Only counts are stored: `board, day, value, n`, such as "41 results on `gw-guesses` for day 1 had the value 3". No names, IP addresses or identifiers.

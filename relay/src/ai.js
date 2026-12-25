@@ -1,7 +1,7 @@
-// Plumbing for the site's AI character (duck.js: Inspector Bill, the rubber duck).
+// Plumbing for the site's AI characters (duck.js: Inspector Bill, the rubber duck; furniture.js: Bjarne, the beaver).
 //
 // The API key lives only here, as a Worker secret (ANTHROPIC_API_KEY); browsers never see it.
-// All characters share one spending cap, in three layers:
+// Spending is capped in three layers. Characters share one cap, unless one names a cap of its own (Bjarne does):
 //   1. Every request reserves its worst-case cost in the Budget Durable Object first, and is refused when
 //      today's or this month's spend (DAILY_BUDGET_USD, MONTHLY_BUDGET_USD in wrangler.toml) would go over.
 //      After the reply, the reservation is replaced by the real cost from the API's token counts.
@@ -58,6 +58,7 @@ function actualCost(response, model) {
 //   format             optional JSON schema for the reply
 //   maxTokens          output limit (includes the model's low-effort thinking)
 //   mock(state)        a canned reply object for local testing (AI_MOCK=1)
+//   cap(env)           optional { name, daily, monthly }: a spending cap of its own, in USD
 //   answer(text, state)  -> the reply object sent to the page; text is null after a refusal
 export async function handleChat(request, env, character) {
   const origin = request.headers.get('Origin');
@@ -80,10 +81,11 @@ export async function handleChat(request, env, character) {
   if (typeof state === 'string') return json({ error: state }, 400, cors);
 
   const model = env.AI_MODEL || 'claude-opus-5-5';
-  const budget = env.BUDGET.get(env.BUDGET.idFromName('budget'));
+  const cap = character.cap ? character.cap(env) : { name: 'budget', daily: Number(env.DAILY_BUDGET_USD) || 1, monthly: Number(env.MONTHLY_BUDGET_USD) || 10 };
+  const budget = env.BUDGET.get(env.BUDGET.idFromName(cap.name));
   const reserve = mock ? 0 : worstCase(model, character.system, state.messages, character.maxTokens);
   const ip = request.headers.get('CF-Connecting-IP') || '';
-  const gate = await budget.reserve(ip, reserve, Number(env.DAILY_BUDGET_USD) || 1, Number(env.MONTHLY_BUDGET_USD) || 10);
+  const gate = await budget.reserve(ip, reserve, cap.daily, cap.monthly);
   if (!gate.ok) return json({ error: gate.reason }, 429, cors);
 
   if (mock) return json(character.mock(state), 200, cors);
@@ -115,7 +117,7 @@ export async function handleChat(request, env, character) {
   }
 }
 
-// One object for the whole site: spend per day, in micro-dollars.
+// One object for each cap: spend per day, in micro-dollars.
 export class Budget extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);

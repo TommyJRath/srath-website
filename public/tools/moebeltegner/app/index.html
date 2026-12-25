@@ -111,6 +111,7 @@ aside[data-tab=design] section:not([data-in=design]),aside[data-tab=fix] section
 aside #warn,aside #edit,aside section[data-in=fix],aside section[data-in=cut],aside #edit+section{border-top:0;margin-top:0;padding-top:12px}
 #f-name{font-weight:600}.sub{margin:12px 0 6px;font-size:14px;color:var(--soft)}details .sub:first-of-type{margin-top:0}
 .groups{margin:14px 0}summary small{margin-left:auto;margin-right:12px;font-size:14px;font-weight:500;color:var(--soft)}summary small+*{margin-left:0}summary:has(small:not(:empty))::after{margin-left:0}
+.aihead{display:flex;gap:12px;align-items:center;margin-bottom:10px}.aihead img{flex:none}.aihead p{margin:0}#ai textarea{width:100%;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--field);color:var(--ink);font:inherit;resize:vertical;margin-bottom:8px}#ai .row{margin-bottom:8px}#ai .row button{flex:1}aside #ai{border-top:0;margin-top:0;padding-top:12px}#ai.busy img{animation:saw .5s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes saw{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}
 .do{border-top:1px solid var(--rule);padding-top:12px}.do button{flex:1}#del{color:var(--red)}
 label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 0 14px}
 .list li.in button:first-child{padding-left:28px!important}#fixes span:last-child{white-space:normal!important;text-align:right}#fixes span:first-child{flex:none}.list li.grp b{font-weight:600;color:var(--soft)}.list li.grp>button[data-g]>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(-45deg)}.list li.grp>button[aria-expanded=true]>span:first-child::before{transform:translateY(-3px) rotate(45deg)}
@@ -264,7 +265,7 @@ const kit=()=>{
   join(a,front,'screw',3.5,25,{inset:50});for(let i=0;i<knobs;i++)knob(front,x+w*(knobs===1?.5:i?.8:.2),y+h/2,kmat);
   const run=(X,p,inset)=>join(add('Drawer runner',X,by+bh/2-15,z1+30,13,30,D-40,'Steel'),p,'screw',4,25,{n:4,inset});run(L.x+L.w,L,70);run(Rt.x-13,Rt,40);return front};
  /* An overlay door, hinged at its left (-1) or right (1) edge. */
- const door=(x,y,w,h,z,e,mat,kmat,ky)=>{const p=add('Door',x,y,z,w,h,18,mat,{move:{k:'swing',edge:[0,e],side:-1,t:2,ang:100}});knob(p,e<0?x+w-45:x+45,ky??y+h*.55,kmat);return p};
+ const door=(x,y,w,h,z,e,mat,kmat,ky)=>{const p=add('Door',x,y,z,w,h,18,mat,{move:{k:'swing',edge:[0,e],side:-1,t:2,ang:100}});if(kmat)knob(p,e<0?x+w-45:x+45,ky??y+h*.55,kmat);return p};
  const books=(x,y,z,n,size=1)=>{const c=['Red paint','Blue paint','White paint','Green paint','Black paint','Grey paint'];for(let i=0;i<n;i++){const w=[28,36,22,31][i%4],h=[230,210,245,200][(i*3+n)%4]*size;show('Book',x,y,z,w,h,165,c[(i*5+n)%6]);x+=w+.5}};
  const lamp=(x,y,z)=>parts.push(...lampParts('table',x+75,y,z+75));
  return{parts,fix,join,at,add,follow,show,disc,knob,drawer,door,books,lamp}};
@@ -440,6 +441,110 @@ function clean(o){
  return{title:String(o.title??'Design').slice(0,60),mirror:!!o.mirror,mx:num(o.mx,0),own:hex(o.own),stock:stocks(o.stock),cuts:cleanCuts(o.cuts,ids),saw:{kerf:Math.max(0,Math.min(20,num(o.saw?.kerf,3))),grain:o.saw?.grain!==false},extra:(Array.isArray(o.extra)?o.extra:[]).slice(0,100).map(t=>String(t).slice(0,80)),parts,meas,fix,ok:(Array.isArray(o.ok)?o.ok:[]).filter(a=>Array.isArray(a)&&ids.has(a[0])&&ids.has(a[1])).map(a=>[a[0],a[1]])};
 }
 let S,sel=null,past=[],future=[];
+/* ---------- furniture from a plan ----------
+   A plan is what the assistant fills in: kind, sizes and choices, never coordinates. The functions below turn it into parts with joints.
+   planFaults(plan) lists what cannot be built, in words the assistant can act on. */
+const PLAN_WOODS=['Oak','Pine','Birch','Ash','Beech','Walnut','Cherry','Teak','Smoked oak','Birch plywood','Oak veneer','White melamine','White paint','Grey paint','Black paint','Red paint','Blue paint','Green paint'];
+const lim=(v,a,b,d)=>{v=+v;return Number.isFinite(v)&&v>0?Math.max(a,Math.min(b,Math.round(v))):d},woodOf=(w,d='Oak')=>PLAN_WOODS.includes(w)?w:d;
+const LIMITS={cabinet:{width:[250,3000],height:[200,2600],depth:[150,800]},table:{width:[250,3000],height:[200,1200],depth:[200,1400]},seat:{width:[350,2200],height:[300,1400],depth:[350,900]},bed:{width:[700,2000],length:[1400,2200]}};
+function cabinetGrid(c){
+ const T=18,W=c.width,H=c.height,cols=(c.columns?.length?c.columns:[{share:1,cells:[{share:1,front:'none',shelves:1}]}]).slice(0,6),plinth=c.base==='plinth',b=c.base==='legs'?lim(c.baseHeight,60,400,140):plinth?lim(c.baseHeight,40,200,70):0,n=cols.length,IW=W-2*T-(n-1)*T,sum=l=>l.reduce((t,o)=>t+(+o.share>0?+o.share:1),0),ws=sum(cols);
+ let x=T;const out=cols.map(k=>{const w=Math.round(IW*(+k.share>0?+k.share:1)/ws),cells=(k.cells?.length?k.cells:[{share:1,front:'none',shelves:0}]).slice(0,8),IH=H-T-b-T-(cells.length-1)*T,hs=sum(cells);let y=H-T;
+  const q=cells.map(e=>{const h=Math.round(IH*(+e.share>0?+e.share:1)/hs);y-=h;const r={...e,y,h,drawers:e.front==='drawers'?lim(e.drawers,1,8,1):0,shelves:e.front==='drawers'?0:lim(e.shelves,0,8,0)};y-=T;return r});q[q.length-1].h+=q[q.length-1].y-(b+T);q[q.length-1].y=b+T;const r={x,w,cells:q};x+=w+T;return r});
+ out[n-1].w=W-T-out[n-1].x;return{T,W,H,D:c.depth,b,plinth,cols:out};
+}
+function planFaults(p){
+ const f=[],c=p?.[p?.kind];if(!p||p.kind==='none')return f;if(!c)return[`The "${p.kind}" part of the plan is missing.`];
+ for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]||{}))if(!(c[k]>=a&&c[k]<=b))f.push(`${k} is ${c[k]} mm; it must be between ${a} and ${b}.`);
+ if(f.length)return f;
+ if(p.kind==='cabinet'){
+  if(c.base!=='none'&&c.baseHeight>c.height*.6)f.push('The base is higher than 60% of the whole height.');
+  const g=cabinetGrid(c);g.cols.forEach((k,i)=>{const at=`Column ${i+1}`;if(k.w<120)f.push(`${at} is only ${k.w} mm wide inside. Use fewer columns or a wider cabinet.`);
+   if(k.w>1000&&k.cells.some(e=>e.front!=='drawers'&&(e.shelves>0||k.cells.length>1)))f.push(`${at} is ${k.w} mm wide inside. Shelves of 18 mm sag over 1000 mm: split it into more columns.`);
+   k.cells.forEach((e,j)=>{const c2=`${at}, cell ${j+1} from the top`;if(e.h<60)f.push(`${c2} is only ${e.h} mm high.`);if(e.drawers){if(e.h/e.drawers<85)f.push(`${c2} has ${e.drawers} drawers in ${e.h} mm. Each needs at least 85 mm.`);if(k.w<200)f.push(`${c2}: drawers need at least 200 mm inside width, it has ${k.w}.`);if(c.depth<250)f.push(`${c2}: drawers need a cabinet at least 250 mm deep.`)}
+    if(e.front==='doors'&&k.w<400)f.push(`${c2}: a pair of doors needs at least 400 mm inside width, it has ${k.w}. Use one door.`);if(e.front==='door'&&k.w>650)f.push(`${c2}: one door ${k.w} mm wide is too heavy. Use "doors".`);
+    if(e.shelves&&(e.h-e.shelves*18)/(e.shelves+1)<60)f.push(`${c2} has ${e.shelves} shelves in ${e.h} mm, too close together.`);if(e.rail&&e.h<800)f.push(`${c2}: a hanging rail needs at least 800 mm, it has ${e.h}.`)})});
+ }
+ if(p.kind==='table'){
+  if(c.drawers>0&&(!/^(rectangle|rounded)$/.test(c.shape)||c.legs!=='square'))f.push('Drawers in a table need shape "rectangle" or "rounded", and legs "square".');
+  if(c.drawers>0&&(c.width-150)/c.drawers<230)f.push(`${c.drawers} drawers do not fit side by side in ${c.width} mm.`);
+  if(c.drawers>0&&c.depth<400)f.push('A table with drawers must be at least 400 mm deep.');
+  if(c.drawers>0&&c.height<450)f.push('A table with drawers must be at least 450 mm high.');
+  if(c.shape==='round'&&Math.abs(c.width-c.depth)>5)f.push('A round table has the same width and depth.');
+  if(c.shape==='round'&&c.width<450)f.push('A round table must be at least 450 mm across.');
+ }
+ if(p.kind==='seat'){if(!(c.seatHeight>=200&&c.seatHeight<=800))f.push('seatHeight must be between 200 and 800 mm.');if(c.back&&c.height<c.seatHeight+150)f.push('With a backrest, height must be at least 150 mm more than seatHeight.');if(c.arms&&c.seatHeight>600)f.push('Armrests fit seats up to 600 mm high.')}
+ return f;
+}
+const PLANS={
+ cabinet(c,w,fw){
+  const{parts,fix,join:j0,add,disc,drawer,door,knob}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{T,W,H,D,b,plinth,cols}=cabinetGrid(c),closed=cols.some(k=>k.cells.some(e=>e.front!=='none')),z=closed?T:0,dz=D-z-6,ys=plinth?0:b,ply=/paint|melamine/i.test(w)?w:'Birch plywood',km=c.handles==='none'?null:/Walnut|Smoked|Cherry|Teak|paint/.test(fw)?'Brass':'Black steel',n=cols.length;
+  const top=add('Top',0,H-T,0,W,T,D,w),L=add('Side',0,ys,z,T,H-T-ys,D-z,w),Q=add('Side',W-T,ys,z,T,H-T-ys,D-z,w),bot=add('Bottom',T,b,z,W-2*T,T,dz,w),back=add('Back',T,b,D-6,W-2*T,H-T-b,6,ply);
+  for(const p of[L,Q]){join(top,p,'dowel',8,30,{n:3,dep:12});join(p,bot,'screw',4,50,{n:3})}join(back,bot,'nail',1.5,20,{n:Math.max(2,Math.round(W/250))});
+  const walls=[L];for(let i=1;i<n;i++){const p=add('Divider',cols[i].x-T,b+T,z,T,H-2*T-b,dz,w);join(bot,p,'screw',4,50,{n:3});join(top,p,'dowel',8,30,{n:2,dep:12,inset:70});join(back,p,'nail',1.5,20,{n:4});walls.push(p)}walls.push(Q);
+  const shelf=(k,i,y,name)=>{const s=add(name,k.x,y,z,k.w,T,dz,w),m=dz<200?30:[45,75][i%2];join(walls[i],s,'screw',4,45,{inset:m});join(walls[i+1],s,'screw',4,45,{inset:m});join(back,s,'nail',1.5,20,{n:Math.max(2,Math.round(k.w/200))});return s};
+  cols.forEach((k,i)=>{const x0=i?k.x-T/2:0,x1=i<n-1?k.x+k.w+T/2:W;
+   k.cells.forEach((e,m)=>{const last=m===k.cells.length-1,y0=last?b:e.y-T/2,y1=m?e.y+e.h+T/2:H-T;if(!last)shelf(k,i,e.y-T,'Shelf');
+    for(let s=1;s<=e.shelves;s++)shelf(k,i,Math.round(e.y+(e.h-e.shelves*T)*s/(e.shelves+1)+(s-1)*T),'Shelf');
+    if(e.rail&&e.h>=600){const Y=Math.round(e.y+e.h-90),r=add('Hanging rail',k.x,Y,z+dz/2-14,k.w,28,28,'Beech',{cut:0,cor:[14,14,14,14]});for(const q of[walls[i],walls[i+1]])join(q,r,'screw',5,50,{n:1})}
+    const fx=x0+1.5,fw2=x1-x0-3;
+    if(e.drawers){const h=(y1-y0)/e.drawers;for(let q=0;q<e.drawers;q++){const fy=y0+q*h+1.5,fh=h-3,by=Math.max(fy+10,e.y+5),tp=Math.min(fy+fh-10,e.y+e.h-5);drawer([fx,fy,fw2,fh],0,walls[i],walls[i+1],by,Math.max(45,tp-by),Math.floor((dz-20)/10)*10,fw,km,km?fw2>600?2:1:0)}}
+    else if(e.front==='door'||e.front==='doors'){const ky=y0>900?y0+70:y1<900?y1-70:Math.max(y0+70,Math.min(y1-70,1050)),d=(x,ww,s,outer)=>{const p=door(x,y0+1.5,ww,y1-y0-3,0,s,e.glass?'Glass':fw,km,ky);if(!outer)p.move.ang=80};
+     if(e.front==='door'){const s=i===n-1&&n>1?1:-1;d(fx,fw2,s,s<0?i===0:true)}else{const half=(fw2-3)/2;d(fx,half,-1,i===0);d(fx+half+3,half,1,i===n-1)}}})});
+  if(plinth){const k=add('Kick board',T,0,z+25,W-2*T,b,T,w);for(const p of[L,Q])join(p,k,'screw',4,45,{inset:Math.min(18,b/4)})}
+  else if(b){const s=c.legStyle==='square'?42:40,xs=W>1300?[45,(W-s)/2,W-45-s]:[45,W-45-s];for(const x of xs)for(const q of[z+30,D-36-s])join(bot,add('Leg',x,0,q,s,b,s,/paint|melamine|veneer|plywood/i.test(w)?'Oak':w,c.legStyle==='square'?{}:disc(s)),'screw',5,58,{n:1})}
+  return{parts,fix}},
+ table(c,w,tw){
+  const k=kit(),{parts,fix,add,disc,drawer,at}=k,join=(...a)=>{try{k.join(...a)}catch(e){}},cuts=[],W=c.width,D=c.depth,H=c.height,T=lim(c.topThickness,16,60,W>1500?30:24),e=D/2,round=c.shape==='round',sz=lim(c.legSize,25,120,H<500?38:W>1400?60:45);
+  const top=add('Top',0,H-T,0,W,T,D,tw,round?disc(W):{cut:1,cor:Array(4).fill(c.shape==='oval'?Math.min(W,D)/2:c.shape==='rounded'?Math.min(60,D/6):Math.min(12,T/2))}),legH=H-T;
+  const stick=(p,a,b,d)=>{const v=V(b[0]-a[0],b[1]-a[1],a[2]-b[2]),h=r1(v.length());v.normalize();const l=add('Leg',(a[0]+b[0]-d)/2,(a[1]+b[1]-h)/2,(a[2]+b[2]-d)/2,d,h,d,w,disc(d));l.rz=Math.asin(-v.x)/R;l.rx=Math.atan2(v.z,v.y)/R;cuts.push({...keepCut(p,l),polys:polys(l)});at('screw',p,1,1,b[0]-p.x,b[2]-p.z,5,60)};
+  const sp=Math.tan(lim(c.splay,0,15,0)*R)*legH;
+  if(c.legs==='panel'&&!round){const in2=Math.min(W*.12,150),pd=D-Math.min(60,D*.15),l=[in2,W-in2-28].map(x=>add('Leg panel',x,0,(D-pd)/2,28,legH,pd,w));for(const p of l)join(top,p,'dowel',10,45,{n:4,dep:Math.round(T*.6)});const s=add('Stretcher',in2+28,legH-Math.min(110,legH*.3),e-14,W-2*in2-56,Math.min(110,legH*.3),28,w);for(const p of l)join(p,s,'dowel',10,50,{dep:18,inset:25});join(top,s,'dowel',10,45,{n:Math.max(2,Math.round(W/400)),dep:Math.round(T*.6)})}
+  else if(c.legs==='round'||round){
+   /* Round legs sit in cleats under the top, so they can lean. */
+   const d=Math.min(sz,55),cw=d+20,ch=40,y=legH-ch,foot=d/2*Math.sin(Math.atan(sp*(round?1:1.414)/legH));
+   if(round){const len=W*.72,A=add('Cleat',(W-len)/2,y,e-cw/2,len,ch,cw,w),B=add('Cleat',W/2-cw/2,y,(D-len)/2,cw,ch,len,w),lap=(p,yy)=>cuts.push({id:nid++,in:p.id,by:-1,name:'Half lap',tool:true,s:[cw,20,cw],u:p===A?[len/2,yy,cw/2]:[cw/2,yy,len/2],r:[0,0,0],ax:1,polys:null});lap(A,30);lap(B,10);
+    for(const[p,ax]of[[A,0],[B,2]])for(const s of[-1,1]){const a=[W/2,foot,e],b=[W/2,legH-20,e],o=len/2-cw/2-12;b[ax]+=s*o;a[ax]+=s*Math.min(W/2-d/2-15,o+sp);stick(p,a,b,d)}for(const p of[A,B])join(p,top,'screw',4,ch+Math.round(T*.7),{n:4,inset:len*.24})}
+   else{const ix=Math.min(W*.14,190),iz=Math.min(D*.16,130);for(const s of[-1,1]){const x=W/2+s*(W/2-ix),p=add('Cleat',x-cw/2,y,iz-cw/2,cw,ch,D-2*iz+cw,w);for(const t of[-1,1]){const zz=e+t*(e-iz);stick(p,[x+s*Math.min(sp,ix-d/2-5),foot,zz+t*Math.min(sp,iz-d/2-5)],[x,legH-20,zz],d)}join(p,top,'screw',4,ch+Math.round(T*.7),{n:2,inset:(D-2*iz+cw)*.3})}}}
+  else{
+   const m=Math.min(30,W*.05),a=c.drawers>0?125:Math.min(90,legH*.3),t=20,l=[[m,m],[W-m-sz,m],[m,D-m-sz],[W-m-sz,D-m-sz]].map(([x,z])=>add('Leg',x,0,z,sz,legH,sz,w)),X0=m+sz,X1=W-m-sz,Z0=m+sz,Z1=D-m-sz,Lr=add('Side rail',X0-t,legH-a,Z0,t,a,Z1-Z0,w),Rr=add('Side rail',X1,legH-a,Z0,t,a,Z1-Z0,w),bk=add('Back rail',X0,legH-a,D-m-sz/2-t/2,X1-X0,a,t,w),nd=c.drawers>0?lim(c.drawers,1,4,1):0;
+   const fr=nd?add('Front rail',X0,legH-a,m,X1-X0,18,Math.min(sz,45),w):add('Front rail',X0,legH-a,m+sz/2-t/2,X1-X0,a,t,w);
+   l.forEach((p,i)=>{join(p,i%2?Rr:Lr,'dowel',8,36,{inset:a*.22,dep:18});join(p,i>1?bk:fr,'dowel',8,36,{inset:nd&&i<2?Math.min(sz,45)*.3:a*.38,dep:18});join(top,p,'dowel',8,Math.round(T*.6)+20,{n:1,dep:Math.round(T*.6)})});
+   for(const p of nd?[bk,Lr,Rr]:[bk,fr,Lr,Rr])join(top,p,'dowel',8,Math.round(T*.6)+20,{n:Math.max(2,Math.round(Math.max(p.w,p.d)/350)),dep:Math.round(T*.6),inset:Math.max(p.w,p.d)*.2});
+   if(nd){const cw=(X1-X0-(nd-1)*20)/nd,wl=[Lr];for(let i=1;i<nd;i++){const p=add('Divider',X0+i*cw+(i-1)*20,legH-a+18,m+18,20,a-18,bk.z-m-18,w);join(fr,p,'screw',4,50,{n:1});join(bk,p,'screw',4,50,{inset:25});wl.push(p)}wl.push(Rr);for(let i=0;i<nd;i++)drawer([X0+i*(cw+20)+2,legH-a+20,cw-4,a-22],m,wl[i],wl[i+1],legH-a+30,a-43,Math.floor((bk.z-m-18-25)/10)*10,w,c.handles==='none'?null:/Walnut|Cherry|Teak|Smoked/.test(w)?'Brass':'Black steel',c.handles==='none'?0:cw>600?2:1)}
+   if(c.shelf){const y=Math.round(legH*.25),s=add('Lower shelf',m+sz,y,m+sz/2-9,W-2*m-2*sz,18,D-2*m-sz+18,tw);l.forEach(p=>join(p,s,'dowel',8,36,{n:1,dep:18}))}}
+  if(c.cushion)add('Cushion',10,H,10,W-20,60,D-20,'Grey wool cushion',{cut:1,cor:Array(4).fill(Math.min(40,D/6))});
+  return{parts,fix,cuts}},
+ seat(c,w){
+  const k=kit(),{parts,fix,add,at}=k,join=(...a)=>{try{k.join(...a)}catch(e){}},W=c.width,D=c.depth,sh=c.seatHeight,wide=W>1100,s=wide?50:40,T=wide?26:20,H=c.back?Math.max(c.height,sh+150):sh,arm=c.arms?Math.min(sh+230,H-(c.back?60:-230)):0,y=sh-T,a=Math.min(70,y*.25),R2=W-s;
+  const lg=(n,x,z,h)=>add(n,x,0,z,s,h,s,w),fz=0,bz=D-s,fh=arm||y,F=[lg('Front leg',0,fz,fh),lg('Front leg',R2,fz,fh)],B=[lg('Back leg',0,bz,c.back?H:arm||y),lg('Back leg',R2,bz,c.back?H:arm||y)];
+  const cr=(n,yy,zz,h,t)=>add(n,s,yy,zz,W-2*s,h,t,w),fr=cr('Front rail',y-a,fz+s/2-10,a,20),br=cr('Back rail',y-a,bz+s/2-10,a,20),sd=[s/2-10,R2+s/2-10].flatMap(x=>[[y-a,a,'Side rail'],[y*.35,30,'Stretcher']].map(([yy,h,n])=>add(n,x,yy,s,20,h,D-2*s,w)));
+  const over=arm||0,seat=arm||c.back?add('Seat',arm?s:0,y,arm?0:0,arm?W-2*s:W,T,arm?D:c.back?bz:D,w):add('Seat',0,y,0,W,T,D,w);
+  if(arm&&c.back)seat.d=bz+s/2-10;
+  for(const[i,p]of[...F,...B].entries()){const x=i%2,back=i>1;for(const q of sd.slice(x*2,x*2+2))join(p,q,'dowel',8,36,{inset:q.h*.25,dep:18});join(p,back?br:fr,'dowel',8,36,{inset:a*.4,dep:18});if(!arm&&(!back||!c.back))join(seat,p,'dowel',8,32,{n:1,dep:12})}
+  for(const q of[fr,br])join(seat,q,'screw',4,45,{n:wide?4:2});if(!arm)for(const q of sd)if(q.name==='Side rail')join(seat,q,'screw',4,45,{n:2});
+  if(wide){const m=add('Middle leg',W/2-s/2,0,D/2-s/2,s,y,s,w);join(seat,m,'dowel',8,36,{n:1,dep:16})}
+  if(c.back){const room=H-sh-30,n=lim(c.slats,1,6,Math.max(1,Math.round(room/110))),h=Math.min(110,Math.round(room/n*.7)),g=(room-n*h)/n;for(let i=0;i<n;i++){const q=cr(i===n-1?'Top slat':'Back slat',Math.round(sh+30+g*(i+1)+h*i),bz+s/2-9,h,18);for(const p of B)join(p,q,'dowel',8,36,{inset:h*.28,dep:18})}}
+  if(arm)for(const i of[0,1]){const q=add('Armrest',i?R2-8:-8,arm,-15,s+16,22,c.back?bz+15:D+30,w,{cut:1,cor:[12,12,c.back?0:12,c.back?0:12]});join(q,F[i],'dowel',8,34,{n:1,dep:14});join(c.back?B[i]:q,c.back?q:B[i],c.back?'screw':'dowel',c.back?5:8,c.back?s+35:34,{n:1,dep:14})}
+  if(c.cushion)add('Seat cushion',arm?s+4:4,sh,4,(arm?W-2*s:W)-8,60,(c.back?bz:D)-8,'Grey wool cushion',{cut:1,cor:[30,30,30,30]});
+  return{parts,fix}},
+ bed(c,w){
+  const k=kit(),{parts,fix,add,show}=k,join=(...a)=>{try{k.join(...a)}catch(e){}},mw=c.width,ml=c.length,W=mw+120,hb=c.headboard>0?lim(c.headboard,500,1400,950):330,post=(x,z,h)=>add('Post',x,0,z,60,h,60,w),p=[post(0,0,330),post(W-60,0,330),post(0,ml+60,hb),post(W-60,ml+60,hb)],side=x=>add('Side rail',x,150,60,30,180,ml,w),L=side(15),Q=side(W-45),cross=(n,z,y,h)=>add(n,60,y,z,mw,h,30,w),foot=cross('Foot rail',15,150,180),head=cross('Head rail',ml+75,150,180),tr=hb>450?cross('Headboard top rail',ml+75,hb-100,90):null;
+  p.forEach((q,i)=>{join(q,i%2?Q:L,'dowel',12,70,{n:3,inset:35,dep:30});join(q,i>1?head:foot,'dowel',12,70,{n:2,inset:62,dep:30});if(tr&&i>1)join(q,tr,'dowel',12,70,{inset:25,dep:30})});
+  if(tr){const gap=hb-100-330;if(c.style==='panel'){const s=add('Headboard panel',60,330,ml+81,mw,gap,18,w);for(const q of[head,tr])join(q,s,'dowel',8,50,{n:6,dep:25});}else{const n=Math.round(mw/170);for(let i=0;i<n;i++){const s=add('Headboard slat',Math.round(60+mw*(i+.5)/n-45),330,ml+80,90,gap,20,w);join(head,s,'dowel',10,60,{inset:25,dep:30});join(tr,s,'dowel',10,60,{inset:25,dep:30})}}}
+  if(mw>1000){const bm=add('Middle beam',W/2-22.5,160,45,45,70,ml+30,'Pine');for(const q of[foot,head])join(q,bm,'screw',6,80,{inset:18});join(bm,add('Middle leg',W/2-22.5,0,ml/2,45,160,45,'Pine'),'screw',6,120,{n:1})}
+  const ns=Math.round(ml/143),st=(ml-60)/ns,sl=[];for(let i=0;i<ns;i++)sl.push(add('Bed slat',48,230,Math.round(90+st*(i+.5)-45),W-96,20,90,'Pine'));
+  for(const[q,x]of[[L,45],[Q,W-75]]){const g=add('Ledger',x,200,70,30,30,ml-20,'Pine');const m=Math.floor((ns-1)/2);for(let i=0;i<m;i++)k.at('screw',g,0,x===45?1:0,15,90+st*(2*i+1)-70+90*0,4.5,50);for(const s of sl)join(s,g,'screw',4,40,{n:1})}
+  show('Mattress',62,250,62,mw-4,180,ml-4,'Linen cushion',{cut:1,cor:[40,40,40,40]});const np=mw>1200?2:1,pw=Math.min(680,mw/np-60);for(let i=0;i<np;i++)show('Pillow',60+mw*(i+.5)/np-pw/2,430,ml-370,pw,110,380,'Grey wool cushion',{cut:1,cor:[60,60,60,60]});
+  return{parts,fix}}
+};
+/* Builds a plan into a design. Fixings that would clash or miss are left out, and counted. */
+function fromPlan(p){
+ const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
+ const w=woodOf(p.wood),o=PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w)),d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
+ const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<60;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
+}
+
 const cur=()=>S.parts.find(p=>p.id===sel);
 const snap=()=>JSON.stringify(S);
 function mark(s=snap()){past.push(s);if(past.length>200)past.shift();future=[]}
@@ -1148,7 +1253,7 @@ $('rotate').onclick=()=>setRotate(!rotating);
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>edit(()=>{const p=cur();if(!p)return;const y=box([p]).min.y;turnTo(p,rot(p),+b.dataset.q,-90);square(p);p.y=r1(p.y+y-box([p]).min.y)}));
 $('measure').onclick=()=>{rotating=false;measuring=!measuring;placing=null;mfrom=hover=null;select(sel)};
 addEventListener('keydown',e=>{
- if(e.target.matches('input,select'))return;const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ if(e.target.matches('input,select,textarea'))return;const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
  if(pic){if(k==='escape')closePic();return}
  if(shopOpen){if(k==='escape')openShop(false);if(!(c&&(k==='z'||k==='y')))return}
  if(draft&&(k==='enter'||k==='backspace')){e.preventDefault();if(k==='enter')finishDraw();else{draft.pts.pop();if(!draft.pts.length)draft=null;panel();redraw()}return}
@@ -1643,7 +1748,41 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',recolor);
 new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
-window.furniture={get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
+/* ---------- describe it, and Bjarne draws it (trial) ----------
+   Only on srath.dk, and only with ?ai=1 in the address. The text goes to relay/src/furniture.js, which returns a plan. */
+const AI_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),AI_ON=(AI_LOCAL||/(^|\.)srath\.dk$/.test(location.hostname))&&new URLSearchParams(location.search).has('ai');
+const AI_URL=(AI_LOCAL?'http://127.0.0.1:8787':'https://trails-relay.tommyjon.workers.dev')+'/furniture';
+const AI_SAY={'budget day':'Bjarne has drawn enough for today. Try again tomorrow.','budget month':'Bjarne is fully booked this month.','slow down':'That was a lot of furniture. Take a break and try again in an hour.',asleep:'Bjarne is asleep right now.','too long':'That is a bit long. Try a shorter description.'};
+/* Asks for a plan, and once more if it cannot be built. */
+async function askPlan(ask,from){
+ let plan=null,faults=[],tries=0;const t0=performance.now();
+ while(tries<2){
+  tries++;const r=await fetch(AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})})}),o=await r.json().catch(()=>({}));
+  if(!r.ok||!o.plan)throw Object.assign(Error(o.error),{say:AI_SAY[o.error]});
+  plan=o.plan;faults=planFaults(plan);if(!faults.length)break;
+ }
+ return{plan,faults,tries,ms:Math.round(performance.now()-t0)};
+}
+let lastPlan=null;
+if(AI_ON){
+ const box=document.createElement('section');box.id='ai';box.className='all';box.dataset.in='design';
+ box.innerHTML='<div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><p class="soft">Trial. Your text is sent to Claude, an AI by Anthropic. Check sizes and strength yourself before you build.</p>';
+ $('warn').after(box);const hello='Hi, I’m Bjarne. Describe a piece of furniture and I’ll draw it.',tell=t=>$('ai-say').textContent=t;tell(hello);
+ const run=async change=>{
+  const ask=$('ai-ask').value.trim();if(ask.length<4){tell('Tell me a little more first: what is it for, and how big?');$('ai-ask').focus();return}
+  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');tell('Measuring twice, sawing once…');
+  try{
+   const{plan,faults}=await askPlan(ask,change?lastPlan:null);
+   if(plan.kind==='none'){tell(plan.note||'I can’t draw that one. I’m best at cabinets, shelves, tables, benches, chairs and beds.');return}
+   const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;touched=false;fit();redraw();$('ai-change').hidden=false;
+   tell((plan.note||'Here you are.')+(faults.length?' I had to adjust some sizes to make it fit.':'')+' Undo brings your last drawing back.');
+  }catch(e){console.warn(e);tell(e.say||'That didn’t work this time. Try again in a moment, or describe it another way.')}
+  finally{for(const b of['ai-go','ai-change'])$(b).disabled=false;box.classList.remove('busy')}
+ };
+ $('ai-go').onclick=()=>run(false);$('ai-change').onclick=()=>run(true);
+ $('new').addEventListener('change',()=>{lastPlan=null;$('ai-change').hidden=true});
+}
+window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }
 </script>
 </body>

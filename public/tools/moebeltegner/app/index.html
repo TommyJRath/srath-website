@@ -1947,7 +1947,7 @@ async function askServer(body){const r=await fetch(AI_URL,{method:'POST',headers
    from is the plan to change, now the drawing on the table as a parts list. */
 async function askPlan(ask,from,now,onBuild){
  let plan=null,faults=[],tries=0;const t0=performance.now(),done=()=>({plan,faults,tries,ms:Math.round(performance.now()-t0)});
- if(from?.kind!=='free'){while(tries<2){tries++;plan=await askServer({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})});faults=planFaults(plan);if(!faults.length)break}if(plan.kind!=='free')return done()}
+ if(from?.kind!=='free'){while(tries<2){tries++;plan=await askServer({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})});if(plan.kind==='free')break;faults=planFaults(plan);if(!faults.length)break}if(plan.kind!=='free')return done()}
  onBuild?.();const small=l=>l.map(o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==0&&v!=='none'&&v!==false&&!(Array.isArray(v)&&!v.length)&&!(k==='repeat'&&v===1)))),base=from&&now?{...now,parts:small(now.parts)}:null;let best=null;plan=null;faults=[];
  for(let i=0;i<3;i++){tries++;let p;try{p=await askServer({ask,build:true,...(base?{from:base}:{}),...(faults.length?{plan:{...best.plan.free,parts:small(best.plan.free.parts)},faults}:{})})}catch(e){if(best)break;throw e}
   if(p.kind==='none'){if(best)break;plan=p;faults=[];return done()}

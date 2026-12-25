@@ -332,7 +332,7 @@ const START={
    const l=add('Leg',(a[0]+b[0]-50)/2,(a[1]+b[1]-h)/2,(a[2]+b[2]-50)/2,50,h,50,w,disc(50));l.rz=Math.asin(-d.x)/R;l.rx=Math.atan2(d.z,d.y)/R;cuts.push({...keepCut(p,l),polys:polys(l)});
    for(const k of[-12,12]){const q=[35,35];q[ax===0?0:1]=450+s*375;q[ax===0?1:0]=35+k;at('screw',p,1,1,q[0],q[1],5,70)}}
   for(const p of[A,B])join(p,top,'screw',4.5,60,{n:4,inset:210});
-  show('Bowl',480,740,480,240,80,240,'White paint',disc(240));for(let i=0;i<4;i++)show('Plate',C-130+[-400,400,0,0][i],740,C-130+[0,0,-400,400][i],260,12,260,'Grey paint',disc(260));
+  show('Bowl',480,740,480,240,80,240,'White paint',disc(240));for(let i=0;i<4;i++)show('Plate',C-130+[-283,283,-283,283][i],740,C-130+[-283,-283,283,283][i],260,12,260,'Grey paint',disc(260));
   return{title:'Round dining table (example)',parts,fix,cuts,meas:[]}},
  bed:()=>{
   const{parts,fix,join,add,show}=kit(),w='Oak',post=(x,z,h)=>add('Post',x,0,z,60,h,60,w),p=[post(0,0,330),post(1660,0,330),post(0,2060,950),post(1660,2060,950)],side=x=>add('Side rail',x,150,60,30,180,2000,w),L=side(15),Q=side(1675),cross=(n,z,y,h)=>add(n,60,y,z,1600,h,30,w),foot=cross('Foot rail',15,150,180),head=cross('Head rail',2075,150,180),cr=cross('Headboard top rail',2075,850,90);

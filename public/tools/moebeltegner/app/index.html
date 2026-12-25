@@ -1008,7 +1008,7 @@ function clashes(){
  const ok=new Set((S.ok||[]).map(a=>a.join())),out=[],P=S.parts;
  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(ok.has(P[i].id+','+P[j].id)||P[i].tool||P[j].tool||P[i].grp&&P[i].grp===P[j].grp)continue;const n=overlap(P[i],P[j]);
   if(!n)continue;const p=P[i],q=P[j],b=box([p]).intersect(box([q])),z=b.getSize(V(0,0,0)),at=b.getCenter(V(0,0,0)),shp=real(p)||real(q);
-  if(shp){let c=0;const K=14,sum=V(0,0,0),t=V(0,0,0);for(let x=0;x<K;x++)for(let y=0;y<K;y++)for(let w=0;w<K;w++){t.set(b.min.x+z.x*(x+.5)/K,b.min.y+z.y*(y+.5)/K,b.min.z+z.z*(w+.5)/K);if(within(p,toU(p,t))&&within(q,toU(q,t))){c++;sum.add(t)}}if(!c)continue;at.copy(sum.multiplyScalar(1/c))}
+  if(shp){let c=0;const K=14,sum=V(0,0,0),t=V(0,0,0);for(let x=0;x<K;x++)for(let y=0;y<K;y++)for(let w=0;w<K;w++){t.set(b.min.x+z.x*(x+.5)/K,b.min.y+z.y*(y+.5)/K,b.min.z+z.z*(w+.5)/K);if(within(p,toU(p,t))&&within(q,toU(q,t))){c++;sum.add(t)}}if(!c||c<8&&(S.cuts||[]).some(k=>k.in===p.id&&k.by===q.id||k.in===q.id&&k.by===p.id))continue;at.copy(sum.multiplyScalar(1/c))}
   out.push({p,q,n:shp?0:n,b,at,flat:!shp&&[p,q].every(o=>!(o.rx||o.ry||o.rz))})}
  return out;
 }

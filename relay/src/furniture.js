@@ -136,7 +136,7 @@ ${VOICE}`;
 
 // ---------- building without a form ----------
 
-const MATS = [...WOODS, 'Black steel', 'Steel', 'Brass', 'Glass', 'Grey wool cushion', 'Linen cushion', 'Tan leather cushion'];
+const MATS = [...WOODS, 'Black steel', 'Steel', 'Brass', 'Glass', 'Grey wool cushion', 'Linen cushion', 'Tan leather cushion', 'Yellow paint', 'Orange paint', 'Pink paint', 'Brown paint', 'Light green paint', 'Light blue paint'];
 const copies = { mirror: pick('none', 'x', 'z', 'both'), repeat: int, stepX: int, stepY: int, stepZ: int };
 const BUILD_FORMAT = {
   type: 'json_schema',
@@ -144,7 +144,9 @@ const BUILD_FORMAT = {
     title: text, note: text, possible: bool,
     width: int, height: int, depth: int, wall: bool,
     parts: { type: 'array', items: { anyOf: [
-      obj({ type: pick('board'), name: text, wood: pick(...MATS), x: int, y: int, z: int, w: int, h: int, d: int, corner: int, bend: int, bendTo: pick('none', 'left', 'right', 'up', 'down', 'front', 'back'), ...copies }),
+      obj({ type: pick('board'), name: text, wood: pick(...MATS), x: int, y: int, z: int, w: int, h: int, d: int, corner: int, bend: int, bendTo: pick('none', 'left', 'right', 'up', 'down', 'front', 'back'),
+        outline: { type: 'array', items: obj({ u: int, v: int }) }, smooth: bool,
+        holes: { type: 'array', items: obj({ shape: pick('rectangle', 'slot', 'oval', 'half circle', 'heart', 'star'), u: int, v: int, w: int, h: int }) }, ...copies }),
       obj({ type: pick('stick'), section: pick('round', 'square'), name: text, wood: pick(...MATS), dia: int, wide: int, x1: int, y1: int, z1: int, x2: int, y2: int, z2: int, ...copies }),
       obj({ type: pick('front'), opens: pick('door left', 'door right', 'drawer', 'lid', 'flap'), name: text, wood: pick(...MATS), x: int, y: int, z: int, w: int, h: int, d: int, knob: bool, ...copies }),
     ] } },
@@ -161,6 +163,8 @@ SPACE. All numbers are whole millimetres. 1 cm = 10 mm.
 
 PARTS. Three types:
 - board: a straight piece along the axes. x,y,z is its left, bottom, front corner; w (left-right), h (up), d (front-back) its size. An upright side is w 18, h tall. A shelf is h 18. "corner" rounds the four corners of its large face, in mm; half the shorter side gives a circle or a half-round end. "bend" bows it by that many mm at the middle towards bendTo, for a curved backrest or a hollow seat; 0 and "none" for straight.
+  "outline" saws the board to any shape: the corner points of its large face in order, in mm from the board's own corner, 4 to 24 points. For a board that stands facing you, u goes right and v up. For a side panel, u goes back and v up. For a board that lies flat, u goes right and v back. The points go from 0 to the full size of the board, so the shape fills it. "smooth" true draws a soft curve through the points, false straight lines between them. Leave outline empty for a plain board.
+  "holes" go right through: u,v is the middle of the hole, w,h its size. A slot has round ends. Good for hand holes, openings and decoration.
 - stick: a rod or beam between two points, from x1,y1,z1 to x2,y2,z2, measured along its middle line. The only way to make something lean: splayed legs, crossed legs, ladder sides, a leaning back. section "round" with thickness dia, or "square" with dia (front-back) and wide (left-right). For round, set wide equal to dia.
 - front: a part that opens. x,y,z,w,h are the front itself. "door left" has its hinge on the left. For doors, "lid" and "flap" d is the thickness, 18. "drawer": d is the depth of the whole drawer behind the front; the box and runners are made for you, so do not list them. "lid" lies flat on top and opens at the back. "flap" folds down. A front lies in front of the cabinet: put it at z 0 with d 18 and start the sides, shelves and bottom at z 18. knob true gives it a knob.
 
@@ -179,6 +183,8 @@ GOOD FURNITURE
 - Usual heights: seat 440, table 740, desk 740, counter 900, coffee table 420, bed slats 250 to 350 from the floor, 900 free above a lower bunk, guard rail 300 above an upper mattress. Mattresses are 900 x 2000 for one and 1600 or 1800 x 2000 for two.
 - Beds are drawn with their slats, 90 wide with gaps under 70, resting on ledgers fixed to the side rails. Do not draw mattresses. Sofas and easy chairs get cushion boards with corner 40.
 - Make it look like what they asked for. That matters most: if they want a round back, a hexagon or a wave, find the parts that show it. Use as few parts as do it well, usually 5 to 30 entries. Name them in the visitor's language, each kind of part with its own short name.
+- When it should look like something, such as an animal, a house, a cloud or a car: the silhouette and the colour do the work. Make a front board, 18 to 20 thick, with that outline, smooth, in a fitting paint, as wide and high as the whole piece. Exaggerate what makes the thing easy to recognise (a frog: two round bumps for eyes on top, a very wide mouth, a broad body). Cut openings in it with holes. Put eyes, spots and the like on it as thin boards 8 thick with corner half their size, each layer in front of the last: white disc, then a smaller black one before it. Leave room for these in front, so the front board starts at z 16. Behind it goes a plain box with sides, bottom, shelf, top and back that stays hidden inside the silhouette and does the carrying. The outline may get wavy, but its lowest part is flat on the floor.
+- For a child: rounded corners, low, nothing that tips.
 - Danish and mid-century: oak, teak, walnut or beech, round legs leaning outwards, slim parts, soft corners. Rustic: pine, thick square parts. Industrial: Black steel sticks 25 square and oak boards.
 - wall true for things that hang on the wall. Then y 0 is the lowest point of the piece, and nothing needs to reach the floor.
 
@@ -190,6 +196,9 @@ board "Top step" x 0 y 428 z 180 w 400 h 22 d 200, corner 15
 board "Low step" x 0 y 206 z 0 w 400 h 22 d 190, corner 15
 board "Back rail" x 22 y 320 z 358 w 356 h 80 d 22
 board "Low rail" x 22 y 100 z 60 w 356 h 80 d 22
+
+EXAMPLE of an outline, a cat for a shelf that is 500 wide and 700 high, half of it then mirrored by you with u = 500 - u:
+outline 250,0  60,0  30,40  25,300  40,480  50,690  150,600  250,590  350,600  450,690  460,480  475,300  470,40  440,0  smooth false (true would round off the ears)
 
 Work out the main sizes, then the parts from the floor up, and check each part: what does it stand on, and what does it touch at each end?
 
@@ -251,12 +260,12 @@ const BJARNE = {
   },
 };
 
-const MAX_LIST = 12000;               // characters of a parts list sent back by the page
+const MAX_LIST = 16000;               // characters of a parts list sent back by the page
 
 function readBuild(body) {
   const ask = body.ask.trim();
   const from = plan(body.from, MAX_LIST);
-  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts (fields left out are 0 or "none"):\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change:\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
+  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts (fields left out are 0, "none", false or empty):\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change:\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
   const tried = plan(body.plan, MAX_LIST);
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 400)}`);

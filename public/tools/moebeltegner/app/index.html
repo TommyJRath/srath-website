@@ -1766,16 +1766,16 @@ async function askPlan(ask,from){
 let lastPlan=null;
 if(AI_ON){
  const box=document.createElement('section');box.id='ai';box.className='all';box.dataset.in='design';
- box.innerHTML='<div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><p class="soft">Trial. Your text is sent to Claude, an AI by Anthropic. Check sizes and strength yourself before you build.</p>';
+ box.innerHTML='<div class="aihead"><img src="beaver.svg" alt="" width="64" height="70"><p id="ai-say" role="status"></p></div><textarea id="ai-ask" rows="3" maxlength="400" aria-label="Describe the furniture" placeholder="A low TV bench in oak, 160 cm wide, with two drawers and an open shelf in the middle"></textarea><div class="row"><button id="ai-go" class="go">Draw it</button><button id="ai-change" hidden>Change this one</button></div><p class="soft" id="ai-more" hidden></p><p class="soft">Trial. Your text is sent to Claude, an AI by Anthropic. Check sizes and strength yourself before you build.</p>';
  $('warn').after(box);const any=l=>l[Math.random()*l.length|0],hello='Bjarne here. Beaver, carpenter. What are we building?',tell=t=>$('ai-say').textContent=t;tell(hello);
  const run=async change=>{
   const ask=$('ai-ask').value.trim();if(ask.length<4){tell('I need a bit more than that. What is it for, and how big?');$('ai-ask').focus();return}
-  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');tell(any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
+  for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');$('ai-more').hidden=true;tell(any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
   try{
    const{plan,faults}=await askPlan(ask,change?lastPlan:null);
    if(plan.kind==='none'){tell(plan.note||'I can’t draw that one. I’m best at cabinets, shelves, tables, benches, chairs and beds.');return}
    const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;touched=false;fit();redraw();$('ai-change').hidden=false;
-   tell((plan.note||'Here you are.')+(faults.length?' I had to adjust some sizes to make it fit.':'')+' (Undo brings your last drawing back.)');
+   tell(plan.note||'Here you are.');$('ai-more').textContent=(faults.length?'Some sizes were adjusted so the parts fit. ':'')+'Undo brings your last drawing back.';$('ai-more').hidden=false;
   }catch(e){console.warn(e);tell(e.say||'That one split on me. Try again in a moment, or describe it another way.')}
   finally{for(const b of['ai-go','ai-change'])$(b).disabled=false;box.classList.remove('busy')}
  };

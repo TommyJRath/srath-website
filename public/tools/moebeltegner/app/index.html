@@ -473,10 +473,42 @@ function planFaults(p){
   if(c.shape==='round'&&Math.abs(c.width-c.depth)>5)f.push('A round table has the same width and depth.');
   if(c.shape==='round'&&c.width<450)f.push('A round table must be at least 450 mm across.');
  }
- if(p.kind==='seat'){if(!(c.seatHeight>=200&&c.seatHeight<=800))f.push('seatHeight must be between 200 and 800 mm.');if(c.back&&c.height<c.seatHeight+150)f.push('With a backrest, height must be at least 150 mm more than seatHeight.');if(c.arms&&c.seatHeight>600)f.push('Armrests fit seats up to 600 mm high.')}
+ if(p.kind==='seat'&&c.style==='curved'){if(c.width<400||c.width>800)f.push('A seat with style "curved" is a chair for one: width 400 to 800 mm. Use style "square" for benches and sofas.');if(c.depth<400||c.depth>700)f.push('With style "curved", depth must be 400 to 700 mm.');if(c.arms)f.push('Style "curved" cannot have armrests. Set arms to false, or use style "lounge" or "square".')}
+ if(p.kind==='seat'&&c.style==='lounge'&&(c.width<560||c.width>1300))f.push('With style "lounge", width must be 560 to 1300 mm.');
+ if(p.kind==='seat'&&c.style!=='lounge'){if(!(c.seatHeight>=200&&c.seatHeight<=800))f.push('seatHeight must be between 200 and 800 mm.');if(c.back&&c.height<c.seatHeight+150)f.push('With a backrest, height must be at least 150 mm more than seatHeight.');if(c.arms&&c.seatHeight>600)f.push('Armrests fit seats up to 600 mm high.')}
  if(!f.length&&p.extras?.length){try{const{c,o}=planBody(p);f.push(...dress({...p,[p.kind]:c},o.parts).f)}catch(e){}}
  return f;
 }
+/* Round sticks between two points [left, floor, front], and the holes they sit in. */
+const sticks=(w,cuts)=>({stick:(n,a,b,dia)=>{const d=V(b[0]-a[0],b[1]-a[1],a[2]-b[2]),h=r1(d.length());d.normalize();const p=P(n,(a[0]+b[0]-dia)/2,(a[1]+b[1]-h)/2,(a[2]+b[2]-dia)/2,dia,h,dia,w,{cut:1,cor:Array(4).fill(dia/2)});p.rz=Math.asin(-d.x)/R;p.rx=Math.atan2(d.z,d.y)/R;return p},into:(p,...q)=>q.forEach(c=>cuts.push({...keepCut(p,c),polys:polys(c)}))});
+const SEATS={
+ /* Round, leaning legs, a shaped seat and a bent backrest on spindles. */
+ curved(c,w){
+  const cuts=[],{stick,into}=sticks(w,cuts),W=c.width,D=c.depth,sh=c.seatHeight,X=W/2,k=W/520,sd=D-37,q=sd/430,H=Math.max(c.height,sh+200),on=(a,b,y)=>{const t=(y-a[1])/(b[1]-a[1]);return a.map((v,i)=>v+(b[i]-v)*t)},bh=90,bd=Math.min(130,100*k),T=34,qr=(W*W/4+bd*bd)/(2*bd),C=qr+T/2,bz=x=>D-T/2-C+Math.sqrt(C*C-x*x);
+  const sw=460*k,seat=P('Seat',X-sw/2,sh-34,0,sw,34,sd,w,{cut:1,cor:[70,70,90,90],arc:[-12,0,-25,0]}),parts=[seat],legs=[],fix=[],pin=fixer(fix),back=c.back?P('Backrest',0,H-bh,D-bd-T,W,bh,bd+T,w,{bend:{d:bd,l:0,t:2,dir:1}}):null;if(back)parts.push(back);
+  for(const s of[-1,1]){
+   const leg=(n,x0,z0,x1,z1)=>{const a=[X+s*x0*k,0,z0*q],b=[X+s*x1*k,sh-12,z1*q],l=Math.hypot(...a.map((v,i)=>v-b[i]));a[1]=18*Math.hypot(a[0]-b[0],a[2]-b[2])/l;return[a,b,stick(n,a,b,36)]},[fa,fb,F]=leg('Front leg',180,50,145,80),[ba,bb,B]=leg('Back leg',180,385,140,330),y=sh*.42,e=on(fa,fb,y),g=on(ba,bb,y),m=8/Math.hypot(...g.map((v,i)=>v-e[i])),t=stick('Side stretcher',e.map((v,i)=>v-(g[i]-v)*m),g.map((v,i)=>v+(v-e[i])*m),24);
+   into(seat,F,B);into(F,t);into(B,t);parts.push(F,B,t);
+   for(const[l,a,b]of[[F,fa,fb],[B,ba,bb]]){pin('dowel',l,0,s<0?0:1,l.h*(y-a[1])/(b[1]-a[1]),18,6,36,36);pin('screw',seat,1,1,b[0]-seat.x,b[2],4.5,50)}legs.push([e,g,t]);
+   if(back){const p=stick('Back post',[X+s*170*k,sh-22,370*q],[X+s*185*k,H-53,bz(185*k)],22);into(seat,p);into(back,p);parts.push(p)}
+  }
+  const mid2=([a,b])=>a.map((v,i)=>(v+b[i])/2),x=stick('Cross stretcher',mid2(legs[0]),mid2(legs[1]),16);into(legs[0][2],x);into(legs[1][2],x);parts.push(x);
+  if(back){const n=lim(c.slats,1,7,3),st=370*k/(n+1);for(let i=0;i<n;i++){const u=(i-(n-1)/2)*st,p=stick('Spindle',[X+u*.75,sh-22,(398-28*(u/(170*k))**2)*q],[X+u,H-53,bz(u)],16);into(seat,p);into(back,p);parts.push(p)}}
+  if(c.cushion)parts.push(P('Seat cushion',X-sw*.43,sh,14,sw*.86,40,340*q-14,'Grey wool cushion',{cut:1,cor:[60,60,60,60]}));
+  return{parts,fix,cuts}},
+ /* A low chair with armrests: the seat leans 8 degrees and the back 20. Only the width can be chosen. */
+ lounge(c,w){
+  const cuts=[],{stick,into}=sticks(w,cuts),W=c.width,X=W/2,o=X-46,u=o-75,plane2=(o,deg)=>({c:Math.cos(deg*R),n:Math.sin(deg*R),o}),A=plane2([330,60],8),seatAt=(b,u)=>[A.o[0]-b*A.n+u*A.c,A.o[1]+b*A.c+u*A.n],B=plane2(seatAt(532,-27),20),backAt=(t,n)=>[B.o[0]+t*B.c-n*B.n,B.o[1]+t*B.n+n*B.c];
+  const block=(n,x,[y,z],W,H,D,deg,mat,more)=>P(n,r1(x-W/2),r1(y-H/2),r1(z-D/2),W,H,D,mat,{rx:-deg,...more}),front=block('Front cross rail',X,seatAt(60,-30),2*o,50,26,8,w),rear=block('Back cross rail',X,seatAt(532,-30),2*o,50,44,8,w);
+  const slats=[115,205,295,385,475].map(b=>block('Seat slat',X,seatAt(b,-16),2*o,32,56,8,w,{bend:{d:18,l:0,t:1,dir:-1}})),rests=[230,330,430].map(t=>block('Back slat',X,backAt(t,15),2*u,50,44,20,w,{bend:{d:30,l:0,t:2,dir:1}})),crest=block('Top rail',X,backAt(580,7.9),2*u+90,80,75,20,w,{bend:{d:45,l:0,t:2,dir:1}}),parts=[],fix=[],pin=fixer(fix);
+  for(const s of[-1,1]){
+   const x=X+s*o,rail=block('Side rail',x,seatAt(288.5,-30),20,60,593,8,w),fl=stick('Front leg',[x,1.3,40],[x,556,78],36),bl=stick('Back leg',[x,3,668],[x,556,572],36),arm=P('Armrest',x-40+s*6,540,16,80,26,620,w,{cut:1,cor:[40,40,24,24]}),up=stick('Back upright',[X+s*u,...backAt(-15,0)],[X+s*u,...backAt(582,0)],24);
+   into(fl,rail);into(bl,rail);into(arm,fl,bl);into(rail,front,rear,...slats);into(rear,up);into(up,...rests);into(crest,up);parts.push(arm,fl,bl,rail,up);
+   const e=s<0?0:1;pin('dowel',bl,0,e,223,18,8,36,36);for(const d of[-13,13]){pin('dowel',fl,0,e,300+d,18,8,36,36);pin('screw',rail,0,e,30+d,68,5,60);pin('screw',rail,0,e,30+d,540,5,60)}pin('screw',arm,1,1,40-s*6,62,4.5,50);pin('screw',arm,1,1,40-s*6,556,4.5,50);pin('screw',rear,2,1,o+s*u,33,4.5,40);
+  }
+  parts.push(front,rear,...slats,...rests,crest);if(c.cushion){const m=[45,45,45,45],v='Grey wool cushion';parts.push(block('Seat cushion',X,seatAt(258,55),2*o-70,110,500,8,v,{cut:1,cor:m}),block('Back cushion',X,backAt(327,-62),2*o-100,385,100,20,v,{cut:2,cor:m}))}
+  return{parts,fix,cuts}}
+};
 const PLANS={
  cabinet(c,w,fw,tw=w){
   const{parts,fix,join:j0,add,disc,drawer,door,knob}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{T,W,H,D,b,plinth,cols}=cabinetGrid(c),closed=cols.some(k=>k.cells.some(e=>e.front!=='none')),z=closed?T:0,dz=D-z-6,ys=plinth?0:b,ply=/paint|melamine/i.test(w)?w:'Birch plywood',km=c.handles==='none'?null:/Walnut|Smoked|Cherry|Teak|paint/.test(fw)?'Brass':'Black steel',n=cols.length;
@@ -517,6 +549,7 @@ const PLANS={
   if(c.cushion)add('Cushion',10,H,10,W-20,60,D-20,'Grey wool cushion',{cut:1,cor:Array(4).fill(Math.min(40,D/6))});
   return{parts,fix,cuts}},
  seat(c,w){
+  if(Object.hasOwn(SEATS,c.style))return SEATS[c.style](c,w);
   const k=kit(),{parts,fix,add,at}=k,join=(...a)=>{try{k.join(...a)}catch(e){}},W=c.width,D=c.depth,sh=c.seatHeight,wide=W>1100,s=wide?50:40,T=wide?26:20,H=c.back?Math.max(c.height,sh+150):sh,arm=c.arms?Math.min(sh+230,H-(c.back?60:-230)):0,y=sh-T,a=Math.min(70,y*.25),R2=W-s;
   const lg=(n,x,z,h)=>add(n,x,0,z,s,h,s,w),fz=0,bz=D-s,fh=arm||y,F=[lg('Front leg',0,fz,fh),lg('Front leg',R2,fz,fh)],B=[lg('Back leg',0,bz,c.back?H:arm||y),lg('Back leg',R2,bz,c.back?H:arm||y)];
   const cr=(n,yy,zz,h,t)=>add(n,s,yy,zz,W-2*s,h,t,w),fr=cr('Front rail',y-a,fz+s/2-10,a,20),br=cr('Back rail',y-a,bz+s/2-10,a,20),sd=[s/2-10,R2+s/2-10].flatMap(x=>[[y-a,a,'Side rail'],[y*.35,30,'Stretcher']].map(([yy,h,n])=>add(n,x,yy,s,20,h,D-2*s,w)));

@@ -236,8 +236,11 @@ GOOD FURNITURE
 - Beds are drawn with their slats, 90 wide with gaps under 70, resting on ledgers fixed to the side rails. Do not draw mattresses. Sofas and easy chairs get cushion boards with corner 40.
 - Make it look like what they asked for. That matters most: if they want a round back, a hexagon or a wave, find the parts that show it. Use as few parts as do it well, usually 5 to 30 entries. Name them in the visitor's language, each kind of part with its own short name.
 - When it should look like something, such as an animal, a house, a cloud or a car: the silhouette and the colour do the work. Make a front board, 18 to 20 thick, with that outline, smooth, in a fitting paint, as wide and high as the whole piece. Exaggerate what makes the thing easy to recognise (a frog: two round bumps for eyes on top, a very wide mouth, a broad body). Cut openings in it with holes. Put eyes, spots and the like on it as thin boards 8 thick with corner half their size, each layer in front of the last: white disc, then a smaller black one before it. Leave room for these in front, so the front board starts at z 16. Behind it goes a plain box with sides, bottom, shelf, top and back that stays hidden inside the silhouette and does the carrying. The outline may get wavy, but its lowest part is flat on the floor.
+- It must still work. A bookcase or shelf has to be open where the books go in: put the animal BEHIND the shelves as a tall back board that shows above and beside them, or saw both side panels into its shape, or cut large openings in the front, one at each shelf. A closed front is only for a chest or a box.
+- Choose the view that people know best. Frog, cat, owl, bear, pig: from the front. Elephant, dinosaur, horse, whale, crocodile, bird, fish, car: from the side, with the head at one end. An elephant from the side: a big round body, a head at one end with a thick trunk that hangs down in front to near the floor, two thick legs, and an ear as its own half-round board on the head.
 - For a child: rounded corners, low, nothing that tips.
 - Danish and mid-century: oak, teak, walnut or beech, round legs leaning outwards, slim parts, soft corners. Rustic: pine, thick square parts. Industrial: Black steel sticks 25 square and oak boards.
+- Danish words: stumtjener = coat stand, a pole about 175 cm with pegs near the top and wide feet (umbrellas stand in a ring or tray low on it); knagerække = coat rack on the wall; køjeseng = bunk bed; skammel or puf = footstool; slagbænk = bench with a lid and storage; chatol = secretary desk; amagerhylde = small wall shelf with shaped sides; sminkebord = dressing table; entré = hallway; hems = loft bed.
 - wall true for things that hang on the wall. Then y 0 is the lowest point of the piece, and nothing needs to reach the floor.
 
 EXAMPLE. A step stool, 400 wide, 450 high, 380 deep:
@@ -318,7 +321,7 @@ const MAX_LIST = 16000;               // characters of a parts list sent back by
 function readBuild(body) {
   const ask = body.ask.trim();
   const from = listText(body.from);
-  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts:\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change:\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
+  const messages = [{ role: 'user', content: from ? `This is the piece on the drawing board, as a list of parts:\n${from}\n\nChange it as described here. Keep all other parts as they are, give the complete new list, and let note be only about the change. Everything in the drawing is in the list, openings too (hole=):\n${ask}${language(ask)}` : `Furniture to design:\n${ask}${language(ask)}` }];
   const tried = listText(body.plan);
   if (tried && Array.isArray(body.faults) && body.faults.length) {
     const faults = body.faults.filter((f) => typeof f === 'string').slice(0, 8).map((f) => `- ${f.slice(0, 400)}`);

@@ -509,6 +509,30 @@ const SEATS={
   parts.push(front,rear,...slats,...rests,crest);if(c.cushion){const m=[45,45,45,45],v='Grey wool cushion';parts.push(block('Seat cushion',X,seatAt(258,55),2*o-70,110,500,8,v,{cut:1,cor:m}),block('Back cushion',X,backAt(327,-62),2*o-100,385,100,20,v,{cut:2,cor:m}))}
   return{parts,fix,cuts}}
 };
+const BEDS={
+ /* Slim frame, round leaning legs set in under it, and a bent headboard on spindles, like the curved chair. */
+ danish(c,w){
+  const cuts=[],{parts,fix,add,show,join:j0}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{stick,into}=sticks(w,cuts),mw=c.width,ml=c.length,T=28,h=110,y=210,W=mw+2*T+8,L=ml+T+48,hb=c.headboard>0?lim(c.headboard,650,1300,880):0;
+  const foot=add('Foot rail',0,y,0,W,h,T,w),head=add('Head rail',0,y,L-40,W,h,40,w),sd=[0,W-T].map(x=>add('Side rail',x,y,T,T,h,L-40-T,w));for(const q of sd)for(const e of[foot,head])join(e,q,'dowel',10,60,{n:2,inset:28,dep:e===head?28:18});
+  const lg=[T,W-T-30].map(x=>add('Ledger',x,y+10,T,30,30,L-40-T,'Pine'));lg.forEach((g,i)=>join(sd[i],g,'screw',4.5,50,{n:8,inset:80}));
+  const run=L-40-T,ns=Math.round(run/145),st=(run-90)/(ns-1);for(let i=0;i<ns;i++){const q=add('Bed slat',T+2,y+40,Math.round(T+st*i),W-2*T-4,20,90,'Pine');for(const g of lg)join(q,g,'screw',4,40,{n:1})}
+  const bears=[.14,.8].map(k=>add('Cross bearer',3,y-60,Math.round(L*k),W-6,60,70,w));for(const b of bears)for(const q of sd)join(b,q,'dowel',10,80,{n:1,dep:40});
+  if(mw>1000){const m=add('Middle beam',W/2-25,y-30+0,T,50,70,L-40-T,'Pine');for(const b of bears)into(b,m);for(const e of[foot,head])join(e,m,'screw',5,80,{n:1});const p=add('Middle leg',W/2-22,0,Math.round(L*.47),44,y-30,44,w,{cut:1,cor:[22,22,22,22]});join(m,p,'dowel',10,60,{n:1,dep:30})}
+  bears.forEach((b,i)=>{for(const s of[-1,1]){const z=b.z+35,q=stick('Leg',[W/2+s*(W/2-75),8,z+(i?35:-35)],[W/2+s*(W/2-130),y-12,z],46);into(b,q);parts.push(q)}});
+  if(hb){const X=W/2,bw=W-60,D=L+75,bd=60,t=32,bh=95,qr=(bw*bw/4+bd*bd)/(2*bd),C=qr+t/2,bz=x=>D-t/2-C+Math.sqrt(C*C-x*x),top=add('Headboard rail',30,hb-bh,D-bd-t,bw,bh,bd+t,w,{bend:{d:bd,l:0,t:2,dir:1}}),n=Math.max(3,Math.round(bw/150)),gap=(bw-110)/(n-1);
+   for(let i=0;i<n;i++){const u=-(bw-110)/2+gap*i,e=i===0||i===n-1,q=stick(e?'Headboard post':'Spindle',[X+u*.97,y+h-45,L-20],[X+u,hb-bh+50,bz(u)],e?30:18);into(head,q);into(top,q);parts.push(q)}}
+  bedding(show,T+4,y+60,T+4,mw,ml);return{parts,fix,cuts}},
+ /* A low platform: a flat edge around the mattress, on a base set far in, so it seems to float. */
+ platform(c,w){
+  const{parts,fix,add,show,join:j0}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},mw=c.width,ml=c.length,E=110,W=mw+2*E+6,L=ml+E+46,dark=/Black|Walnut|Smoked/.test(w)?w:'Smoked oak',in2=230,y=170,Y=y+22,hb=c.headboard>0?lim(c.headboard,500,1200,750):0;
+  const bs=[in2,W-in2-30].map(x=>add('Base side',x,0,in2,30,y,L-in2*2,dark)),be=[in2,L-in2-30].map(z=>add('Base end',in2+30,0,z,W-2*in2-60,y,30,dark));for(const q of bs)for(const e of be)join(q,e,'screw',5,70,{n:2,inset:35});
+  if(mw>1000){const m=add('Middle beam',W/2-20,0,in2+30,40,y,L-2*in2-60,'Pine');for(const e of be)join(e,m,'screw',5,70,{n:2,inset:35})}
+  const run=L-70,ns=Math.round(run/140),st=(run-95)/(ns-1);const sl=[];for(let i=0;i<ns;i++){const q=add('Bed slat',30,y,Math.round(30+st*i),W-60,22,95,'Pine');sl.push(q);for(const b of bs)join(q,b,'screw',4.5,50,{n:1})}
+  const f=add('Foot edge',0,Y,0,W,38,E,w),hd=add('Head edge',0,Y,L-40,W,38,40,w),ed=[0,W-E].map(x=>add('Side edge',x,Y,E,E,38,L-40-E,w));for(const q of ed){join(f,q,'dowel',10,60,{n:2,inset:28,dep:30});join(hd,q,'dowel',10,50,{n:2,inset:28,dep:22});sl.forEach((k,i)=>i%2||join(k,q,'screw',4,45,{n:1}))}for(const k of[sl[0]])join(k,f,'screw',4,45,{n:4});
+  if(hb){const b=add('Headboard',0,80,L,W,hb-80,28,w,{cut:2,cor:[0,0,45,45]});join(b,hd,'screw',5,60,{n:6});const k=add('Head bearer',in2,y-70,L-40,W-2*in2,92,40,dark);join(b,k,'screw',5,60,{n:5});join(hd,k,'dowel',10,60,{n:4,dep:25})}
+  bedding(show,E+3,Y,E+3,mw,ml);return{parts,fix}}
+};
+const bedding=(show,x,y,z,mw,ml)=>{show('Mattress',x,y,z,mw,180,ml-4,'Linen cushion',{cut:1,cor:[40,40,40,40]});const n=mw>1200?2:1,p=Math.min(680,mw/n-60);for(let i=0;i<n;i++)show('Pillow',x+mw*(i+.5)/n-p/2,y+180,z+ml-440,p,110,380,'Grey wool cushion',{cut:1,cor:[60,60,60,60]})};
 const PLANS={
  cabinet(c,w,fw,tw=w){
   const{parts,fix,join:j0,add,disc,drawer,door,knob}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{T,W,H,D,b,plinth,cols}=cabinetGrid(c),closed=cols.some(k=>k.cells.some(e=>e.front!=='none')),z=closed?T:0,dz=D-z-6,ys=plinth?0:b,ply=/paint|melamine/i.test(w)?w:'Birch plywood',km=c.handles==='none'?null:/Walnut|Smoked|Cherry|Teak|paint/.test(fw)?'Brass':'Black steel',n=cols.length;
@@ -563,6 +587,7 @@ const PLANS={
   if(c.cushion)add('Seat cushion',arm?s+4:4,sh,4,(arm?W-2*s:W)-8,60,(c.back?bz:D)-8,'Grey wool cushion',{cut:1,cor:[30,30,30,30]});
   return{parts,fix}},
  bed(c,w){
+  if(Object.hasOwn(BEDS,c.style))return BEDS[c.style](c,w);
   const k=kit(),{parts,fix,add,show}=k,join=(...a)=>{try{k.join(...a)}catch(e){}},mw=c.width,ml=c.length,W=mw+120,hb=c.headboard>0?lim(c.headboard,500,1400,950):330,post=(x,z,h)=>add('Post',x,0,z,60,h,60,w),p=[post(0,0,330),post(W-60,0,330),post(0,ml+60,hb),post(W-60,ml+60,hb)],side=x=>add('Side rail',x,150,60,30,180,ml,w),L=side(15),Q=side(W-45),cross=(n,z,y,h)=>add(n,60,y,z,mw,h,30,w),foot=cross('Foot rail',15,150,180),head=cross('Head rail',ml+75,150,180),tr=hb>450?cross('Headboard top rail',ml+75,hb-100,90):null;
   p.forEach((q,i)=>{join(q,i%2?Q:L,'dowel',12,70,{n:3,inset:35,dep:30});join(q,i>1?head:foot,'dowel',12,70,{n:2,inset:62,dep:30});if(tr&&i>1)join(q,tr,'dowel',12,70,{inset:25,dep:30})});
   if(tr){const gap=hb-100-330;if(c.style==='panel'){const s=add('Headboard panel',60,330,ml+81,mw,gap,18,w);for(const q of[head,tr])join(q,s,'dowel',8,50,{n:6,dep:25});}else{const n=Math.round(mw/170);for(let i=0;i<n;i++){const s=add('Headboard slat',Math.round(60+mw*(i+.5)/n-45),330,ml+80,90,gap,20,w);join(head,s,'dowel',10,60,{inset:25,dep:30});join(tr,s,'dowel',10,60,{inset:25,dep:30})}}}
@@ -644,7 +669,7 @@ function freeBuild(p){
    if(o.opens==='drawer'){const dep=Math.max(100,o.d),bx=o.x+32,bw=o.w-64,by=o.y+16,bh=Math.max(40,o.h-40),z1=o.z+18,ply='Birch plywood';q=add(o.name,o.x,o.y,o.z,o.w,o.h,18,o.wood,{move:{k:'slide',ax:2,dir:-1,dist:Math.round(dep*.7)}});const m=follow(q);
     if(bw>60){const A=add('Drawer side',bx,by,z1,12,bh,dep-18,ply,m),B=add('Drawer side',bx+bw-12,by,z1,12,bh,dep-18,ply,m),C=add('Drawer inner front',bx+12,by,z1,bw-24,bh,12,ply,m),E=add('Drawer back',bx+12,by,z1+dep-30,bw-24,bh,12,ply,m),G=add('Drawer bottom',bx+12,by,z1+12,bw-24,9,dep-42,ply,m);for(const s of[A,B]){join(s,C,'screw',3,30,{inset:bh*.28});join(s,E,'screw',3,30,{inset:bh*.28});join(s,G,'nail',1.5,25,{n:3,inset:50})}join(C,q,'screw',3.5,25,{inset:50});info.push({A,B,dep,by,bh,z1})}
     if(o.knob!==false)for(const x of o.w>600?[.2,.8]:[.5])knob(q,o.x+o.w*x,o.y+o.h/2,pull)}
-   else{const lid=o.opens==='lid',flap=o.opens==='flap',e=o.opens==='door right'?1:-1;q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood,{move:lid?{k:'swing',edge:[2,1],side:1,t:1,ang:80}:flap?{k:'swing',edge:[1,-1],side:-1,t:2,ang:90}:{k:'swing',edge:[0,e],side:-1,t:2,ang:95}});if(!lid&&o.knob!==false)knob(q,flap?o.x+o.w/2:e<0?o.x+o.w-45:o.x+45,flap?o.y+o.h-40:o.y+o.h/2,pull)}}
+   else{const lid=o.opens==='lid',flap=o.opens==='flap',e=o.opens==='door right'?1:-1;q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood,{move:lid?{k:'swing',edge:[2,1],side:1,t:1,ang:80}:flap?{k:'swing',edge:[1,-1],side:-1,t:2,ang:90}:{k:'swing',edge:[0,e],side:-1,t:2,ang:80}});if(!lid&&o.knob!==false)knob(q,flap?o.x+o.w/2:e<0?o.x+o.w-45:o.x+45,flap?o.y+o.h-40:o.y+o.h/2,pull)}}
   else{const more={},s=[o.w,o.h,o.d],r=Math.max(0,iv(o.corner)),bi={left:[0,-1],right:[0,1],down:[1,-1],up:[1,1],front:[2,-1],back:[2,1]}[o.bendTo],bd=Math.max(0,iv(o.bend));
    q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood);still.push(q);
    if(bi&&bd>0){const t=bi[0],L=[0,1,2].filter(i=>i!==t).sort((a,b)=>s[b]-s[a])[0],d=Math.min(bd,s[L]*.45),k='xyz'[t],z='whd'[t];q[z]=s[t]+d;if(bi[1]<0)q[k]-=d;q.bend={d,l:L,t,dir:bi[1]}}

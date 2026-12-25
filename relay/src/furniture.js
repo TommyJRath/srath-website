@@ -56,7 +56,7 @@ const FORMAT = {
       item: pick('tv', 'turntable', 'speaker', 'records', 'books', 'plant', 'vase', 'bowl', 'candles', 'picture', 'laptop', 'table lamp', 'floor lamp'),
       place: pick('top left', 'top', 'top right', 'inside', 'beside'), size: int,
     }) },
-    bed: orNull(obj({ width: int, length: int, headboard: int, style: pick('slats', 'panel') })),
+    bed: orNull(obj({ width: int, length: int, headboard: int, style: pick('danish', 'platform', 'slats', 'panel') })),
   }),
 };
 
@@ -112,9 +112,11 @@ seat: chairs, armchairs, bar stools with a back, garden benches and sofas. heigh
 free: you build it yourself, part by part, in a next step. Choose this whenever the visitor asks for something specific that the forms above cannot give: another kind of furniture (bunk bed, corner sofa, coat stand, ladder shelf, wine rack, chest with a lid, folding screen, rocking chair, dressing table with a mirror, step stool, plant stand, shelf for the wall, furniture for a pet), another shape or construction (crossed legs, a hexagon, shelves in steps, drawers under a bed, a bench with a shelf on one side), or a style the form cannot show. Also when they want a change the form cannot make. Set all four parts to null, extras empty and note to "".
 - A form that meets every specific wish is better: it is quicker and tidier. An ordinary bookcase, sideboard, table, chair or bed is never free.
 
-bed: a plain square frame, for simple beds. For a bed with a special shape or style, choose free. width and length are the MATTRESS size (900 x 2000 single, 1600 or 1800 x 2000 double). headboard is its height from the floor, 700 to 1200, or 0 for none.
-
-If the wish is vague ("something nice for my hallway"), do not ask. Choose a good piece yourself, draw it, and say what you chose.
+bed: width and length are the MATTRESS size (900 x 2000 single, 1400, 1600 or 1800 x 2000 double). headboard is its height from the floor, or 0 for none. Choose a style:
+- "danish": a slim frame on round, leaning legs, with a bent headboard on thin round spindles. For Danish, Scandinavian, mid-century, light and elegant beds, and a good first choice when nothing else is said. headboard usually 880.
+- "platform": a low, wide edge around the mattress on a base set far in, so the bed seems to float, and a plain solid headboard. For modern, minimalist, Japanese and low beds. headboard usually 750.
+- "slats" or "panel": square posts with a headboard of upright slats or a flat panel. For simple, rustic and classic beds. headboard 700 to 1200.
+- Drawers under the bed, a bunk, a loft, a canopy or any other shape: choose free.
 
 none: only when it is not furniture or something for the home made of wood. Then set all four parts to null, and say in note, kindly, that you only build furniture.
 

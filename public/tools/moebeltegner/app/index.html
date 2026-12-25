@@ -454,7 +454,7 @@ function cabinetGrid(c){
  out[n-1].w=W-T-out[n-1].x;return{T,W,H,D:c.depth,b,plinth,cols:out};
 }
 function planFaults(p){
- const f=[],c=p?.[p?.kind];if(!p||p.kind==='none')return f;if(!c)return[`The "${p.kind}" part of the plan is missing.`];
+ const f=[],c=p?.[p?.kind];if(!p||p.kind==='none')return f;if(p.kind==='free')return freeFaults(p);if(!c)return[`The "${p.kind}" part of the plan is missing.`];
  for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]||{}))if(!(c[k]>=a&&c[k]<=b))f.push(`${k} is ${c[k]} mm; it must be between ${a} and ${b}.`);
  if(f.length)return f;
  if(p.kind==='cabinet'){
@@ -613,11 +613,92 @@ function dress(p,parts){
  let r2=W+90,l2=-90;list.filter(e=>place(e)==='beside').forEach((e,i)=>{const o=SHOWS[e.item](800,e.size),x=i%2?l2-o.w/2:r2+o.w/2;put(o,e.item,Math.round(x),0,Math.round(Math.max(o.d/2,D*.6)));if(i%2)l2-=o.w+60;else r2+=o.w+60});
  return{out,f};
 }
-function planBody(p){const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
+/* ---------- furniture without a recipe ----------
+   For wishes the recipes cannot meet, the assistant lists the parts itself: boards, sticks and fronts that open, with mirroring and repeats.
+   freeBuild makes parts, joints and notches from the list; freeFaults says in words what is wrong with it. */
+const FREE_MATS=[...PLAN_WOODS,'Black steel','Steel','Brass','Glass','Grey wool cushion','Linen cushion','Tan leather cushion'],iv=(v,d=0)=>Number.isFinite(+v)?Math.max(-4000,Math.min(4000,Math.round(+v))):d;
+/* Copies: first repeat along a step, then mirror across the middle of the width (x), the depth (z) or both. */
+function freeItems(f){
+ const W=iv(f.width),D=iv(f.depth),out=[],flip={left:'right',right:'left',front:'back',back:'front','door left':'door right','door right':'door left'},mir=(o,k)=>{const q={...o},T=k==='x'?W:D,s=k==='x'?'w':'d';if(o.type==='stick'){q[k+'1']=T-o[k+'1'];q[k+'2']=T-o[k+'2']}else q[k]=T-o[k]-o[s];const t=k==='x'?/left|right/:/front|back/;if(t.test(o.bendTo))q.bendTo=flip[o.bendTo];if(k==='x'&&flip[o.opens])q.opens=flip[o.opens];return q};
+ for(const r of(Array.isArray(f.parts)?f.parts:[]).slice(0,90)){if(!r||typeof r!=='object')continue;
+  const o={...r,name:String(r.name||'Part').slice(0,40),wood:FREE_MATS.includes(r.wood)?r.wood:'Oak'};for(const k of['x','y','z','x1','y1','z1','x2','y2','z2','stepX','stepY','stepZ'])o[k]=iv(r[k]);
+  if(o.type==='stick'){o.dia=lim(r.dia,5,200,30);o.wide=lim(r.wide,5,600,o.dia);if(Math.hypot(o.x2-o.x1,o.y2-o.y1,o.z2-o.z1)<10)continue}else for(const k of['w','h','d'])o[k]=Math.max(3,Math.abs(iv(r[k],20)));
+  const n=lim(r.repeat,1,40,1);for(let i=0;i<n;i++){const c={...o};for(const[a,s]of[['x',o.stepX],['y',o.stepY],['z',o.stepZ]]){if(o.type==='stick'){c[a+'1']+=s*i;c[a+'2']+=s*i}else c[a]+=s*i}
+   let l=[c];const same=(a,b)=>(a.type==='stick'?['x1','z1','x2','z2']:['x','z']).every(k=>Math.abs(a[k]-b[k])<2);if(/^(x|both)$/.test(o.mirror))l=l.flatMap(q=>{const m=mir(q,'x');return same(m,q)?[q]:[q,m]});if(/^(z|both)$/.test(o.mirror))l=l.flatMap(q=>{const m=mir(q,'z');return same(m,q)?[q]:[q,m]});out.push(...l)}
+  if(out.length>160)break}
+ return out.slice(0,160);
+}
+/* Shortens a board that runs a little into another, when that is clearly what was meant. */
+function freeTrim(l){
+ const B=l.filter(o=>o.type==='board'&&!o.bend),K=[['x','w'],['y','h'],['z','d']];
+ for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],pen=K.map(([k,s])=>Math.min(a[k]+a[s],b[k]+b[s])-Math.max(a[k],b[k]));if(pen.some(v=>v<=0))continue;
+  let best=null;for(const[p,q]of[[a,b],[b,a]])K.forEach(([k,s],n)=>{for(const lo of[true,false]){const cut=lo?q[k]+q[s]-p[k]:p[k]+p[s]-q[k];if(cut<=0||cut>=p[s]-4)continue;const c=cut/p[s];if(!best||c<best.c)best={p,k,s,lo,cut,c}}});
+  if(best&&best.c<=.3){if(best.lo)best.p[best.k]+=best.cut;best.p[best.s]-=best.cut}}
+}
+const near3=(p,q,t=1.5)=>overlap({...p,x:p.x-t,y:p.y-t,z:p.z-t,w:p.w+2*t,h:p.h+2*t,d:p.d+2*t},q)>0,vol3=p=>p.w*p.h*p.d;
+function freeBuild(p){
+ const f=p.free,cuts=[],{parts,fix,join:j0,add,follow,knob}=kit(),join=(...a)=>{try{j0(...a)}catch(e){}},{stick}=sticks('Oak',cuts),l=freeItems(f),own=new Map(),still=[],info=[];freeTrim(l);
+ for(const o of l){let q;
+  if(o.type==='stick'){let a=[o.x1,o.y1,o.z1],b=[o.x2,o.y2,o.z2];if(a[1]>b[1])[a,b]=[b,a];const L=Math.hypot(...a.map((v,i)=>v-b[i])),lift=o.dia/2*Math.hypot(a[0]-b[0],a[2]-b[2])/L;if(a[1]<lift&&b[1]-a[1]>L*.3)a[1]=lift;q=stick(o.name,a,b,o.dia);q.wood=o.wood;if(o.section==='square'){q.cor=[0,0,0,0];q.x-=(o.wide-o.dia)/2;q.w=o.wide}parts.push(q);still.push(q)}
+  else if(o.type==='front'){const pull=/Walnut|Smoked|Cherry|Teak|paint/.test(o.wood)?'Brass':'Black steel';
+   if(o.opens==='drawer'){const dep=Math.max(100,o.d),bx=o.x+32,bw=o.w-64,by=o.y+16,bh=Math.max(40,o.h-40),z1=o.z+18,ply='Birch plywood';q=add(o.name,o.x,o.y,o.z,o.w,o.h,18,o.wood,{move:{k:'slide',ax:2,dir:-1,dist:Math.round(dep*.7)}});const m=follow(q);
+    if(bw>60){const A=add('Drawer side',bx,by,z1,12,bh,dep-18,ply,m),B=add('Drawer side',bx+bw-12,by,z1,12,bh,dep-18,ply,m),C=add('Drawer inner front',bx+12,by,z1,bw-24,bh,12,ply,m),E=add('Drawer back',bx+12,by,z1+dep-30,bw-24,bh,12,ply,m),G=add('Drawer bottom',bx+12,by,z1+12,bw-24,9,dep-42,ply,m);for(const s of[A,B]){join(s,C,'screw',3,30,{inset:bh*.28});join(s,E,'screw',3,30,{inset:bh*.28});join(s,G,'nail',1.5,25,{n:3,inset:50})}join(C,q,'screw',3.5,25,{inset:50});info.push({A,B,dep,by,bh,z1})}
+    if(o.knob!==false)for(const x of o.w>600?[.2,.8]:[.5])knob(q,o.x+o.w*x,o.y+o.h/2,pull)}
+   else{const lid=o.opens==='lid',flap=o.opens==='flap',e=o.opens==='door right'?1:-1;q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood,{move:lid?{k:'swing',edge:[2,1],side:1,t:1,ang:80}:flap?{k:'swing',edge:[1,-1],side:-1,t:2,ang:90}:{k:'swing',edge:[0,e],side:-1,t:2,ang:95}});if(!lid&&o.knob!==false)knob(q,flap?o.x+o.w/2:e<0?o.x+o.w-45:o.x+45,flap?o.y+o.h-40:o.y+o.h/2,pull)}}
+  else{const more={},s=[o.w,o.h,o.d],r=Math.max(0,iv(o.corner)),bi={left:[0,-1],right:[0,1],down:[1,-1],up:[1,1],front:[2,-1],back:[2,1]}[o.bendTo],bd=Math.max(0,iv(o.bend));
+   q=add(o.name,o.x,o.y,o.z,o.w,o.h,o.d,o.wood);still.push(q);
+   if(bi&&bd>0){const t=bi[0],L=[0,1,2].filter(i=>i!==t).sort((a,b)=>s[b]-s[a])[0],d=Math.min(bd,s[L]*.45),k='xyz'[t],z='whd'[t];q[z]=s[t]+d;if(bi[1]<0)q[k]-=d;q.bend={d,l:L,t,dir:bi[1]}}
+   else if(r){const c=[0,1,2].reduce((m,i)=>s[i]<s[m]?i:m,0),m=Math.min(...s.filter((_,i)=>i!==c))/2;q.cut=c;q.cor=Array(4).fill(Math.min(r,m))}}
+  own.set(q,o)}
+ /* Runners, where a drawer has a panel on each side. */
+ for(const{A,B,dep,by,bh,z1}of info)for(const[s,left]of[[A,true],[B,false]]){const e=left?A.x:B.x+B.w,w=still.filter(q=>!q.rx&&!q.rz&&!q.bend&&q.y<by+bh/2-15&&q.y+q.h>by+bh/2+15&&q.z<z1+60&&q.z+q.d>z1+dep-60).map(q=>({q,g:left?e-q.x-q.w:q.x-e})).filter(o=>o.g>=5&&o.g<=45).sort((a,b)=>a.g-b.g)[0];if(w)join(add('Drawer runner',left?e-w.g:e,by+bh/2-15,z1+20,w.g,30,dep-60,'Steel'),w.q,'screw',4,25,{n:3,inset:50})}
+ /* Where still parts meet: notches and holes where one goes into the other, screws or dowels where they touch. */
+ SH=new Map(parts.map(q=>[q.id,polys(q)]));
+ const round=q=>own.get(q)?.type==='stick',into=[],touch=[];
+ for(let i=0;i<still.length;i++)for(let j=i+1;j<still.length;j++){const a=still[i],b=still[j];if(!near3(a,b))continue;
+  if(overlap(a,b)>.3){const aIn=round(a)!==round(b)?round(a):vol3(a)<vol3(b),t=aIn?a:b,h=aIn?b:a;cuts.push({...keepCut(h,t),polys:polys(t)});into.push([t,h])}
+  else{touch.push([a,b]);if(a.rx||a.rz||b.rx||b.rz||a.bend||b.bend)continue;const lo=q=>[q.x,q.y,q.z],k=[0,1,2].find(k=>Math.abs(lo(a)[k]+SZ(a)[k]-lo(b)[k])<1||Math.abs(lo(b)[k]+SZ(b)[k]-lo(a)[k])<1);if(k===undefined||fix.length>500)continue;
+   const[s,t]=SZ(a)[k]<=SZ(b)[k]?[a,b]:[b,a],A=SZ(s)[k],B=SZ(t)[k],run=Math.max(...plane(k).map(i=>Math.min(lo(a)[i]+SZ(a)[i],lo(b)[i]+SZ(b)[i])-Math.max(lo(a)[i],lo(b)[i]))),n=run<70?1:Math.max(2,Math.min(6,Math.round(run/220)+1));
+   if(/cushion|Glass/.test(s.wood+t.wood))continue;if(A<=10)join(s,t,'nail',1.5,A+14,{n});else if(A<=30&&B>=A+20)join(s,t,'screw',4,A+Math.min(32,Math.round(B*.6)),{n});else{const x=Math.floor(Math.min(A*.6,25)),y=Math.floor(Math.min(B*.6,25));join(s,t,'dowel',Math.min(A,B)<16?6:8,x+y,{n,dep:x})}}}
+ return{parts,fix,cuts,still,into,touch,own};
+}
+const whereIs=q=>`"${q.name}" (x ${Math.round(q.x)} to ${Math.round(q.x+q.w)}, y ${Math.round(q.y)} to ${Math.round(q.y+q.h)}, z ${Math.round(q.z)} to ${Math.round(q.z+q.d)})`;
+function freeFaults(p){
+ const f=p.free,out=[];if(!f||!Array.isArray(f.parts)||!f.parts.length)return['The list of parts is empty.'];
+ const keep=S,t=openT;try{openT=0;PM.clear();const b=freeBuild(p),{still,into,touch}=b;if(!still.length)return['There are no boards or sticks, only fronts.'];
+  /* one inside the other */
+  const inner=new Set();for(const[a,h]of into){const s=['w','h','d'],in3='xyz'.split('').map((k,i)=>Math.max(0,Math.min(a[k]+a[s[i]],h[k]+h[s[i]])-Math.max(a[k],h[k]))/a[s[i]]);if(!a.rx&&!a.rz&&!h.rx&&!h.rz&&in3[0]*in3[1]*in3[2]>.6){inner.add(a);out.push(`${whereIs(a)} sits almost completely inside ${whereIs(h)}. Move one of them or make it smaller.`)}}
+  /* hanging in the air */
+  const link=new Map(still.map(q=>[q,[]]));for(const[a,c]of[...into,...touch]){link.get(a).push(c);link.get(c).push(a)}
+  const low=q=>{const e=eul0(q),h=[q.w,q.h,q.d].reduce((s,n,i)=>s+Math.abs(V(...[0,1,2].map(j=>j===i?1:0)).applyEuler(e).y)*n/2,0);return q.y+q.h/2-h},feet=still.filter(q=>low(q)<=4);let seen=new Set();const walk=q=>{const s=[q];while(s.length){const c=s.pop();if(seen.has(c))continue;seen.add(c);s.push(...link.get(c))}};
+  if(f.wall){let best=null;for(const q of still){if(best?.has(q))continue;seen=new Set();walk(q);if(!best||seen.size>best.size)best=seen}seen=best}else{if(!feet.length){const m=Math.min(...still.map(low));out.push(`Nothing stands on the floor: the lowest part starts at y ${Math.round(m)}. The floor is y 0.`)}feet.forEach(walk);if(!feet.length)walk(still[0])}
+  const loose=still.filter(q=>!seen.has(q));let told=0;for(const q of loose){if(told>=5)break;told++;let g=0,w=null;for(const t of[4,8,15,30,60,120,250]){w=[...seen].find(o=>near3(q,o,t));if(w){g=t;break}}out.push(`${whereIs(q)} hangs in the air: it touches nothing that stands on the floor.${w?` The closest part is ${whereIs(w)}, less than ${g} mm away.`:''}`)}
+  if(low(still.reduce((m,q)=>low(q)<low(m)?q:m))<-6)out.push(`${whereIs(still.reduce((m,q)=>low(q)<low(m)?q:m))} goes below the floor. The floor is y 0.`);
+  /* falling over */
+  if(!f.wall&&feet.length&&!out.length){let m=0,X=0,Z=0;for(const q of still){const v=vol3(q)*(/cushion/.test(q.wood)?.1:/steel|Steel|Brass/.test(q.wood)?8:1);m+=v;X+=v*(q.x+q.w/2);Z+=v*(q.z+q.d/2)}X/=m;Z/=m;const pts=[];for(const q of feet){if(q.rx||q.rz){const d=V(0,-q.h/2,0).applyEuler(eul0(q)),cx=q.x+q.w/2+d.x,cz=q.z+q.d/2-d.z,r=q.w/2;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]])pts.push([cx+i*r,cz+j*q.d/2])}else for(const[i,j]of[[0,0],[1,0],[1,1],[0,1]])pts.push([q.x+i*q.w,q.z+j*q.d])}
+   pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=l=>{const h=[];for(const q of l){while(h.length>1&&cr(h.at(-2),h.at(-1),q)<=0)h.pop();h.push(q)}h.pop();return h},hull=[...half(pts),...half([...pts].reverse())];
+   if(hull.length<3||hull.some((a,i)=>cr(a,hull[(i+1)%hull.length],[X,Z])<0))out.push(`It would fall over: its weight is around x ${Math.round(X)}, z ${Math.round(Z)}, outside the feet on the floor. Spread the feet or move the weight.`)}
+  /* the whole size, as he said himself */
+  const bx=box(still.concat(b.parts.filter(q=>q.move&&q.move.k!=='with'))),sz=[bx.max.x-bx.min.x,bx.max.y-bx.min.y,bx.max.z-bx.min.z],nm=['width','height','depth'];nm.forEach((k,i)=>{if(Math.abs(sz[i]-iv(f[k]))>Math.max(30,iv(f[k])*.04))out.push(`You gave ${k} ${iv(f[k])}, but the parts reach over ${Math.round(sz[i])} mm.`)});
+  /* fronts that hit something, shut or on the way */
+  if(!out.length){S=clean({title:'x',meas:[],...b});nid++;SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();const c=clashes().filter(c=>leader(c.p)||leader(c.q)||c.p.move||c.q.move);for(const o of c.slice(0,3))out.push(`${whereIs(o.p)} and ${whereIs(o.q)} run into each other when closed.`);if(!c.length)for(const o of sweep().slice(0,2))out.push(`${whereIs(o.p)} hits ${whereIs(o.q)} on its way open.`);const sg=S.parts.filter(q=>!q.move&&!q.rx&&!q.rz&&q.h<=22&&Math.max(q.w,q.d)>1250&&/Shelf|Hylde/i.test(q.name));if(sg.length)out.push(`${whereIs(sg[0])} would sag: a shelf up to 22 mm thick needs support at least every 1000 mm.`)}
+ }catch(e){console.warn(e);out.push('The parts could not be put together. Use simpler shapes.')}finally{S=keep;openT=t;PM.clear();sweptFor=null}
+ return out.slice(0,8);
+}
+/* The drawing on the table as a parts list, so he can change something no recipe has. */
+function toFree(s){
+ const out=[],n=Math.round;for(const q of s.parts){if(q.tool||q.prop||q.move?.k==='with'||q.name==='Drawer runner')continue;const e=eul0(q),c=[q.x+q.w/2,q.y+q.h/2,q.z+q.d/2],b={name:q.name,wood:q.wood};
+  if(q.move){const m=q.move,o=m.k==='slide'?'drawer':m.k==='swing'?(m.t===1?'lid':m.edge[0]===1?'flap':m.edge[1]>0?'door right':'door left'):null;if(o){out.push({type:'front',opens:o,...b,x:n(q.x),y:n(q.y),z:n(q.z),w:n(q.w),h:n(q.h),d:n(o==='drawer'?m.dist/.7:q.d)});continue}}
+  const rd=isRound(q)&&q.cut===1&&q.h>q.w;if(q.rx||q.rz||q.ry||rd){const D=SZ(q),L=D.indexOf(Math.max(...D)),v=V(...[0,1,2].map(i=>i===L?D[L]/2:0)).applyEuler(e);out.push({type:'stick',section:rd?'round':'square',...b,dia:n(L===2?q.h:q.d),wide:n(L===0?q.h:q.w),x1:n(c[0]-v.x),y1:n(Math.max(0,c[1]-v.y)),z1:n(c[2]+v.z),x2:n(c[0]+v.x),y2:n(c[1]+v.y),z2:n(c[2]-v.z)});continue}
+  const o={type:'board',...b,x:n(q.x),y:n(q.y),z:n(q.z),w:n(q.w),h:n(q.h),d:n(q.d)};if(q.bend){const t=q.bend.t,k='xyz'[t],z='whd'[t],d=n(q.bend.d);o[z]-=d;if(q.bend.dir<0)o[k]+=d;o.bend=d;o.bendTo=[['left','right'],['down','up'],['front','back']][t][q.bend.dir>0?1:0]}else if(Math.max(...q.cor)>3)o.corner=n(Math.max(...q.cor));out.push(o)}
+ const x=Math.min(...out.map(o=>o.x??Math.min(o.x1,o.x2))),b=box(s.parts.filter(q=>!q.prop&&!q.tool));return{width:n(b.max.x-b.min.x),height:n(b.max.y),depth:n(b.max.z-b.min.z),parts:out};
+}
+
+function planBody(p){if(p.kind==='free'){const{parts,fix,cuts}=freeBuild(p);return{c:p.free,o:{parts,fix,cuts}}}const c={...p[p.kind]};for(const[k,[a,b]]of Object.entries(LIMITS[p.kind]))c[k]=lim(c[k],a,b,Math.round((a+b)/3));if(c.shape==='round')c.depth=c.width;
  const w=woodOf(p.wood);return{c,o:PLANS[p.kind](c,w,woodOf(p.kind==='cabinet'?p.frontWood:p.topWood,w),woodOf(p.topWood,w))}}
 function fromPlan(p){
  const{c,o}=planBody(p);o.parts.push(...dress({...p,[p.kind]:c},o.parts).out);const d={title:String(p.title||'New design').slice(0,60),meas:[],cuts:[],...o};
- const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<60;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
+ const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<400;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
 }
 
 const cur=()=>S.parts.find(p=>p.id===sel);
@@ -1828,15 +1909,17 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 const AI_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),AI_ON=AI_LOCAL||/(^|\.)srath\.dk$/.test(location.hostname);
 const AI_URL=(AI_LOCAL?'http://127.0.0.1:8787':'https://trails-relay.tommyjon.workers.dev')+'/furniture';
 const AI_SAY={'budget day':'My teeth need a rest. Come back tomorrow.','budget month':'Bjarne is fully booked this month.','slow down':'That’s a lot of furniture for one house. Give me an hour.',asleep:'Bjarne has gone home to his lodge for now.','too long':'That is a bit long. Try a shorter description.'};
-/* Asks for a plan, and once more if it cannot be built. */
-async function askPlan(ask,from){
- let plan=null,faults=[],tries=0;const t0=performance.now();
- while(tries<2){
-  tries++;const r=await fetch(AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})})}),o=await r.json().catch(()=>({}));
-  if(!r.ok||!o.plan)throw Object.assign(Error(o.error),{say:AI_SAY[o.error]});
-  plan=o.plan;faults=planFaults(plan);if(!faults.length)break;
- }
- return{plan,faults,tries,ms:Math.round(performance.now()-t0)};
+async function askServer(body){const r=await fetch(AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),o=await r.json().catch(()=>({}));if(!r.ok||!o.plan)throw Object.assign(Error(o.error),{say:AI_SAY[o.error]});return o.plan}
+/* Asks for a plan, and once more if it cannot be built. When no recipe fits, he builds it part by part: up to three rounds, and the best one counts.
+   from is the plan to change, now the drawing on the table as a parts list. */
+async function askPlan(ask,from,now,onBuild){
+ let plan=null,faults=[],tries=0;const t0=performance.now(),done=()=>({plan,faults,tries,ms:Math.round(performance.now()-t0)});
+ if(from?.kind!=='free'){while(tries<2){tries++;plan=await askServer({ask,...(from?{from}:{}),...(faults.length?{plan,faults}:{})});faults=planFaults(plan);if(!faults.length)break}if(plan.kind!=='free')return done()}
+ onBuild?.();const small=l=>l.map(o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==0&&v!=='none'&&!(k==='repeat'&&v===1)))),base=from&&now?{...now,parts:small(now.parts)}:null;let best=null;plan=null;faults=[];
+ for(let i=0;i<3;i++){tries++;let p;try{p=await askServer({ask,build:true,...(base?{from:base}:{}),...(faults.length?{plan:{...best.plan.free,parts:small(best.plan.free.parts)},faults}:{})})}catch(e){if(best)break;throw e}
+  if(p.kind==='none'){if(best)break;plan=p;faults=[];return done()}
+  const f=planFaults(p);if(!best||f.length<=best.faults.length)best={plan:p,faults:f};faults=best.faults;if(!faults.length)break}
+ plan=best.plan;faults=best.faults;return done();
 }
 let lastPlan=null;
 if(AI_ON){
@@ -1847,10 +1930,10 @@ if(AI_ON){
   const ask=$('ai-ask').value.trim();if(ask.length<4){tell('I need a bit more than that. What is it for, and how big?');$('ai-ask').focus();return}
   for(const b of['ai-go','ai-change'])$(b).disabled=true;box.classList.add('busy');$('ai-more').hidden=true;tell(any(['Measuring twice, gnawing once…','Sharpening my teeth…','Looking for my folding rule. It’s in the apron. It’s always in the apron…','Picking a board without too many knots…']));
   try{
-   const{plan,faults}=await askPlan(ask,change?lastPlan:null);
+   const{plan,faults}=await askPlan(ask,change?lastPlan:null,change?toFree(S):null,()=>tell(any(['No recipe for that one. I’ll build it from scratch, so give me a minute…','That’s a new one. Let me sketch it piece by piece. It takes a minute…'])));
    if(plan.kind==='none'){tell(plan.note||'I can’t draw that one. I’m best at cabinets, shelves, tables, benches, chairs and beds.');return}
    const{design}=fromPlan(plan);mark();load(design);lastPlan=plan;touched=false;fit();redraw();$('ai-change').hidden=false;
-   tell(plan.note||'Here you are.');$('ai-more').textContent=(faults.length?'Some sizes were adjusted so the parts fit. ':'')+'Undo brings your last drawing back.';$('ai-more').hidden=false;
+   tell(plan.note||'Here you are.');$('ai-more').textContent=(plan.kind==='free'?faults.length?'I’m not quite happy with it: look it over, or tell me what to change. ':'Built from scratch, so look it over. ':faults.length?'Some sizes were adjusted so the parts fit. ':'')+'Undo brings your last drawing back.';$('ai-more').hidden=false;
   }catch(e){console.warn(e);tell(e.say||'That one split on me. Try again in a moment, or describe it another way.')}
   finally{for(const b of['ai-go','ai-change'])$(b).disabled=false;box.classList.remove('busy')}
  };

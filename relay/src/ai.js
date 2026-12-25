@@ -59,6 +59,8 @@ function actualCost(response, model) {
 //   maxTokens          output limit (includes the model's low-effort thinking)
 //   mock(state)        a canned reply object for local testing (AI_MOCK=1)
 //   cap(env)           optional { name, daily, monthly }: a spending cap of its own, in USD
+//   effort             optional, how hard the model thinks ('low' if left out)
+//   model(env)         optional model of its own; AI_MODEL if it gives nothing
 //   answer(text, state)  -> the reply object sent to the page; text is null after a refusal
 export async function handleChat(request, env, character) {
   const origin = request.headers.get('Origin');
@@ -74,13 +76,13 @@ export async function handleChat(request, env, character) {
   if (env.AI_ENABLED === '0' || (!mock && !env.ANTHROPIC_API_KEY)) return json({ error: 'asleep' }, 503, cors);
 
   const raw = await request.text();
-  if (raw.length > 16 * 1024) return json({ error: 'too long' }, 413, cors);
+  if (raw.length > 32 * 1024) return json({ error: 'too long' }, 413, cors);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400, cors); }
   const state = character.read(body);
   if (typeof state === 'string') return json({ error: state }, 400, cors);
 
-  const model = env.AI_MODEL || 'claude-opus-5-5';
+  const model = (character.model && character.model(env)) || env.AI_MODEL || 'claude-opus-5-5';
   const cap = character.cap ? character.cap(env) : { name: 'budget', daily: Number(env.DAILY_BUDGET_USD) || 1, monthly: Number(env.MONTHLY_BUDGET_USD) || 10 };
   const budget = env.BUDGET.get(env.BUDGET.idFromName(cap.name));
   const reserve = mock ? 0 : worstCase(model, character.system, state.messages, character.maxTokens);
@@ -98,7 +100,7 @@ export async function handleChat(request, env, character) {
       max_tokens: character.maxTokens,
       // If Claude declines, the API can hand the request to another model. Haiku has no such fallback (the parameter is refused).
       ...(model.startsWith('claude-haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
-      output_config: character.format ? { effort: 'low', format: character.format } : { effort: 'low' },
+      output_config: character.format ? { effort: character.effort || 'low', format: character.format } : { effort: character.effort || 'low' },
       system: character.system,
       messages: state.messages,
     });

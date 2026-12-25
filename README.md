@@ -244,7 +244,7 @@ Bill talks through Claude, via the relay. The API key is a Worker secret and nev
 
 Bjarne turns a description into a drawing in the furniture drawing board (`public/tools/moebeltegner/app/`). He sits at the top of the Design tab.
 
-- **How it works:** the page sends the text to `POST /furniture` (`relay/src/furniture.js`). The model only fills in a form: kind, sizes and options. The tool builds the parts from it (`fromPlan`), after checking it (`planFaults`). If the plan can't be built, the faults go back to the model once.
+- **How it works:** the page sends the text to `POST /furniture` (`relay/src/furniture.js`). The model only fills in a form: kind, sizes and options. The tool builds the parts from it (`fromPlan`), after checking it (`planFaults`). If the plan can't be built, the faults go back to the model once. When no form fits the wish, the model answers `free` and then lists every part itself (`BUILDER` in `furniture.js`; `freeBuild` and `freeFaults` in the tool). The tool checks for parts in the air, parts inside each other, falling over and fronts that hit something, and sends the faults back, up to three rounds. Set `FURNITURE_BUILD_MODEL` in `wrangler.toml` to use a stronger model for this part only.
 - **Spending cap:** his own, `FURNITURE_DAILY_USD` and `FURNITURE_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3), on top of Bill's. Model, key and the off switch are shared with Bill.
 - **Local testing:** `npm run dev` in `relay/` gives a test drawing without a key.
 

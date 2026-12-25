@@ -201,13 +201,13 @@
     "tech": [
       "Almindelig JavaScript i én fil, med three.js til 3D og polygon-clipping til udskæringer. Begge ligger på srath.dk",
       "PDF og billeder: lavet direkte i din browser",
-      "Bjarne: Claude Haiku fra Anthropic. Kun din beskrivelse, og planen for hans seneste møbel, når du ændrer det, bliver sendt",
+      "Bjarne: Claude Haiku fra Anthropic. Din beskrivelse bliver sendt, og når du beder ham ændre noget, også delene på tegningen",
       "localStorage: din tegning, dine egne materialer og indstillinger, så de er der næste gang"
     ],
     "tech_en": [
       "Plain JavaScript in one file, with three.js for 3D and polygon-clipping for cut-outs. Both are hosted on srath.dk",
       "PDFs and pictures: made directly in your browser",
-      "Bjarne: Claude Haiku by Anthropic. Only your description, and the plan of his latest piece when you change it, are sent",
+      "Bjarne: Claude Haiku by Anthropic. Your description is sent, and when you ask him to change something, also the parts of the drawing",
       "localStorage: your drawing, your own materials and settings, so they are there next time"
     ]
   }

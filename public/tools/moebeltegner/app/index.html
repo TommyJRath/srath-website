@@ -142,7 +142,7 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <div id="ptop"><div class="tabs" role="tablist" aria-label="Panel"><button role="tab" data-tab="design">Design</button><button role="tab" data-tab="fix">Fixings <small id="n-fix"></small></button><button role="tab" data-tab="cut">Cut list</button></div>
 <div id="topline"><button id="back">All parts</button><button id="addbtn" class="go drop" aria-expanded="false" aria-controls="addpop">+ Add</button></div></div>
 <section id="warn" data-in="design" hidden><ul id="clash"></ul></section>
-<section id="manysec" data-in="design" hidden><h2 id="mn-n"></h2><p class="soft">Drag any of them, or an arrow, to move them all. Arrow keys nudge them 1 mm.</p><p class="sub">Move by, mm</p><div class="g3"><label>To the right<input id="mn-x" inputmode="numeric" placeholder="0"></label><label>Up<input id="mn-y" inputmode="numeric" placeholder="0"></label><label>To the back<input id="mn-z" inputmode="numeric" placeholder="0"></label></div><div class="row"><button id="mn-copy">Copy</button><button id="mn-hide">Hide</button><button id="mn-del">Delete</button><button id="mn-done">Done</button></div></section>
+<section id="manysec" data-in="design" hidden><h2 id="mn-n"></h2><p class="soft">Drag any of them, or an arrow, to move them all, or a dot to turn them. Arrow keys nudge them 1 mm.</p><p class="sub">Move by, mm</p><div class="g3"><label>To the right<input id="mn-x" inputmode="numeric" placeholder="0"></label><label>Up<input id="mn-y" inputmode="numeric" placeholder="0"></label><label>To the back<input id="mn-z" inputmode="numeric" placeholder="0"></label></div><p class="sub">Turn together</p><div class="row"><button data-mq="1">Turn a quarter</button><button data-mq="2">Tip sideways</button><button data-mq="0">Tip back</button></div><div class="g3" style="margin-top:8px"><label>Degrees<input id="mn-a" inputmode="numeric" placeholder="0"></label></div><div class="row"><button id="mn-copy">Copy</button><button id="mn-hide">Hide</button><button id="mn-del">Delete</button><button id="mn-done">Done</button></div></section>
 <section id="edit" data-in="design">
 <label>Name<input id="f-name" maxlength="40"></label>
 <div id="f-twin" hidden><span></span><button id="twin"></button></div>
@@ -1328,14 +1328,14 @@ function measure(m){
 /* Move arrows on the selected part, one per axis that can be seen in this view. */
 let arrow=null;
 function arrows(){
- const p=cur()||asOne();if(shaping()||!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
+ const p=cur()||asOne();if(act?.k==='turnmany'||shaping()||!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
  return[V(1,0,0),V(0,1,0),V(0,0,1)].map((a,k)=>{const q=pr(c.clone().addScaledVector(a,100)),x=q.x-o.x,y=q.y-o.y,n=Math.hypot(x,y),l=n/100/view.zoom;if(l<.15)return null;const len=84*Math.max(.65,l),tx=o.x+x/n*len,ty=o.y+y/n*len,f=ty<66||ty>H-8||tx<8||tx>W-8?-1:1;return{k,o,x:f*x/n,y:f*y/n,per:f*n/100,len}}).filter(Boolean);
 }
 /* Rotating around the part's own centre: a short arc between the move arrows, or whole rings in Rotate mode and while turning. */
 let rotating=false,ring=null,turned=null;
 const RAD=70,AXV=[V(1,0,0),V(0,1,0),V(0,0,1)],SIDE=[[V(0,1,0),V(0,0,1)],[V(0,0,1),V(1,0,0)],[V(1,0,0),V(0,1,0)]];
 function rings(){
- const p=cur();if(shaping()||!p||p.hide||openT||placing||measuring||!view.t||act?.on&&act.k!=='rot')return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),cd=dirOf(view),turn=act?.k==='rot',full=rotating||turn,m=(full?RAD:60)/view.zoom;
+ const p=cur()||asOne();if(shaping()||!p||p.hide||openT||placing||measuring||!view.t||act?.on&&!['rot','turnmany'].includes(act.k))return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),cd=dirOf(view),turn=['rot','turnmany'].includes(act?.k),full=rotating||turn,m=(full?RAD:60)/view.zoom;
  return AXV.map((a,k)=>Math.abs(a.dot(cd))<.18||turn&&act.axis!==k?null:{k,full,o:pr(c),pts:Array.from({length:49},(_,i)=>{const t=full?i*Math.PI/24:Math.PI/2*(.17+.66*i/48),z=m*(full?1+k*.07:1);return pr(c.clone().addScaledVector(SIDE[k][0],z*Math.cos(t)).addScaledVector(SIDE[k][1],z*Math.sin(t)))})}).filter(Boolean);
 }
 function nearRing(q,tol){let best=null,bd=tol;const l=new T.Line3(),v=V(0,0,0),o=V(q.x,q.y,0);for(const g of rings())for(let i=1;i<g.pts.length;i++){const a=g.pts[i-1],b=g.pts[i];l.set(V(a.x,a.y,0),V(b.x+1e-4,b.y,0));const d=l.closestPointToPoint(o,true,v).distanceTo(o);if(d<bd){bd=d;best=g;g.dist=d}}return best}
@@ -1454,7 +1454,7 @@ openPanel(p);openLabel();
  $('mirror').setAttribute('aria-pressed',!!S.mirror);
  $('rotate').setAttribute('aria-pressed',rotating);
  $('tone').setAttribute('aria-pressed',wood);$('lets').setAttribute('aria-pressed',letters);$('measure').setAttribute('aria-pressed',measuring);
- showMode();$('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Right-click for more. Shift-click another part to select both. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):many.size?'Drag any of the red parts, or an arrow, to move them all. Shift-click to add or remove a part. Press Esc when done.':picking?'Click the parts you want, one after the other.':'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
+ showMode();$('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Right-click for more. Shift-click another part to select both. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):many.size?'Drag any of the red parts, or an arrow, to move them all, or a dot to turn them. Shift-click to add or remove a part. Press Esc when done.':picking?'Click the parts you want, one after the other.':'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
  if(moved)side.scrollTop=tab==='design'&&!p?listAt:0;
 }
 function changed(){sync();panel();redraw();queueShop();if(!posing)try{localStorage.setItem('furniture-draft-1',snap())}catch(e){}}
@@ -1651,9 +1651,9 @@ function zoom(f,q){const{W,H}=size(),z=Math.max(.02,Math.min(20,view.zoom*f)),r=
 if(gl){
 cv.addEventListener('pointerdown',e=>{
  document.activeElement?.blur?.();cv.setPointerCapture(e.pointerId);const q=pos(e);pts.set(e.pointerId,q);
- if(pts.size>1){if(['move','fix','rot','shape','many'].includes(act?.k)&&act.on){mark(act.before);shapeTip=null;changed()};act={k:'pinch'};return}
+ if(pts.size>1){if(act?.k==='turnmany'&&act.on&&act.m)endTurn(act.m,act.axis,act.deg||0);if(['move','fix','rot','shape','many','turnmany'].includes(act?.k)&&act.on){mark(act.before);shapeTip=null;changed()};act={k:'pinch'};return}
  /* Shift, Ctrl or Cmd with a click adds to the selection, even where an arrow lies in front */const adds=!e.button&&!measuring&&!placing&&!draft&&!posing&&!openT&&(e.shiftKey||e.ctrlKey||e.metaKey||picking),under=adds?rayAt(q).intersectObjects(meshes)[0]?.object.userData.id??null:undefined;const sp=e.button||picking?null:nearShaper(q,e.pointerType==='touch'?26:16);if(sp){startShape(q,sp);return}const hd=e.button?{}:grab(q,e.pointerType==='touch'),rg=hd.b;
- if(rg){const p=cur();ring=rg.k;act={k:'rot',more:adds,q0:q,id:adds?under:sel,on:false,before:snap(),axis:rg.k,start:rot(p),a0:ringAngle(q,p,rg.k)};redraw();return}
+ if(rg&&many.size){const p=asOne();ring=rg.k;act={k:'turnmany',more:adds,id:adds?under:undefined,q0:q,on:false,before:snap(),axis:rg.k,a0:ringAngle(q,p,rg.k)};redraw();return}if(rg){const p=cur();ring=rg.k;act={k:'rot',more:adds,q0:q,id:adds?under:sel,on:false,before:snap(),axis:rg.k,start:rot(p),a0:ringAngle(q,p,rg.k)};redraw();return}
  const ar=hd.a;
  if(ar&&many.size){arrow=ar.k;act={k:'many',more:adds,id:adds?under:undefined,q0:q,on:false,before:snap(),ax:ar};redraw();return}if(ar){arrow=ar.k;act={more:adds,hid:under,k:'move',q0:q,id:sel,on:false,before:snap(),p0:{...cur()},ax:ar};redraw();return}
  const hit=rayAt(q).intersectObjects(meshes)[0],id=hit?.object.userData.id;
@@ -1671,6 +1671,7 @@ cv.addEventListener('pointermove',e=>{
  pts.set(e.pointerId,q);
  if(!act.on){if(Math.hypot(q.x-act.q0.x,q.y-act.q0.y)<4)return;act.on=true;clearGhost()}
  if(act.k==='turn'){touched=true;view.yaw-=(q.x-o.x)*.4;view.pitch=Math.max(-89,Math.min(89,view.pitch+(q.y-o.y)*.4))}
+ else if(act.k==='turnmany'){act.m||=turnFrom();const a=ringAngle(q,asOne(),act.axis);if(a===null||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;d=(e.altKey||e.shiftKey)?Math.round(d*10)/10:Math.round(d/15)*15;act.deg=d;turned={deg:d,by:null,x:q.x,y:q.y};turnMany(act.m,act.axis,d);for(const p of picked()){const t=twinOf(p);if(t&&!many.has(t.id))reflect(p,t)}sync();panel()}
  else if(act.k==='many')dragMany(q,e.altKey||e.shiftKey);else if(act.k==='lasso')act.to=q;else if(act.k==='shape')dragShape(q,e.altKey,e.shiftKey);else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
  else if(act.k==='rot'){const p=cur(),a=p&&ringAngle(q,p,act.axis);if(a===null||a===undefined||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;/* the part's whole turn about this axis, not just this drag; it snaps to whole steps of 15 as well */const[t0,whole]=turnAbout(act.start,act.axis),wrap=v=>{v=Math.round((((v+180)%360+360)%360-180)*10)/10;return v===-180?180:v+0};d=(e.altKey||e.shiftKey)?Math.round((t0+d)*10)/10-t0:whole?Math.round((t0+d)/15)*15-t0:Math.round(d/15)*15;turned={deg:wrap(t0+d),by:Math.abs(t0)>.05?wrap(d):null,x:q.x,y:q.y};turnTo(p,act.start,act.axis,d);live(p);sync();panel()}
  else if(act.k==='fix'){const h=rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),f=curf();if(!h||!f||!act.from)return;const p=hostOf(f),a=toU(p,h),b=toU(p,act.from),on=p.bend&&!bored(p,f)&&rayAt(q).intersectObjects(meshes.filter(m=>m.userData.id===p.id))[0],w=on&&faceAt(p,on);if(p.bend&&!bored(p,f)&&(!w||isCut(f)&&w.ax!==f.ax))return;if(w){f.ax=w.ax;f.side=w.side;delete f.nth;if(w.nth)f.nth=w.nth}snapU(f,w?faceAx(f).map(i=>w.u[i]):faceAx(f).map(i=>act.u0[i]+a[i]-b[i]),(e.altKey||e.shiftKey)?0:7/view.zoom);live(p);sync();panel()}
@@ -1690,7 +1691,7 @@ const up=e=>{
  if(a.k==='pinch'){if(!pts.size)act=null;return}
  act=null;cv.style.cursor='';redraw();
  turned=null;if(a.k==='rot'&&a.on){const p=cur();if(p)square(p)}
- shapeTip=null;if(a.k==='shape'&&!a.on)return;if(a.k==='lasso'&&a.on){if(a.to&&e.type!=='pointercancel')lasso(a.q0,a.to);return}if(a.k==='many'&&a.on){if(a.go)endShift(a.m,a.go,a.all);if(snap()!==a.before){follow(a.before);mark(a.before)}changed();return}if(['move','fix','rot','shape'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
+ shapeTip=null;if(a.k==='shape'&&!a.on)return;if(a.k==='lasso'&&a.on){if(a.to&&e.type!=='pointercancel')lasso(a.q0,a.to);return}if(a.k==='turnmany'&&a.on){if(a.m)endTurn(a.m,a.axis,a.deg||0);if(snap()!==a.before){follow(a.before);mark(a.before)}changed();return}if(a.k==='many'&&a.on){if(a.go)endShift(a.m,a.go,a.all);if(snap()!==a.before){follow(a.before);mark(a.before)}changed();return}if(['move','fix','rot','shape'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
  if(a.on||e.type==='pointercancel'||a.id===undefined)return;
  if(measuring){const c=nearCorner(pos(e));if(!c)return;if(!mfrom)mfrom=c;else{const m={id:nid,a:mfrom,b:c};if(measure(m)?.n>.05){nid++;edit(()=>S.meas.push(m))}mfrom=null}panel();redraw();return}
  if(placing==='draw'){addPoint(pos(e),(e.altKey||e.shiftKey));return}if(placing){place(pos(e),(e.altKey||e.shiftKey));return}
@@ -2281,7 +2282,7 @@ const picked=()=>S.parts.filter(p=>many.has(p.id));
 function setMany(ids){const l=[...new Set(ids)].filter(id=>S.parts.some(p=>p.id===id));if(l.length<2){many=new Set();select(l[0]??null);return}sel=fsel=null;arrow=ring=null;many=new Set(l);tab='design';sync();panel();redraw()}
 function pick(id){const l=new Set(many.size?many:sel!==null?[sel]:[]),g=[id,...mates(S.parts.find(p=>p.id===id)).map(p=>p.id)],off=l.has(id);for(const i of g)off?l.delete(i):l.add(i);setMany(l)}
 const pickAll=()=>{if(openT)return;setMany(S.parts.filter(p=>!p.hide).map(p=>p.id))};
-const asOne=()=>{if(many.size<2)return null;const b=box(picked()),z=b.getSize(V(0,0,0));return{id:'many',x:b.min.x,y:b.min.y,z:-b.max.z,w:z.x,h:z.y,d:z.z,rx:0,ry:0,rz:0}};
+const asOne=()=>{if(many.size<2)return null;const b=act?.k==='turnmany'&&act.m?act.m.box:box(picked()),z=b.getSize(V(0,0,0));return{id:'many',x:b.min.x,y:b.min.y,z:-b.max.z,w:z.x,h:z.y,d:z.z,rx:0,ry:0,rz:0}};
 /* Start places, so every step of a drag counts from there. */
 const manyFrom=()=>({box:box(picked()),mx:S.mx,l:picked().map(p=>[p,p.x,p.y,p.z])});
 /* A pair with both halves picked moves along with the mirror line if everything mirrored comes too. Otherwise a sideways move ends the pairing. */
@@ -2311,6 +2312,52 @@ $('mn-copy').onclick=copyMany;$('mn-hide').onclick=hideMany;$('mn-del').onclick=
 for(const[i,k]of[['mn-x',0],['mn-y',1],['mn-z',2]])$(i).addEventListener('change',e=>{const v=sum(e.target.value);e.target.value='';if(Number.isFinite(v)&&Math.abs(v)<=20000){if(v)nudgeMany([0,1,2].map(j=>j===k?v:0))}else say('Type a number, such as 450 or 720-22.')});
 /* Parts whose middle lies inside a frame drawn on the screen. */
 function lasso(a,b){const{W,H}=size(),pr=aim(view,W,H),[x0,x1]=[a.x,b.x].sort((p,q)=>p-q),[y0,y1]=[a.y,b.y].sort((p,q)=>p-q);setMany([...(many.size?many:sel!==null?[sel]:[]),...S.parts.filter(p=>{if(p.hide)return false;const c=pr(mid(p));return c.x>x0&&c.x<x1&&c.y>y0&&c.y<y1}).flatMap(p=>[p.id,...mates(p).map(o=>o.id)])])}
+/* ---------- turning several parts together ----------
+   Everything goes round the middle of the selection. After quarter turns the parts are written as straight parts again: same place, but sizes, shapes, holes, screws and hinges renamed to the new directions. */
+function straightAgain(p){
+ if(!(p.rx||p.ry||p.rz))return false;const e=new T.Matrix4().makeRotationFromEuler(eul0(p)).elements,Z=[1,1,-1],M=[0,1,2].map(i=>[0,1,2].map(j=>e[j*4+i]*Z[i]*Z[j]));if(M.flat().some(v=>Math.abs(v)>1.5e-3&&Math.abs(v)<.999))return false;
+ /* new axis i is the old axis src[i], run the other way when s[i] is -1 */
+ const src=M.map(r=>[0,1,2].find(j=>Math.abs(r[j])>.5)),s=M.map((r,i)=>r[src[i]]>0?1:-1),to=a=>src.indexOf(a),n=SZ(p),c=mid0(p),ax=cutAx(p),mo=p.move&&p.move.k!=='with'?motion(p):null,near=(a,b)=>Math.abs(a-b)<.06;
+ const own=S.fix.filter(f=>f.host===p.id),rings=new Map(own.filter(f=>f.kind==='rect').map(f=>[f,[cutRing({...f,smooth:false}),plane(f.ax)]])),old={...p};
+ const face=(a,pt)=>{/* a point in the old plane across axis a, seen in the new plane; about 0,0 */const o=plane(a),m=plane(to(a));return m.map(i=>s[i]*pt[o.indexOf(src[i])])};
+ [p.w,p.h,p.d]=src.map(j=>n[j]);const z=SZ(p),r2=v=>Math.round(v*100)/100;p.x=r2(c.x-z[0]/2);p.y=r2(c.y-z[1]/2);p.z=r2(-c.z-z[2]/2);p.rx=p.ry=p.rz=0;
+ if(p.bend)p.bend={...p.bend,l:to(p.bend.l),t:to(p.bend.t),dir:p.bend.dir*s[to(p.bend.t)]};
+ if(curved(old)||own.some(isCut)||p.cut!==null&&p.cut!==undefined)p.cut=old.bend&&!warped(old)?null:to(ax);
+ const K=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],G=[[0,-.5],[.5,0],[0,.5],[-.5,0]],spot=(L,q)=>L.findIndex(a=>near(a[0],q[0])&&near(a[1],q[1]));
+ if(p.cor.some(Boolean)){const v=[0,0,0,0];p.cor.forEach((x,i)=>v[spot(K,face(ax,K[i]))]=x);p.cor=v}if(p.arc.some(Boolean)){const v=[0,0,0,0];p.arc.forEach((x,i)=>v[spot(G,face(ax,G[i]))]=x);p.arc=v}
+ if(p.out){const q=p.out.map(a=>face(ax,[a[0]-.5,a[1]-.5]).map(v=>v+.5)),A=q.reduce((t,a,i)=>{const b=q[(i+1)%q.length];return t+a[0]*b[1]-b[0]*a[1]},0);p.out=A<0?q.reverse():q}
+ for(const f of own){const o=f.ax,op=plane(o),a=to(o),q=f.p,g=rings.get(f);f.ax=a;f.side=s[a]>0?f.side:1-f.side;f.p=plane(a).map(i=>{const[k,v]=q[op.indexOf(src[i])];return[k*s[i]+0,v]});
+  if(g){const want=g[0].map(v=>face(o,v)),W=f.dia,L=f.len,same=t=>{const r=cutRing({...t,smooth:false});return r.length===want.length&&want.every(a=>r.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<.08))};let hit=null;
+   if(!(f.shape==='own'&&f.pts))for(const[w,l]of[[W,L],[L,W]])for(const b of[0,90,180,-90])for(const g of[1,-1]){if(hit)continue;let rot=b+g*(f.rot||0);if(rot>180)rot-=360;if(rot<=-180)rot+=360;const t={...f,dia:w,len:l,rot};if(same(t))hit=t}
+   if(hit)Object.assign(f,hit);else{const x=want.map(a=>a[0]),y=want.map(a=>a[1]),w=2*Math.max(...x.map(Math.abs)),l=2*Math.max(...y.map(Math.abs));Object.assign(f,{shape:'own',rot:0,dia:Math.round(w*10)/10,len:Math.round(l*10)/10,smooth:!!f.smooth});f.pts=want.map(a=>[a[0]/f.dia,a[1]/f.len])}}}
+ for(const m of S.meas)for(const a of[m.a,m.b])if(a[0]===p.id){const b=[a[1]&1,a[1]>>1&1,a[1]>>2&1];a[1]=src.reduce((t,j,i)=>t|(s[i]>0?b[j]:1-b[j])<<i,0)}
+ for(const k of S.cuts||[])if(k.in===p.id&&k.u){k.u=src.map((j,i)=>Math.round((s[i]>0?k.u[j]:n[j]-k.u[j])*1e5)/1e5);const q=new T.Euler().setFromQuaternion(rot(old).multiply(rot({rx:k.r[0],ry:k.r[1],rz:k.r[2]})));k.r=[q.x/R,q.y/R,q.z/R].map(v=>Math.round(v*1e5)/1e5+0)}
+ if(p.move?.k==='swing'){const m=p.move,t=to(thin(old));p.move={...m,edge:[to(m.edge[0]),m.edge[1]*s[to(m.edge[0])]],side:m.side*s[t],t:to(m.t)};const v=motion(p);if(v.d.distanceTo(mo.d)>.5||Math.abs(v.q.dot(mo.q))<.99999)p.move=freeMove(mo.d,mo.q)}
+ return true;
+}
+const freeMove=(d,q)=>{const n=v=>Math.round(v*1e5)/1e5+0;return{k:'free',d:[n(d.x),n(d.y),n(-d.z)],q:[n(q.x),n(q.y),n(q.z),n(q.w)]}};
+const turnFrom=()=>{const m={...manyFrom(),json:snap()};m.c=m.box.getCenter(V(0,0,0));return m};
+/* Always from the start of the drag: puts everything back first, then turns it by deg about a room axis. */
+function turnMany(m,k,deg){
+ S=JSON.parse(m.json);const g=new T.Quaternion().setFromAxisAngle(AXV[k],deg*R),l=picked(),fine=v=>Math.round(v*1e4)/1e4+0,half=Math.abs(Math.abs(deg)-180)<.01,pairs=S.parts.filter(p=>p.twin),all=(pairs.length?pairs:solid()).every(p=>many.has(p.id)),keeps=k===0||all&&half&&Math.abs(m.c.x-S.mx)<.6;let split=0;
+ for(const p of l){
+  const q0=rot(p),c=mid0(p).sub(m.c).applyQuaternion(g).add(m.c),mv=p.move,e=new T.Euler().setFromQuaternion(g.clone().multiply(q0));turnTo(p,q0,k,deg);const plain=[e.x/R,e.y/R,e.z/R].map(fine),flipd=[plain[0]>0?plain[0]-180:plain[0]+180,fine(180-plain[1]>180?-180-plain[1]:180-plain[1]),plain[2]>0?plain[2]-180:plain[2]+180];[p.rx,p.ry,p.rz]=[plain,flipd].sort((a,b)=>a.reduce((t,v,i)=>t+Math.abs(v-[p.rx,p.ry,p.rz][i]),0)-b.reduce((t,v,i)=>t+Math.abs(v-[p.rx,p.ry,p.rz][i]),0))[0].map(fine);
+  p.x=fine(c.x-p.w/2);p.y=fine(c.y-p.h/2);p.z=fine(-c.z-p.d/2);
+  if(mv?.k==='slide'){const d=V(...[0,1,2].map(i=>i===mv.ax?mv.dir*mv.dist*(i===2?-1:1):0)).applyQuaternion(g),r=[d.x,d.y,-d.z],i=[0,1,2].find(i=>Math.abs(Math.abs(r[i])-mv.dist)<.05);p.move=i===undefined?freeMove(d,new T.Quaternion()):{...mv,ax:i,dir:Math.sign(r[i])}}
+  else if(mv?.k==='free'){const d=V(mv.d[0],mv.d[1],-mv.d[2]).applyQuaternion(g),q=g.clone().multiply(new T.Quaternion(...mv.q)).multiply(g.clone().invert());p.move=freeMove(d,q)}
+  const t=twinOf(p);if(t&&many.has(t.id)&&!keeps){p.twin=t.twin=0;split++}
+ }
+ const low=box(picked()).min.y;if(Math.abs(m.box.min.y)<.02||m.box.min.y>0&&low<0)for(const p of picked())p.y=fine(p.y-low);
+ return{split,all};
+}
+function endTurn(m,k,deg){
+ closed(()=>{const{split,all}=turnMany(m,k,deg);let left=0;for(const p of picked()){if(!straightAgain(p)&&(p.rx||p.ry||p.rz))left++;for(const a of['x','y','z'])p[a]=Math.round(p[a]*100)/100+0}
+  if(split){if(S.mirror&&all){const b=box(solid());S.mx=Math.round((b.min.x+b.max.x)*50)/100;split&&findTwins()}say(S.parts.some(p=>p.twin)?'The mirrored pairs were matched again for the new direction.':`${split===1?'A mirrored pair was':split+' mirrored pairs were'} turned, so the parts are now separate.`)}
+  for(const p of picked()){const q=twinOf(p);if(q&&!many.has(q.id))reflect(p,q)}});
+}
+const turnBy=(k,deg)=>{if(openT){say('Close it first to turn parts.');return}edit(()=>endTurn(turnFrom(),k,deg))};
+document.querySelectorAll('[data-mq]').forEach(b=>b.onclick=()=>turnBy(+b.dataset.mq,-90));
+$('mn-a').addEventListener('change',e=>{const v=sum(e.target.value);e.target.value='';if(Number.isFinite(v)&&Math.abs(v)<=360){if(v)turnBy(1,v)}else say('Type an angle, such as 45.')});
 window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }
 </script>

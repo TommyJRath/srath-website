@@ -62,6 +62,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0}
 #chip{background:var(--red);color:var(--sheet);border-color:var(--red);font-weight:600}
 #openbar{position:absolute;right:12px;bottom:10px;display:flex;gap:8px;align-items:center;padding:0 10px 0 0;border:1px solid var(--rule);border-radius:4px;background:var(--field)}#openbar button{border:0;border-right:1px solid var(--rule);border-radius:4px 0 0 4px;min-width:74px}#openbar output{min-width:38px;text-align:right;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}#openbar input{width:110px;padding:0;border:0;background:none;accent-color:var(--red)}
 #posebar{position:absolute;left:50%;top:116px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:min(560px,calc(100% - 24px));padding:10px 12px;border-radius:4px;background:var(--ink);color:var(--sheet);font-size:15px;z-index:2}#posebar span{flex:1 1 220px}#posebar button{color:var(--ink)}
+#ov .las{fill:var(--red);fill-opacity:.08;stroke:var(--red);stroke-width:1.5;stroke-dasharray:5 4}#manysec .row{margin-top:10px}#mn-del{color:var(--red)}
 #mode{position:absolute;left:12px;top:66px;border-radius:4px}#mode[hidden]{display:none}#ctx{width:200px;outline:0}#ctx button[data-do=del]{color:var(--red)}#ctx .ctx{margin:4px 12px 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ctx hr{border:0;border-top:1px solid var(--rule);margin:6px 0}#ctx button[aria-pressed]{padding-right:34px}#ctx button[aria-pressed=true]{background:none;color:inherit}#ctx button[aria-pressed=true]::after{content:"";position:absolute;right:14px;top:12px;width:6px;height:11px;border:solid var(--red);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #acts{position:absolute;box-shadow:0 2px 8px #0003;border-radius:4px}#act-del{color:var(--red);font-weight:600}
 #tip{position:absolute;pointer-events:none;background:var(--field);border:1px solid var(--ink);border-radius:4px;padding:7px 10px;font-size:14px;line-height:1.35;max-width:250px;width:max-content}#tip b{display:block;font-size:15px}#tip i{display:block;font-style:normal;color:var(--red);font-weight:600}
@@ -132,7 +133,7 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <div id="openbar" hidden><button id="openbtn">Open</button><input id="openat" type="range" min="0" max="100" value="0" aria-label="How far open"><output id="openpct">0%</output></div>
 <div id="posebar" hidden><span></span><button id="pose-done">Done</button><button id="pose-no">Cancel</button></div>
 <div id="acts" class="seg" hidden><button id="act-copy">Copy</button><button id="act-del">Delete</button></div>
-<div id="mode" class="seg" role="group" aria-label="What the mouse does" hidden><button id="m-move">Move and turn</button><button id="m-shape">Shape</button></div>
+<div id="mode" class="seg" role="group" aria-label="What the mouse does" hidden><button id="m-move">Move and turn</button><button id="m-shape">Shape</button><button id="m-more">Select several</button></div>
 <div id="ctx" class="pop" role="menu" tabindex="-1" hidden></div>
 <div id="tip" hidden></div>
 <p id="hint"></p>
@@ -141,6 +142,7 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <div id="ptop"><div class="tabs" role="tablist" aria-label="Panel"><button role="tab" data-tab="design">Design</button><button role="tab" data-tab="fix">Fixings <small id="n-fix"></small></button><button role="tab" data-tab="cut">Cut list</button></div>
 <div id="topline"><button id="back">All parts</button><button id="addbtn" class="go drop" aria-expanded="false" aria-controls="addpop">+ Add</button></div></div>
 <section id="warn" data-in="design" hidden><ul id="clash"></ul></section>
+<section id="manysec" data-in="design" hidden><h2 id="mn-n"></h2><p class="soft">Drag any of them, or an arrow, to move them all. Arrow keys nudge them 1 mm.</p><p class="sub">Move by, mm</p><div class="g3"><label>To the right<input id="mn-x" inputmode="numeric" placeholder="0"></label><label>Up<input id="mn-y" inputmode="numeric" placeholder="0"></label><label>To the back<input id="mn-z" inputmode="numeric" placeholder="0"></label></div><div class="row"><button id="mn-copy">Copy</button><button id="mn-hide">Hide</button><button id="mn-del">Delete</button><button id="mn-done">Done</button></div></section>
 <section id="edit" data-in="design">
 <label>Name<input id="f-name" maxlength="40"></label>
 <div id="f-twin" hidden><span></span><button id="twin"></button></div>
@@ -182,7 +184,7 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <section class="all" data-in="design"><h2><button class="fold" data-fold="size" aria-expanded="true"><span>Whole piece, mm</span><small id="n-size"></small></button></h2>
 <div class="g3"><label>Width<input id="tw" inputmode="decimal"></label><label>Height<input id="th" inputmode="decimal"></label><label>Depth<input id="td" inputmode="decimal"></label></div>
 <p class="soft">Change a size here and the parts stretch or move to follow. Thicknesses stay the same.</p></section>
-<section class="all" data-in="design"><h2><button class="fold" data-fold="boards" aria-expanded="true"><span>Parts</span><small id="n-boards"></small></button></h2>
+<section class="all" data-in="design"><h2><button class="fold" data-fold="boards" aria-expanded="true"><span>Parts</span><small id="n-boards"></small></button></h2><div class="row"><button id="selall">Select all</button></div>
 <button id="showall" hidden></button><ul id="parts" class="list"></ul></section>
 <section class="all" id="ssec" data-in="design"><h2><button class="fold" data-fold="shows" aria-expanded="true"><span>Showpieces</span><small id="n-shows"></small></button></h2>
 <p class="soft">Left out of the sizes, cut list and shopping list.</p>
@@ -775,6 +777,7 @@ function fromPlan(p){
  const keep=S;let left=0;try{S=clean(d);const t=openT;openT=0;PM.clear();SH=new Map(S.parts.map(q=>[q.id,polys(q)]));findCuts();for(let i=0;i<400;i++){const b=S.fix.find(f=>info0(f).warn.length);if(!b)break;S.fix=S.fix.filter(f=>f!==b);left++}openT=t;return{design:S,left}}finally{S=keep}
 }
 
+let many=new Set(),picking=false;
 const cur=()=>S.parts.find(p=>p.id===sel);
 const snap=()=>JSON.stringify(S);
 function mark(s=snap()){past.push(s);if(past.length>200)past.shift();future=[]}
@@ -1221,6 +1224,7 @@ const PALE=[.95,.95,1,.9,1,.95];
 /* Light comes from above whichever way a part is turned. */
 function turnedShade(p,k){const e=eul(p);if(!(e.x||e.y||e.z))return k;const q=new T.Quaternion().setFromEuler(e);return[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a=>{const n=V(...a).applyQuaternion(q);return n.x*n.x*k[n.x>0?0:1]+n.y*n.y*k[n.y>0?2:3]+n.z*n.z*k[n.z>0?4:5]})}
 function sync(light){
+ if(many.size){if(sel!==null||fsel!==null)many=new Set();else{const l=[...many].filter(id=>S.parts.some(p=>p.id===id&&!p.hide));if(l.length!==many.size)many=new Set(l.length>1?l:[])}}
  SH=new Map(S.parts.map(p=>[p.id,polys(p)]));PM.clear();closed(findCuts);CL=clashes();WEAK=weakJoints();if(!gl)return;drawFloor(light);drawPlane(light);
  for(const m of meshes){scene.remove(m);m.geometry.dispose();[].concat(m.material).forEach(x=>x.dispose());m.children.forEach(c=>{c.geometry.dispose();c.material.dispose()})}
  for(const m of fxm){scene.remove(m);m.traverse(c=>{c.geometry?.dispose();c.material?.dispose?.()})}
@@ -1231,7 +1235,7 @@ function sync(light){
   const see=holeOf.has(p.id)&&!p.tool?{transparent:true,opacity:.18,depthWrite:false}:p.tool?{transparent:true,opacity:.22,depthWrite:false}:wood&&CLEAR.has(p.wood)?{transparent:true,opacity:.45,depthWrite:false}:xray;
   const base=new T.Color(p.tool?red:wood?colorOf(p.wood):paper),k=turnedShade(p,wood?SHADE:PALE);
   const mm=SH.get(p.id),cc=cutters(p).length>0||warped(p),ok=cc||mm&&mm.length,m=ok?new T.Mesh(cc?cutGeo(p,k,base):shapeGeo(p,mm,k,base),new T.MeshBasicMaterial({...see,vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})):new T.Mesh(new T.BoxGeometry(p.w,p.h,p.d),k.map(f=>new T.MeshBasicMaterial({...see,color:base.clone().multiplyScalar(f),polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
-  const on=!light&&p.id===sel;
+  const on=!light&&(p.id===sel||many.has(p.id));
   const lc=on||p.tool?red:wood&&!light?'#33261b':ink;m.add(new T.LineSegments(cc?new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(m.geometry.userData.hard,3)):new T.EdgesGeometry(m.geometry,ok?24:1),new T.LineBasicMaterial({color:lc})));
   if(ok){m.userData.sil=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:lc}));m.add(m.userData.sil)}
   m.position.copy(mid(p));m.rotation.copy(eul(p));m.userData.id=p.id;m.updateMatrixWorld();scene.add(m);return m});
@@ -1324,7 +1328,7 @@ function measure(m){
 /* Move arrows on the selected part, one per axis that can be seen in this view. */
 let arrow=null;
 function arrows(){
- const p=cur();if(shaping()||!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
+ const p=cur()||asOne();if(shaping()||!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
  return[V(1,0,0),V(0,1,0),V(0,0,1)].map((a,k)=>{const q=pr(c.clone().addScaledVector(a,100)),x=q.x-o.x,y=q.y-o.y,n=Math.hypot(x,y),l=n/100/view.zoom;if(l<.15)return null;const len=84*Math.max(.65,l),tx=o.x+x/n*len,ty=o.y+y/n*len,f=ty<66||ty>H-8||tx<8||tx>W-8?-1:1;return{k,o,x:f*x/n,y:f*y/n,per:f*n/100,len}}).filter(Boolean);
 }
 /* Rotating around the part's own centre: a short arc between the move arrows, or whole rings in Rotate mode and while turning. */
@@ -1337,6 +1341,8 @@ function rings(){
 function nearRing(q,tol){let best=null,bd=tol;const l=new T.Line3(),v=V(0,0,0),o=V(q.x,q.y,0);for(const g of rings())for(let i=1;i<g.pts.length;i++){const a=g.pts[i-1],b=g.pts[i];l.set(V(a.x,a.y,0),V(b.x+1e-4,b.y,0));const d=l.closestPointToPoint(o,true,v).distanceTo(o);if(d<bd){bd=d;best=g;g.dist=d}}return best}
 const ringSvg=g=>{const p=g.pts.map(a=>a.x.toFixed(1)+','+a.y.toFixed(1)).join(' ');return`<g class="ax a${g.k}${ring===g.k?' on':''}"><polyline class="halo" points="${p}"/><polyline points="${p}"/>${g.full?'':`<circle class="knob" cx="${g.pts[24].x}" cy="${g.pts[24].y}" r="${ring===g.k?9:7}"/>`}</g>`};
 function ringAngle(q,p,k){const h=rayAt(q).ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(AXV[k],mid(p)),V(0,0,0));if(!h)return null;h.sub(mid(p));return Math.atan2(h.dot(SIDE[k][1]),h.dot(SIDE[k][0]))/R}
+/* How far an orientation is turned about a room axis. Turning about that axis adds to it exactly. */
+const turnAbout=(q,k)=>{const v=AXV[k],s=q.x*v.x+q.y*v.y+q.z*v.z;const t=Math.hypot(s,q.w)<1e-6?0:2*Math.atan2(s,q.w)/R;if(Math.hypot(s,q.w)>.99999)return[t,true];/* turned about other axes too: use the angle in the panel when this turn simply adds to it */const e=new T.Euler().setFromQuaternion(q);return k===0?[e.x/R,true]:k===1&&Math.abs(e.x)<1e-4?[e.y/R,true]:[t,false]};
 /* Turn part p by deg around a room axis, starting from orientation q0. */
 function turnTo(p,q0,k,deg){
  const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromAxisAngle(AXV[k],deg*R).multiply(q0)),w=v=>{v=Math.round((((v+180)%360+360)%360-180)*10)/10;return v===-180?180:v+0},a=[e.x/R,e.y/R,e.z/R],b=[a[0]+180,180-a[1],a[2]+180],n=v=>v.map(w),sum=v=>v.reduce((t,x)=>t+Math.abs(x),0),x=n(a),y=n(b);
@@ -1365,12 +1371,13 @@ function draw(){
  let h=prims(view,W,H,1,true).map(o=>o.l?`<line class="${o.c}" x1="${o.l[0]}" y1="${o.l[1]}" x2="${o.l[2]}" y2="${o.l[3]}"/>`:o.let?`<circle cx="${o.x}" cy="${o.y}" r="12"/><text class="let" x="${o.x}" y="${o.y}">${o.let}</text>`:`<text transform="translate(${o.x} ${o.y}) rotate(${o.r})">${o.t}</text>`).join('');
  const pr=aim(view,W,H);
  if(measuring)for(const c of[mfrom,hover])if(c){const p=S.parts.find(x=>x.id===c[0]);if(p){const q=pr(corner(p,c[1]));h+=`<circle class="dot" cx="${q.x}" cy="${q.y}" r="7"/>`}}
- h+=arrows().map(arrowSvg).join('')+rings().map(ringSvg).join('')+shapers().map(shaperSvg).join('');if(shapeTip&&act)h+=`<text style="font-size:20px" x="${shapeTip.x}" y="${shapeTip.y}">${shapeTip.t}</text>`;if(turned&&act)h+=`<text style="font-size:20px" x="${turned.x}" y="${turned.y-26}">${fmt(turned.deg)}°</text>`;
+ h+=arrows().map(arrowSvg).join('')+rings().map(ringSvg).join('')+shapers().map(shaperSvg).join('');if(shapeTip&&act)h+=`<text style="font-size:20px" x="${shapeTip.x}" y="${shapeTip.y}">${shapeTip.t}</text>`;if(turned&&act)h+=`<text style="font-size:20px" x="${turned.x}" y="${turned.y-26}">${fmt(turned.deg)}°${turned.by===null?'':`<tspan style="font-size:14px" dx="8">${turned.by>0?'+':''}${fmt(turned.by)}° now</tspan>`}</text>`;
  for(const c of CL){const q=pr(c.at);h+=`<circle class="dot" cx="${q.x}" cy="${q.y}" r="11"/><text class="bang" x="${q.x}" y="${q.y}">!</text>`}
  if(placing==='draw'&&dcur||draft){const d=draft||dcur.d,q=d.pts.map(a=>pr(faceW(d,a))),e=dcur&&pr(faceW(d,dcur.at)),l=[...q,...(e?[e]:[])];
   h+=`<polygon class="pen" points="${l.map(a=>a.x+','+a.y).join(' ')}"/>`+q.map((a,i)=>`<circle class="dot" cx="${a.x}" cy="${a.y}" r="${i?5:dcur?.end?11:8}"/>`).join('');
   if(e){const a=d.pts[d.pts.length-1];h+=dcur.end?'':`<circle class="dot" cx="${e.x}" cy="${e.y}" r="5"/>`;const fa=plane(d.ax),t=a?fmt(Math.hypot(a[0]-dcur.at[0],a[1]-dcur.at[1])):`${fmt(dcur.at[0])} from ${FROM[fa[0]]}, ${fmt(dcur.at[1])} from ${FROM[fa[1]]}`,o=q[q.length-1];h+=`<text x="${o?(o.x+e.x)/2:e.x}" y="${(o?(o.y+e.y)/2:e.y)-16}">${t}</text>`}}
  if(ghost&&!isCut(ghost)&&ghostObj){const g=seg(ghost),a=pr(g.a),b=pr(g.b),e=pr(g.e),w=Math.max(6,ghost.dia*view.zoom),l=`x1="${a.x}" y1="${a.y}" x2="${b.x+.01}" y2="${b.y}"`;h=`<g class="gh${ghostBad?' bad':''}"><line class="halo" ${l} stroke-width="${w+5}"/><line ${l} stroke-width="${w}"/><circle cx="${e.x}" cy="${e.y}" r="${w*.95}"/></g>`+h}
+ if(act?.k==='lasso'&&act.to){const a=act.q0,b=act.to;h+=`<rect class="las" x="${Math.min(a.x,b.x)}" y="${Math.min(a.y,b.y)}" width="${Math.abs(a.x-b.x)}" height="${Math.abs(a.y-b.y)}"/>`}
  ov.innerHTML=h;render(view);
  const af=curf(),ac=$('acts');ac.hidden=!af||!!placing||!!act?.on;
  if(af&&!ac.hidden){const q=pr(toW(hostOf(af),getU(af)));ac.style.left=Math.max(6,Math.min(W-ac.offsetWidth-6,q.x+18))+'px';ac.style.top=Math.max(64,Math.min(H-54,q.y+18))+'px'}
@@ -1400,14 +1407,14 @@ const isShow=p=>!!p.prop&&!p.tool,listOf=id=>$(isShow(S.parts.find(p=>p.id===id)
 function panel(){
  const moved=sel!==was[0]||fsel!==was[1],side=$('panel');
  if(moved){if(sel!==null&&was[0]===null&&tab==='design')listAt=side.scrollTop;/* another part starts with moving */if(sel!==was[0]&&$('d-form').open)$('d-form').open=false;if(sel!==null&&sel!==was[0])tab='design';else if(fsel!==null&&fsel!==was[1])tab='fix';was=[sel,fsel]}
- setv('title',S.title);const z=solid().length?box(solid()).getSize(V(0,0,0)):null;
+ $('manysec').hidden=many.size<2;$('mn-n').textContent=many.size+' parts selected';$('selall').hidden=S.parts.length<2;setv('title',S.title);const z=solid().length?box(solid()).getSize(V(0,0,0)):null;
  ['tw','th','td'].forEach((i,k)=>{setv(i,z?fmt(z.getComponent(k)):'');$(i).disabled=!z});
  for(const[k,n]of[['boards',S.parts.filter(p=>!isShow(p)).length],['shows',S.parts.filter(isShow).length],['fix',S.fix.length],['meas',S.meas.length]])$('n-'+k).textContent=n||'';
  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
  const gs=groups(),let_=id=>{const g=gs.find(g=>g.ids.has(id));return g?g.let+'. ':''};
  const eye=h=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>${h?'<path d="M4 21 20 3"/>':''}</svg>`,hid=S.parts.filter(p=>p.hide&&!isShow(p)).length,shows=S.parts.filter(isShow);
  $('showall').hidden=!hid;$('showall').textContent=`Show ${hid===1?'the hidden part':hid+' hidden parts'}`;
- const row=(p,n)=>`<li class="${p.hide?'off ':''}${n?'in':''}"><button data-id="${p.id}" aria-pressed="${p.id===sel}"><span>${n?'':let_(p.id)}${esc(p.name)}${n?' '+n:''}</span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eye="${p.id}" aria-label="${p.hide?'Show':'Hide'} ${esc(p.name)}" title="${p.hide?'Show':'Hide'}">${eye(p.hide)}</button><button class="x" data-px="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">×</button></li>`,
+ const row=(p,n)=>`<li class="${p.hide?'off ':''}${n?'in':''}"><button data-id="${p.id}" aria-pressed="${p.id===sel||many.has(p.id)}"><span>${n?'':let_(p.id)}${esc(p.name)}${n?' '+n:''}</span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eye="${p.id}" aria-label="${p.hide?'Show':'Hide'} ${esc(p.name)}" title="${p.hide?'Show':'Hide'}">${eye(p.hide)}</button><button class="x" data-px="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">×</button></li>`,
   heads=(l,k,o)=>{const p=l[0],h=l.every(q=>q.hide);if(p.grp)return`<li class="grp${h?' off':''}"><button data-id="${(l.find(q=>q.glow)||p).id}"><span>${esc(p.gname)}</span><span>${l.length} pieces</span></button><button class="x" data-eye="${p.id}" aria-label="${h?'Show':'Hide'} ${esc(p.gname)}" title="${h?'Show':'Hide'}">${eye(h)}</button><button class="x" data-px="${p.id}" aria-label="Delete ${esc(p.gname)}" title="Delete">×</button></li>`;return`<li class="grp${h?' off':''}"><button data-g="${esc(k)}" aria-expanded="${o}"><span>${let_(p.id)}${esc(p.name)} <b>× ${l.length}</b></span><span>${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}</span></button><button class="x" data-eyes="${l.map(q=>q.id)}" aria-label="${h?'Show':'Hide'} all ${esc(p.name)}" title="${h?'Show all':'Hide all'}">${eye(h)}</button></li>`},same=p=>p.grp?'group '+p.grp:p.name+'|'+(isShow(p)?[p.w,p.h,p.d]:let_(p.id)||[p.tool,p.w,p.h,p.d]);
  $('parts').innerHTML=folded(S.parts.filter(p=>!isShow(p)),same,row,heads)||'<li class="soft">No parts yet. Press + Add to start.</li>';
  $('shows').innerHTML=folded(shows,same,row,heads);$('ssec').hidden=!shows.length;$('showhide').textContent=shows.some(p=>!p.hide)?'Hide all showpieces':'Show all showpieces';
@@ -1447,12 +1454,12 @@ openPanel(p);openLabel();
  $('mirror').setAttribute('aria-pressed',!!S.mirror);
  $('rotate').setAttribute('aria-pressed',rotating);
  $('tone').setAttribute('aria-pressed',wood);$('lets').setAttribute('aria-pressed',letters);$('measure').setAttribute('aria-pressed',measuring);
- showMode();$('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Right-click for more. Hold Shift to stop it snapping. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
+ showMode();$('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Right-click for more. Shift-click another part to select both. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):many.size?'Drag any of the red parts, or an arrow, to move them all. Shift-click to add or remove a part. Press Esc when done.':picking?'Click the parts you want, one after the other.':'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
  if(moved)side.scrollTop=tab==='design'&&!p?listAt:0;
 }
 function changed(){sync();panel();redraw();queueShop();if(!posing)try{localStorage.setItem('furniture-draft-1',snap())}catch(e){}}
 function selectFix(id){fsel=id;sel=null;arrow=null;sync();panel();redraw()}
-function select(id){sel=id;$('own').hidden=true;if(id!==null)fsel=null;sync();panel();redraw()}
+function select(id){sel=id;many=new Set();$('own').hidden=true;if(id!==null)fsel=null;sync();panel();redraw()}
 let mt;function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,4000)}
 function load(o){sel=fsel=placing=posing=null;cancelAnimationFrame(openAnim);setT(0);mfrom=hover=null;S=o;touched=false;view.t=null;changed()}
 function step(from,to){if(posing&&from===past&&past.length<=posing.len){endPose(false);return}if(!from.length)return;to.push(snap());S=JSON.parse(from.pop());if(!cur())sel=null;if(!curf())fsel=null;mfrom=hover=null;changed()}
@@ -1500,7 +1507,7 @@ $('new').onchange=e=>{const k=e.target.value;e.target.value='';if(START[k]){mark
 const setHide=(p,h)=>{const l=[p,...mates(p)];if(h&&l.some(o=>o.id===sel))sel=null;edit(()=>l.forEach(o=>o.hide=h))};
 $('showall').onclick=()=>edit(()=>S.parts.forEach(p=>{if(!isShow(p))p.hide=false}));
 $('showhide').onclick=()=>{const l=S.parts.filter(isShow),h=l.some(p=>!p.hide);if(h&&l.some(p=>p.id===sel))sel=null;edit(()=>l.forEach(p=>p.hide=h))};
-$('parts').onclick=$('shows').onclick=e=>{if(unfold(e))return;const all=e.target.closest('[data-eyes]');if(all){const ids=all.dataset.eyes.split(',').map(Number),l=S.parts.filter(p=>ids.includes(p.id)),h=l.some(p=>!p.hide);edit(()=>l.forEach(p=>p.hide=h));return}const y=e.target.closest('[data-eye]');if(y){const p=S.parts.find(p=>p.id===+y.dataset.eye);setHide(p,!p.hide);listOf(p.id).querySelector(`[data-eye="${p.id}"]`)?.focus();return}const x=e.target.closest('[data-px]');if(x){sel=+x.dataset.px;del();return}const b=e.target.closest('[data-id]');if(b){const id=+b.dataset.id;select(sel===id?null:id);$('back').focus()}};
+$('parts').onclick=$('shows').onclick=e=>{if(unfold(e))return;const all=e.target.closest('[data-eyes]');if(all){const ids=all.dataset.eyes.split(',').map(Number),l=S.parts.filter(p=>ids.includes(p.id)),h=l.some(p=>!p.hide);edit(()=>l.forEach(p=>p.hide=h));return}const y=e.target.closest('[data-eye]');if(y){const p=S.parts.find(p=>p.id===+y.dataset.eye);setHide(p,!p.hide);listOf(p.id).querySelector(`[data-eye="${p.id}"]`)?.focus();return}const x=e.target.closest('[data-px]');if(x){sel=+x.dataset.px;del();return}const b=e.target.closest('[data-id]');if(b){const id=+b.dataset.id;if(picking||e.shiftKey||e.ctrlKey||e.metaKey){pick(id);return}select(sel===id?null:id);$('back').focus()}};
 $('meas').onclick=e=>{const b=e.target.closest('[data-m]');if(b)edit(()=>S.meas=S.meas.filter(m=>m.id!==+b.dataset.m))};
 function copy(fn,k){const p=cur();if(p)edit(()=>{const q={...p,id:nid++,hide:false,twin:0};if(k!==undefined)q.move=mirrorMove(p.move,k,i=>i);fn(q);if(k!==undefined&&p.bend?.t===k)q.bend={...p.bend,dir:-p.bend.dir};if(k!==undefined&&(!p.bend||warped(p))&&curved(p)){const j=plane(cutAx(p)).indexOf(k),o=j===0?[1,0,3,2]:j===1?[3,2,1,0]:[0,1,2,3],e=j===0?[0,3,2,1]:j===1?[2,1,0,3]:[0,1,2,3];if(p.out&&j>=0)q.out=p.out.map(a=>j?[a[0],1-a[1]]:[1-a[0],a[1]]);q.cor=o.map(i=>p.cor[i]);q.arc=e.map(i=>p.arc[i])}S.parts.push(q);S.fix.push(...S.fix.filter(f=>f.host===p.id).map(f=>{const g={...f,id:nid++,host:q.id,p:f.p.map(a=>[...a])};if(k!==undefined){if(g.ax===k)g.side=1-g.side;else{const j=faceAx(g).indexOf(k);g.p[j][0]*=-1;flipCut(g,j)}}return g}));for(const c of S.cuts||[])if(c.u&&c.in===p.id){const g={...c,id:nid++,in:q.id,u:[...c.u],s:[...c.s],r:[...c.r]};if(k!==undefined){g.u[k]=SZ(p)[k]-g.u[k];g.r[1]*=-1;g.r[k===0?2:0]*=-1;const j=plane(c.ax).indexOf(k);if(g.polys&&j>=0)g.polys=g.polys.map(a=>a.map(x=>x.map(v=>v.map((t,i)=>i===j?c.s[k]-t:t))))}S.cuts=[...S.cuts,g]}
  for(const c of S.cuts||[])if(!c.u){const o=S.parts.find(x=>x.id===(c.by===p.id?c.in:c.in===p.id?c.by:-1));if(o&&overlap(q,o))S.cuts=[...S.cuts,c.by===p.id?{by:q.id,in:o.id}:{by:o.id,in:q.id}]}if(S.mirror)autoTwin(q);sel=q.id})}
@@ -1559,7 +1566,11 @@ addEventListener('keydown',e=>{
  if(draft&&(k==='enter'||k==='backspace')){e.preventDefault();if(k==='enter')finishDraw();else{draft.pts.pop();if(!draft.pts.length)draft=null;panel();redraw()}return}
  if(c&&k==='z'){e.preventDefault();e.shiftKey?step(future,past):step(past,future)}
  else if(c&&k==='y'){e.preventDefault();step(future,past)}
- else if(c&&k==='d'){e.preventDefault();$(curf()?'x-copy':'dup').click()}
+ else if(c&&k==='d'){e.preventDefault();if(many.size){copyMany();return}$(curf()?'x-copy':'dup').click()}
+ else if(c&&k==='a'){e.preventDefault();pickAll()}
+ else if(many.size&&(k==='delete'||k==='backspace')){e.preventDefault();delMany()}
+ else if((many.size||picking)&&k==='escape'&&!act){picking=false;setMany([])}
+ else if(many.size&&k.startsWith('arrow')){e.preventDefault();const n=(e.shiftKey?10:1)*(k==='arrowleft'||k==='arrowdown'?-1:1),j=k==='arrowup'||k==='arrowdown'?(vname==='top'?2:1):vname==='side'?2:0;nudgeMany([0,1,2].map(i=>i===j?n:0))}
  else if(k==='delete'||k==='backspace'){if(cur()||curf())e.preventDefault();del()}
  else if(k==='r'&&!c)setRotate(!rotating);
  else if(k==='escape'&&rotating)setRotate(false);else if(k==='escape'&&shaping()&&!act)setMode(false);else if(k==='s'&&!c&&cur())setMode(!$('d-form').open);
@@ -1640,13 +1651,15 @@ function zoom(f,q){const{W,H}=size(),z=Math.max(.02,Math.min(20,view.zoom*f)),r=
 if(gl){
 cv.addEventListener('pointerdown',e=>{
  document.activeElement?.blur?.();cv.setPointerCapture(e.pointerId);const q=pos(e);pts.set(e.pointerId,q);
- if(pts.size>1){if(['move','fix','rot','shape'].includes(act?.k)&&act.on){mark(act.before);shapeTip=null;changed()};act={k:'pinch'};return}
- const sp=e.button?null:nearShaper(q,e.pointerType==='touch'?26:16);if(sp){startShape(q,sp);return}const hd=e.button?{}:grab(q,e.pointerType==='touch'),rg=hd.b;
- if(rg){const p=cur();ring=rg.k;act={k:'rot',q0:q,id:sel,on:false,before:snap(),axis:rg.k,start:rot(p),a0:ringAngle(q,p,rg.k)};redraw();return}
+ if(pts.size>1){if(['move','fix','rot','shape','many'].includes(act?.k)&&act.on){mark(act.before);shapeTip=null;changed()};act={k:'pinch'};return}
+ /* Shift, Ctrl or Cmd with a click adds to the selection, even where an arrow lies in front */const adds=!e.button&&!measuring&&!placing&&!draft&&!posing&&!openT&&(e.shiftKey||e.ctrlKey||e.metaKey||picking),under=adds?rayAt(q).intersectObjects(meshes)[0]?.object.userData.id??null:undefined;const sp=e.button||picking?null:nearShaper(q,e.pointerType==='touch'?26:16);if(sp){startShape(q,sp);return}const hd=e.button?{}:grab(q,e.pointerType==='touch'),rg=hd.b;
+ if(rg){const p=cur();ring=rg.k;act={k:'rot',more:adds,q0:q,id:adds?under:sel,on:false,before:snap(),axis:rg.k,start:rot(p),a0:ringAngle(q,p,rg.k)};redraw();return}
  const ar=hd.a;
- if(ar){arrow=ar.k;act={k:'move',q0:q,id:sel,on:false,before:snap(),p0:{...cur()},ax:ar};redraw();return}
+ if(ar&&many.size){arrow=ar.k;act={k:'many',more:adds,id:adds?under:undefined,q0:q,on:false,before:snap(),ax:ar};redraw();return}if(ar){arrow=ar.k;act={more:adds,hid:under,k:'move',q0:q,id:sel,on:false,before:snap(),p0:{...cur()},ax:ar};redraw();return}
  const hit=rayAt(q).intersectObjects(meshes)[0],id=hit?.object.userData.id;
- act={k:e.button||e.shiftKey?'pan':vname==='3d'?'turn':'pan',q0:q,id:e.button?undefined:id??null,fid:measuring||placing||e.button?null:nearFix(q),on:false};
+ const more=adds;act={k:e.button||e.shiftKey?'pan':vname==='3d'?'turn':'pan',q0:q,id:e.button?undefined:id??null,more,fid:measuring||placing||e.button||more?null:nearFix(q),on:false};
+ if(more&&(e.ctrlKey||e.metaKey)){act.k='lasso';return}
+ if(!measuring&&!placing&&!openT&&!e.button&&hit&&many.has(id)){act={...act,k:'many',before:snap(),from:hit.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(vname==='3d'?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):dirOf(view),hit.point)};return}
  if(act.fid&&act.fid===fsel){const f=curf(),g=seg(f),cd=dirOf(view),n=Math.abs(g.n.dot(cd))<.15?cd:g.n;act={...act,k:'fix',before:snap(),u0:getU(f),plane:new T.Plane().setFromNormalAndCoplanarPoint(n,g.e)};act.from=rayAt(q).ray.intersectPlane(act.plane,V(0,0,0));return}
  if(!measuring&&!placing&&!openT&&!e.button&&hit&&id===sel){const n=vname==='3d'?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):dirOf(view);
   act={...act,k:'move',before:snap(),p0:{...cur()},from:hit.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(n,hit.point)}}
@@ -1658,8 +1671,8 @@ cv.addEventListener('pointermove',e=>{
  pts.set(e.pointerId,q);
  if(!act.on){if(Math.hypot(q.x-act.q0.x,q.y-act.q0.y)<4)return;act.on=true;clearGhost()}
  if(act.k==='turn'){touched=true;view.yaw-=(q.x-o.x)*.4;view.pitch=Math.max(-89,Math.min(89,view.pitch+(q.y-o.y)*.4))}
- else if(act.k==='shape')dragShape(q,e.altKey,e.shiftKey);else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
- else if(act.k==='rot'){const p=cur(),a=p&&ringAngle(q,p,act.axis);if(a===null||a===undefined||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;d=(e.altKey||e.shiftKey)?Math.round(d*10)/10:Math.round(d/15)*15;turned={deg:d,x:q.x,y:q.y};turnTo(p,act.start,act.axis,d);live(p);sync();panel()}
+ else if(act.k==='many')dragMany(q,e.altKey||e.shiftKey);else if(act.k==='lasso')act.to=q;else if(act.k==='shape')dragShape(q,e.altKey,e.shiftKey);else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
+ else if(act.k==='rot'){const p=cur(),a=p&&ringAngle(q,p,act.axis);if(a===null||a===undefined||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;/* the part's whole turn about this axis, not just this drag; it snaps to whole steps of 15 as well */const[t0,whole]=turnAbout(act.start,act.axis),wrap=v=>{v=Math.round((((v+180)%360+360)%360-180)*10)/10;return v===-180?180:v+0};d=(e.altKey||e.shiftKey)?Math.round((t0+d)*10)/10-t0:whole?Math.round((t0+d)/15)*15-t0:Math.round(d/15)*15;turned={deg:wrap(t0+d),by:Math.abs(t0)>.05?wrap(d):null,x:q.x,y:q.y};turnTo(p,act.start,act.axis,d);live(p);sync();panel()}
  else if(act.k==='fix'){const h=rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),f=curf();if(!h||!f||!act.from)return;const p=hostOf(f),a=toU(p,h),b=toU(p,act.from),on=p.bend&&!bored(p,f)&&rayAt(q).intersectObjects(meshes.filter(m=>m.userData.id===p.id))[0],w=on&&faceAt(p,on);if(p.bend&&!bored(p,f)&&(!w||isCut(f)&&w.ax!==f.ax))return;if(w){f.ax=w.ax;f.side=w.side;delete f.nth;if(w.nth)f.nth=w.nth}snapU(f,w?faceAx(f).map(i=>w.u[i]):faceAx(f).map(i=>act.u0[i]+a[i]-b[i]),(e.altKey||e.shiftKey)?0:7/view.zoom);live(p);sync();panel()}
  else{const g=act.ax,t=g?((q.x-act.q0.x)*g.x+(q.y-act.q0.y)*g.y)/g.per:0,h=g?V(0,0,0).setComponent(g.k,t):rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),p=cur();if(!h||!p)return;act.m0||=mates(p).map(o=>[o,o.x,o.y,o.z]);
   const d=g?h:h.sub(act.from),mv=[d.x,d.y,-d.z],tol=10/view.zoom;Object.assign(p,{x:act.p0.x,y:act.p0.y,z:act.p0.z});
@@ -1677,11 +1690,12 @@ const up=e=>{
  if(a.k==='pinch'){if(!pts.size)act=null;return}
  act=null;cv.style.cursor='';redraw();
  turned=null;if(a.k==='rot'&&a.on){const p=cur();if(p)square(p)}
- shapeTip=null;if(a.k==='shape'&&!a.on)return;if(['move','fix','rot','shape'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
+ shapeTip=null;if(a.k==='shape'&&!a.on)return;if(a.k==='lasso'&&a.on){if(a.to&&e.type!=='pointercancel')lasso(a.q0,a.to);return}if(a.k==='many'&&a.on){if(a.go)endShift(a.m,a.go,a.all);if(snap()!==a.before){follow(a.before);mark(a.before)}changed();return}if(['move','fix','rot','shape'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
  if(a.on||e.type==='pointercancel'||a.id===undefined)return;
  if(measuring){const c=nearCorner(pos(e));if(!c)return;if(!mfrom)mfrom=c;else{const m={id:nid,a:mfrom,b:c};if(measure(m)?.n>.05){nid++;edit(()=>S.meas.push(m))}mfrom=null}panel();redraw();return}
  if(placing==='draw'){addPoint(pos(e),(e.altKey||e.shiftKey));return}if(placing){place(pos(e),(e.altKey||e.shiftKey));return}
  if(a.fid){selectFix(a.fid);return}
+ if(a.more){const i=a.hid!==undefined?a.hid:a.id;if(i!==null)pick(i);return}
  fsel=null;select(a.id);
 };
 const refuse=(p,ax)=>p.bend&&!warped(p)&&!cutsOf(p).length&&ax!==p.bend.l?'':(cutsOf(p).length||curved(p))&&cutAx(p)!==ax?'This part is already shaped from another side. All its holes and curves have to go the same way.':'';
@@ -2232,24 +2246,27 @@ $('d-form').addEventListener('toggle',()=>{const p=cur();shot=null;
  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)}
 /* ---------- moving or shaping, and the menu under the right mouse button ---------- */
 
-function setMode(shape){const p=cur();if(!p)return;if(rotating)setRotate(false);placing=null;tab='design';if(shape!==$('d-form').open)$('d-form').open=shape;sync();panel();redraw();if(shape)requestAnimationFrame(()=>$('d-form').scrollIntoView({block:'nearest'}))}
+function setMode(shape){const p=cur();if(!p)return;picking=false;if(rotating)setRotate(false);placing=null;tab='design';if(shape!==$('d-form').open)$('d-form').open=shape;sync();panel();redraw();if(shape)requestAnimationFrame(()=>$('d-form').scrollIntoView({block:'nearest'}))}
 $('m-move').onclick=()=>setMode(false);$('m-shape').onclick=()=>setMode(true);
-function showMode(){const on=!!cur()&&tab==='design'&&!placing&&!measuring&&!rotating&&!posing&&!openT;$('mode').hidden=!on;$('m-move').setAttribute('aria-pressed',!$('d-form').open);$('m-shape').setAttribute('aria-pressed',$('d-form').open)}
+function showMode(){const p=cur(),on=(p?tab==='design':S.parts.length>1)&&!placing&&!measuring&&!rotating&&!posing&&!openT&&!curf();$('mode').hidden=!on;$('m-move').hidden=$('m-shape').hidden=!p;$('m-more').setAttribute('aria-pressed',picking);$('m-move').setAttribute('aria-pressed',!picking&&!$('d-form').open);$('m-shape').setAttribute('aria-pressed',!picking&&$('d-form').open)}
+$('m-more').onclick=()=>{picking=!picking;if(picking&&$('d-form').open)$('d-form').open=false;panel();redraw()};
 const ctx=$('ctx');let ctxAt=null,ctxXY=[0,0];
 function ctxOff(){if(ctx.hidden)return false;ctx.hidden=true;return true}
 function ctxOpen(q,x,y,part){
  if(pic||shopOpen||placing||draft||measuring||posing)return;menusOff();const fid=part?null:nearFix(q),hit=rayAt(q).intersectObjects(meshes)[0],id=hit?.object.userData.id;ctxAt=q;ctxXY=[x,y];
  const it=(k,t,on)=>`<button role="menuitem" data-do="${k}"${on===undefined?'':` aria-pressed="${on}"`}>${t}</button>`;let h;
- if(fid){selectFix(fid);h=`<p class="ctx">${esc(sizeOf(curf()))}</p>`+it('fcopy','Copy')+it('del','Delete')+(id!==undefined?'<hr>'+it('part',esc(S.parts.find(p=>p.id===id).name)+' …'):'')}
+ if(many.size&&many.has(id))h=`<p class="ctx">${many.size} parts selected</p>`+it('mcopy','Copy')+it('mhide','Hide')+it('mdel','Delete')+'<hr>'+it('mdone','Select none');
+ else if(fid){selectFix(fid);h=`<p class="ctx">${esc(sizeOf(curf()))}</p>`+it('fcopy','Copy')+it('del','Delete')+(id!==undefined?'<hr>'+it('part',esc(S.parts.find(p=>p.id===id).name)+' …'):'')}
  else if(id!==undefined){if(id!==sel){fsel=null;select(id)}const p=cur(),sh=$('d-form').open&&tab==='design';
-  h=`<p class="ctx">${esc(p.name)}</p>`+it('move','Move and turn',!sh)+it('shape','Shape',sh)+'<hr>'+(p.tool?'':it('screw','Screw here')+it('hole','Hole here')+'<hr>')+it('copy','Copy')+(p.move&&!p.move.id?it('open','Open or close'):'')+it('hide','Hide')+it('del','Delete')}
- else h=it('fit','Fit to the window')+(S.parts.some(p=>p.hide)?it('unhide','Show all hidden parts'):'')+it('add','Add something');
+  h=`<p class="ctx">${esc(p.name)}</p>`+it('move','Move and turn',!sh)+it('shape','Shape',sh)+'<hr>'+(p.tool?'':it('screw','Screw here')+it('hole','Hole here')+'<hr>')+it('copy','Copy')+(S.parts.length>1?it('several','Select several'):'')+(p.move&&!p.move.id?it('open','Open or close'):'')+it('hide','Hide')+it('del','Delete')}
+ else h=it('fit','Fit to the window')+(S.parts.length>1?it('all','Select all parts'):'')+(S.parts.some(p=>p.hide)?it('unhide','Show all hidden parts'):'')+it('add','Add something');
  ctx.innerHTML=h;ctx.hidden=false;ctx.style.left=Math.max(8,Math.min(x+2,innerWidth-ctx.offsetWidth-8))+'px';ctx.style.top=Math.max(8,Math.min(y+2,innerHeight-ctx.offsetHeight-8))+'px';ctx.focus({preventScroll:true});
 }
 ctx.onclick=e=>{const b=e.target.closest('[data-do]');if(!b)return;const k=b.dataset.do;ctxOff();if(k==='part'){ctxOpen(ctxAt,ctxXY[0],ctxXY[1],true);return}const p=cur();
  if(k==='move'||k==='shape')setMode(k==='shape');
  else if(k==='screw'||k==='hole'){const keep=skipAt;placing=k;sync();place(ctxAt,false);placing=null;skipAt=keep;clearGhost();const f=S.fix.find(f=>f.id===placed);placed=null;if(f)selectFix(f.id);else changed()}
  else if(k==='copy')$('dup').click();else if(k==='fcopy')$('x-copy').click();else if(k==='hide'&&p)setHide(p,true);else if(k==='del')del();else if(k==='open')$('openbtn').click();
+ else if(k==='mcopy')copyMany();else if(k==='mhide')hideMany();else if(k==='mdel')delMany();else if(k==='mdone')$('mn-done').click();else if(k==='all')pickAll();else if(k==='several'){picking=false;$('m-more').click()}
  else if(k==='fit')$('fit').click();else if(k==='unhide')edit(()=>S.parts.forEach(p=>p.hide=false));else if(k==='add')$('addbtn').click()};
 ctx.onkeydown=e=>{const l=[...ctx.querySelectorAll('button')],i=l.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();l[(i+d+l.length)%l.length].focus()}if(e.key==='Escape')ctxOff();e.stopPropagation()};
 addEventListener('pointerdown',e=>{if(!ctx.contains(e.target))ctxOff()},true);addEventListener('wheel',ctxOff,{capture:true,passive:true});addEventListener('resize',ctxOff);addEventListener('blur',ctxOff);
@@ -2258,6 +2275,42 @@ let hold=0;
 cv.addEventListener('pointerup',e=>{clearTimeout(hold);if(e.button===2&&act&&!act.on&&act.k!=='pinch'){const x=e.clientX,y=e.clientY,q=pos(e);setTimeout(()=>ctxOpen(q,x,y),0)}},true);
 cv.addEventListener('pointerdown',e=>{clearTimeout(hold);if(e.pointerType!=='touch')return;const x=e.clientX,y=e.clientY,q=pos(e),id=e.pointerId;hold=setTimeout(()=>{if(pts.size!==1||!act||act.on||placing||measuring)return;pts.delete(id);act=null;cv.style.cursor='';navigator.vibrate?.(15);ctxOpen(q,x,y)},550)});
 cv.addEventListener('pointermove',()=>{if(act?.on)clearTimeout(hold)});cv.addEventListener('pointercancel',()=>clearTimeout(hold));
+/* ---------- several parts at once ----------
+   many holds the ids of the picked parts when there are two or more; then no single part is selected. */
+const picked=()=>S.parts.filter(p=>many.has(p.id));
+function setMany(ids){const l=[...new Set(ids)].filter(id=>S.parts.some(p=>p.id===id));if(l.length<2){many=new Set();select(l[0]??null);return}sel=fsel=null;arrow=ring=null;many=new Set(l);tab='design';sync();panel();redraw()}
+function pick(id){const l=new Set(many.size?many:sel!==null?[sel]:[]),g=[id,...mates(S.parts.find(p=>p.id===id)).map(p=>p.id)],off=l.has(id);for(const i of g)off?l.delete(i):l.add(i);setMany(l)}
+const pickAll=()=>{if(openT)return;setMany(S.parts.filter(p=>!p.hide).map(p=>p.id))};
+const asOne=()=>{if(many.size<2)return null;const b=box(picked()),z=b.getSize(V(0,0,0));return{id:'many',x:b.min.x,y:b.min.y,z:-b.max.z,w:z.x,h:z.y,d:z.z,rx:0,ry:0,rz:0}};
+/* Start places, so every step of a drag counts from there. */
+const manyFrom=()=>({box:box(picked()),mx:S.mx,l:picked().map(p=>[p,p.x,p.y,p.z])});
+/* A pair with both halves picked moves along with the mirror line if everything mirrored comes too. Otherwise a sideways move ends the pairing. */
+function shiftMany(m,d){
+ const u=v=>Math.round(v*100)/100,pairs=S.parts.filter(p=>p.twin),all=pairs.length?pairs.every(p=>many.has(p.id)):solid().every(p=>many.has(p.id));for(const[p,x,y,z]of m.l){p.x=u(x+d[0]);p.y=u(y+d[1]);p.z=u(z+d[2])}
+ if(all&&Number.isFinite(m.mx))S.mx=u(m.mx+d[0]);for(const[p]of m.l){const q=twinOf(p);if(q&&!many.has(q.id))reflect(p,q)}return all;
+}
+function endShift(m,d,all){if(all||Math.abs(d[0])<.01)return;let n=0;for(const p of picked()){const q=twinOf(p);if(q&&many.has(q.id)){p.twin=q.twin=0;n++}}if(n)say(`${n===1?'A mirrored pair was':n+' mirrored pairs were'} moved sideways, so ${n===1?'its':'their'} parts are now separate.`)}
+const nudgeMany=d=>{if(openT){say('Close it first to move parts.');return}edit(()=>{const m=manyFrom();endShift(m,d,shiftMany(m,d))})};
+function dragMany(q,free){
+ const g=act.ax,t=g?((q.x-act.q0.x)*g.x+(q.y-act.q0.y)*g.y)/g.per:0,h=g?V(0,0,0).setComponent(g.k,t):rayAt(q).ray.intersectPlane(act.plane,V(0,0,0));if(!h)return;
+ act.m||=manyFrom();const m=act.m,d=g?h:h.sub(act.from),mv=[d.x,d.y,-d.z],tol=10/view.zoom,go=[0,0,0],rng=(b,k)=>k===2?[-b.max.z,-b.min.z]:[b.min.getComponent(k),b.max.getComponent(k)];
+ act.rest||=S.parts.filter(o=>!many.has(o.id)&&!(o.twin&&many.has(o.twin))).map(o=>box([o]));
+ for(let k=0;k<3;k++){if(Math.abs(mv[k])<.01)continue;let best=tol;go[k]=Math.round(mv[k]);if(!free)for(const t of[...(k===1?[0]:[]),...act.rest.flatMap(b=>rng(b,k))])for(const a of rng(m.box,k)){const e=t-(a+mv[k]);if(Math.abs(e)<best){best=Math.abs(e);go[k]=mv[k]+e}}}
+ act.go=go;act.all=shiftMany(m,go);sync();panel();
+}
+function delMany(){const n=many.size,g=new Set(many);for(const p of picked())if(p.twin)g.add(p.twin);edit(()=>{S.parts=S.parts.filter(p=>!g.has(p.id));S.meas=S.meas.filter(m=>!g.has(m.a[0])&&!g.has(m.b[0]));S.fix=S.fix.filter(f=>!g.has(f.host));S.cuts=(S.cuts||[]).filter(c=>!g.has(c.in)&&(c.u||!g.has(c.by)));many=new Set()});say(`${g.size} parts are deleted${g.size>n?', mirrored twins included':''}. Undo brings them back.`)}
+function hideMany(){edit(()=>{for(const p of picked())p.hide=true;many=new Set()})}
+/* A copy beside the original, with its fixings, its cuts and the parts that open together. */
+function copyMany(){
+ const l=picked(),b=box(l),dx=Math.round(b.max.x-b.min.x)+20,to=new Map(),grp=new Map(),dup=o=>JSON.parse(JSON.stringify(o));let ids;
+ edit(()=>{for(const p of l)to.set(p.id,nid++);const n=l.map(p=>{const q={...dup(p),id:to.get(p.id),x:Math.round((p.x+dx)*100)/100,twin:0,hide:false};if(q.grp){if(!grp.has(q.grp))grp.set(q.grp,nid++);q.grp=grp.get(q.grp)}if(q.move?.k==='with'){if(to.has(q.move.id))q.move.id=to.get(q.move.id);else q.move=null}return q});
+  S.parts.push(...n);S.fix.push(...S.fix.filter(f=>to.has(f.host)).map(f=>({...dup(f),id:nid++,host:to.get(f.host)})));
+  S.cuts=[...(S.cuts||[]),...(S.cuts||[]).filter(c=>to.has(c.in)&&(c.u||to.has(c.by))).map(c=>({...dup(c),...(c.id!==undefined?{id:nid++}:{}),in:to.get(c.in),by:to.get(c.by)??c.by}))];ids=n.map(p=>p.id)});setMany(ids);
+}
+$('mn-copy').onclick=copyMany;$('mn-hide').onclick=hideMany;$('mn-del').onclick=delMany;$('mn-done').onclick=()=>{picking=false;setMany([])};$('selall').onclick=pickAll;
+for(const[i,k]of[['mn-x',0],['mn-y',1],['mn-z',2]])$(i).addEventListener('change',e=>{const v=sum(e.target.value);e.target.value='';if(Number.isFinite(v)&&Math.abs(v)<=20000){if(v)nudgeMany([0,1,2].map(j=>j===k?v:0))}else say('Type a number, such as 450 or 720-22.')});
+/* Parts whose middle lies inside a frame drawn on the screen. */
+function lasso(a,b){const{W,H}=size(),pr=aim(view,W,H),[x0,x1]=[a.x,b.x].sort((p,q)=>p-q),[y0,y1]=[a.y,b.y].sort((p,q)=>p-q);setMany([...(many.size?many:sel!==null?[sel]:[]),...S.parts.filter(p=>{if(p.hide)return false;const c=pr(mid(p));return c.x>x0&&c.x<x1&&c.y>y0&&c.y<y1}).flatMap(p=>[p.id,...mates(p).map(o=>o.id)])])}
 window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }
 </script>

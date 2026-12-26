@@ -62,6 +62,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0}
 #chip{background:var(--red);color:var(--sheet);border-color:var(--red);font-weight:600}
 #openbar{position:absolute;right:12px;bottom:10px;display:flex;gap:8px;align-items:center;padding:0 10px 0 0;border:1px solid var(--rule);border-radius:4px;background:var(--field)}#openbar button{border:0;border-right:1px solid var(--rule);border-radius:4px 0 0 4px;min-width:74px}#openbar output{min-width:38px;text-align:right;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}#openbar input{width:110px;padding:0;border:0;background:none;accent-color:var(--red)}
 #posebar{position:absolute;left:50%;top:116px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:min(560px,calc(100% - 24px));padding:10px 12px;border-radius:4px;background:var(--ink);color:var(--sheet);font-size:15px;z-index:2}#posebar span{flex:1 1 220px}#posebar button{color:var(--ink)}
+#mode{position:absolute;left:12px;top:66px;border-radius:4px}#mode[hidden]{display:none}#ctx{width:200px;outline:0}#ctx button[data-do=del]{color:var(--red)}#ctx .ctx{margin:4px 12px 6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ctx hr{border:0;border-top:1px solid var(--rule);margin:6px 0}#ctx button[aria-pressed]{padding-right:34px}#ctx button[aria-pressed=true]{background:none;color:inherit}#ctx button[aria-pressed=true]::after{content:"";position:absolute;right:14px;top:12px;width:6px;height:11px;border:solid var(--red);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #acts{position:absolute;box-shadow:0 2px 8px #0003;border-radius:4px}#act-del{color:var(--red);font-weight:600}
 #tip{position:absolute;pointer-events:none;background:var(--field);border:1px solid var(--ink);border-radius:4px;padding:7px 10px;font-size:14px;line-height:1.35;max-width:250px;width:max-content}#tip b{display:block;font-size:15px}#tip i{display:block;font-style:normal;color:var(--red);font-weight:600}
 #parts li,#shows li,#fixes li{display:flex}#showall,#showhide{margin-top:10px;width:100%}#shows li.off button:first-child,#parts li.off button:first-child{opacity:.5}#shows button.x svg,#parts button.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -131,6 +132,8 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <div id="openbar" hidden><button id="openbtn">Open</button><input id="openat" type="range" min="0" max="100" value="0" aria-label="How far open"><output id="openpct">0%</output></div>
 <div id="posebar" hidden><span></span><button id="pose-done">Done</button><button id="pose-no">Cancel</button></div>
 <div id="acts" class="seg" hidden><button id="act-copy">Copy</button><button id="act-del">Delete</button></div>
+<div id="mode" class="seg" role="group" aria-label="What the mouse does" hidden><button id="m-move">Move and turn</button><button id="m-shape">Shape</button></div>
+<div id="ctx" class="pop" role="menu" tabindex="-1" hidden></div>
 <div id="tip" hidden></div>
 <p id="hint"></p>
 </div>
@@ -791,6 +794,16 @@ function reflect(p,q){
  const other=b=>{const t=twinOf(S.parts.find(o=>o.id===b));return t?t.id:b},was=(S.cuts||[]).filter(c=>c.in===id&&c.u).map(c=>c.id);let m=0;
  S.cuts=[...(S.cuts||[]).filter(c=>c.in!==id),...(S.cuts||[]).filter(c=>c.in===p.id).map(c=>{const g=JSON.parse(JSON.stringify(c));g.in=id;g.by=other(c.by);if(c.u){g.id=was[m++]||nid++;g.u[0]=SZ(p)[0]-c.u[0];g.r=[c.r[0],-c.r[1]+0,-c.r[2]+0];const j=plane(c.ax).indexOf(0);if(g.polys&&j>=0)g.polys=g.polys.map(a=>a.map(x=>x.map(v=>v.map((t,i)=>i===j?c.s[0]-t:t))))}return g})];
 }
+const astride=p=>{const b=box([p]);return b.min.x<S.mx-1&&b.max.x>S.mx+1};
+/* A new part over the mirror line gets no twin: near the middle it is set exactly in it. */
+function autoTwin(p){if(middle(p)||!astride(p))return addTwin(p);const d=S.mx-(p.x+p.w/2);if(!p.ry&&!p.rz&&Math.abs(d)<=Math.max(15,Math.min(60,p.w*.2)))p.x=Math.round((p.x+d)*100)/100;else say(`${p.name} crosses the mirror line, so it has no twin.`);return null}
+/* A pair brought together in the middle is one part again, with the fixings of both. */
+function unite(p){
+ const q=twinOf(p);if(!q||!middle(p)||p.ry||p.rz)return;reflect(p,q);const near=(a,b)=>a.kind===b.kind&&a.ax===b.ax&&a.side===b.side&&getU(a).every((v,i)=>Math.abs(v-getU(b)[i])<1),own=S.fix.filter(f=>f.host===p.id);
+ for(const f of S.fix.filter(f=>f.host===q.id)){f.host=p.id;if(own.some(o=>near(o,f)))S.fix=S.fix.filter(o=>o!==f)}
+ for(const m of S.meas)for(const e of[m.a,m.b])if(e[0]===q.id)e[0]=p.id;
+ S.cuts=(S.cuts||[]).filter(c=>c.in!==q.id&&(c.u||c.by!==q.id));S.parts=S.parts.filter(o=>o!==q);p.twin=0;if(sel===q.id)sel=p.id;say(`${p.name} is in the middle now, so it is one part without a twin.`);
+}
 function addTwin(p){if(p.twin||middle(p))return null;const q={id:nid++};p.twin=q.id;S.parts.push(q);reflect(p,q);return q}
 /* Pieces in one group (a lamp) move together: when one is moved, the rest go along. */
 const mates=p=>p&&p.grp?S.parts.filter(o=>o!==p&&o.grp===p.grp):[];
@@ -800,7 +813,7 @@ function follow(before){
  if(!S.parts.some(p=>p.twin))return;const D=JSON.parse(before);
  for(const p of[...S.parts]){const q=twinOf(p);if(!q){p.twin=0;continue}if(q.id<p.id)continue;
   const ch=o=>{const w=D.parts.find(v=>v.id===o.id);return!w||w.twin&&stateOf(D,w)!==stateOf(S,o)},a=ch(p),b=ch(q);
-  if(a&&!b||a&&b&&sel!==q.id)reflect(p,q);else if(b)reflect(q,p)}
+  if(a&&!b||a&&b&&sel!==q.id)reflect(p,q);else if(b)reflect(q,p);if((a||b)&&middle(p))unite(sel===q.id?q:p)}
 }
 /* Pairs that already mirror each other are joined when the mode is switched on. */
 function findTwins(){
@@ -1386,7 +1399,7 @@ const lampOf=p=>p.glow?p:mates(p).find(o=>o.glow)||p;
 const isShow=p=>!!p.prop&&!p.tool,listOf=id=>$(isShow(S.parts.find(p=>p.id===id)||{})?'shows':'parts');
 function panel(){
  const moved=sel!==was[0]||fsel!==was[1],side=$('panel');
- if(moved){if(sel!==null&&was[0]===null&&tab==='design')listAt=side.scrollTop;if(sel!==null&&sel!==was[0])tab='design';else if(fsel!==null&&fsel!==was[1])tab='fix';was=[sel,fsel]}
+ if(moved){if(sel!==null&&was[0]===null&&tab==='design')listAt=side.scrollTop;/* another part starts with moving */if(sel!==was[0]&&$('d-form').open)$('d-form').open=false;if(sel!==null&&sel!==was[0])tab='design';else if(fsel!==null&&fsel!==was[1])tab='fix';was=[sel,fsel]}
  setv('title',S.title);const z=solid().length?box(solid()).getSize(V(0,0,0)):null;
  ['tw','th','td'].forEach((i,k)=>{setv(i,z?fmt(z.getComponent(k)):'');$(i).disabled=!z});
  for(const[k,n]of[['boards',S.parts.filter(p=>!isShow(p)).length],['shows',S.parts.filter(isShow).length],['fix',S.fix.length],['meas',S.meas.length]])$('n-'+k).textContent=n||'';
@@ -1434,7 +1447,7 @@ openPanel(p);openLabel();
  $('mirror').setAttribute('aria-pressed',!!S.mirror);
  $('rotate').setAttribute('aria-pressed',rotating);
  $('tone').setAttribute('aria-pressed',wood);$('lets').setAttribute('aria-pressed',letters);$('measure').setAttribute('aria-pressed',measuring);
- $('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Hold Shift to stop it snapping. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
+ showMode();$('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Right-click for more. Hold Shift to stop it snapping. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
  if(moved)side.scrollTop=tab==='design'&&!p?listAt:0;
 }
 function changed(){sync();panel();redraw();queueShop();if(!posing)try{localStorage.setItem('furniture-draft-1',snap())}catch(e){}}
@@ -1490,7 +1503,7 @@ $('showhide').onclick=()=>{const l=S.parts.filter(isShow),h=l.some(p=>!p.hide);i
 $('parts').onclick=$('shows').onclick=e=>{if(unfold(e))return;const all=e.target.closest('[data-eyes]');if(all){const ids=all.dataset.eyes.split(',').map(Number),l=S.parts.filter(p=>ids.includes(p.id)),h=l.some(p=>!p.hide);edit(()=>l.forEach(p=>p.hide=h));return}const y=e.target.closest('[data-eye]');if(y){const p=S.parts.find(p=>p.id===+y.dataset.eye);setHide(p,!p.hide);listOf(p.id).querySelector(`[data-eye="${p.id}"]`)?.focus();return}const x=e.target.closest('[data-px]');if(x){sel=+x.dataset.px;del();return}const b=e.target.closest('[data-id]');if(b){const id=+b.dataset.id;select(sel===id?null:id);$('back').focus()}};
 $('meas').onclick=e=>{const b=e.target.closest('[data-m]');if(b)edit(()=>S.meas=S.meas.filter(m=>m.id!==+b.dataset.m))};
 function copy(fn,k){const p=cur();if(p)edit(()=>{const q={...p,id:nid++,hide:false,twin:0};if(k!==undefined)q.move=mirrorMove(p.move,k,i=>i);fn(q);if(k!==undefined&&p.bend?.t===k)q.bend={...p.bend,dir:-p.bend.dir};if(k!==undefined&&(!p.bend||warped(p))&&curved(p)){const j=plane(cutAx(p)).indexOf(k),o=j===0?[1,0,3,2]:j===1?[3,2,1,0]:[0,1,2,3],e=j===0?[0,3,2,1]:j===1?[2,1,0,3]:[0,1,2,3];if(p.out&&j>=0)q.out=p.out.map(a=>j?[a[0],1-a[1]]:[1-a[0],a[1]]);q.cor=o.map(i=>p.cor[i]);q.arc=e.map(i=>p.arc[i])}S.parts.push(q);S.fix.push(...S.fix.filter(f=>f.host===p.id).map(f=>{const g={...f,id:nid++,host:q.id,p:f.p.map(a=>[...a])};if(k!==undefined){if(g.ax===k)g.side=1-g.side;else{const j=faceAx(g).indexOf(k);g.p[j][0]*=-1;flipCut(g,j)}}return g}));for(const c of S.cuts||[])if(c.u&&c.in===p.id){const g={...c,id:nid++,in:q.id,u:[...c.u],s:[...c.s],r:[...c.r]};if(k!==undefined){g.u[k]=SZ(p)[k]-g.u[k];g.r[1]*=-1;g.r[k===0?2:0]*=-1;const j=plane(c.ax).indexOf(k);if(g.polys&&j>=0)g.polys=g.polys.map(a=>a.map(x=>x.map(v=>v.map((t,i)=>i===j?c.s[k]-t:t))))}S.cuts=[...S.cuts,g]}
- for(const c of S.cuts||[])if(!c.u){const o=S.parts.find(x=>x.id===(c.by===p.id?c.in:c.in===p.id?c.by:-1));if(o&&overlap(q,o))S.cuts=[...S.cuts,c.by===p.id?{by:q.id,in:o.id}:{by:o.id,in:q.id}]}if(S.mirror)addTwin(q);sel=q.id})}
+ for(const c of S.cuts||[])if(!c.u){const o=S.parts.find(x=>x.id===(c.by===p.id?c.in:c.in===p.id?c.by:-1));if(o&&overlap(q,o))S.cuts=[...S.cuts,c.by===p.id?{by:q.id,in:o.id}:{by:o.id,in:q.id}]}if(S.mirror)autoTwin(q);sel=q.id})}
 $('twin').onclick=()=>{const p=cur(),t=twinOf(p);if(!p)return;edit(()=>{if(t)p.twin=t.twin=0;else addTwin(p)});if(t)say('The two parts are now separate.')};
 $('mirror').onclick=()=>{let n=0;const on=!S.mirror;edit(()=>{S.mirror=on;if(on){const l=solid();if(!S.parts.some(p=>p.twin)&&l.length){const b=box(l);S.mx=Math.round((b.min.x+b.max.x)*50)/100}n=findTwins()}});
  say(on?`Mirror mode is on. New parts get a twin on the other side${n?`, and ${n===1?'1 matching pair is':n+' matching pairs are'} now linked`:''}.`:'Mirror mode is off. Linked twins still follow each other; use Unlink to separate them.')};
@@ -1549,7 +1562,7 @@ addEventListener('keydown',e=>{
  else if(c&&k==='d'){e.preventDefault();$(curf()?'x-copy':'dup').click()}
  else if(k==='delete'||k==='backspace'){if(cur()||curf())e.preventDefault();del()}
  else if(k==='r'&&!c)setRotate(!rotating);
- else if(k==='escape'&&rotating)setRotate(false);
+ else if(k==='escape'&&rotating)setRotate(false);else if(k==='escape'&&shaping()&&!act)setMode(false);else if(k==='s'&&!c&&cur())setMode(!$('d-form').open);
  else if(k==='escape'){if(posing)endPose(false);else if(draft){draft=dcur=null;panel();redraw()}else if(placing){placing=null;selectFix(S.fix.some(f=>f.id===placed)?placed:null);placed=null}else if(measuring)$('measure').click();else{fsel=null;select(null)}}
  else if(k.startsWith('arrow')&&curf()){e.preventDefault();const f=curf(),a=faceAx(f),n=(e.shiftKey?10:1)*(k==='arrowleft'||k==='arrowdown'?-1:1),ud=k==='arrowup'||k==='arrowdown';let j=a.indexOf(ud?1:0);if(j<0)j=a.indexOf(2);edit(()=>setU(f,j,getU(f)[a[j]]+n))}
  else if(k==='o'&&!c)toggleOpen();
@@ -1653,6 +1666,7 @@ cv.addEventListener('pointermove',e=>{
   const others=S.parts.filter(o=>o!==p&&o.id!==p.twin&&!(p.grp&&o.grp===p.grp)).map(o=>box([o])),me=box([p]),rng=(b,k)=>k===2?[-b.max.z,-b.min.z]:[b.min.getComponent(k),b.max.getComponent(k)];
   for(let k=0;k<3;k++){if(Math.abs(mv[k])<.01)continue;let v=mv[k],best=tol,add=Math.round(v+act.p0[AX[k][0]])-act.p0[AX[k][0]];
    if(!(e.altKey||e.shiftKey))for(const t of[...(k===1?[0]:[]),...others.flatMap(b=>rng(b,k))])for(const m of rng(me,k)){const g=t-(m+v);if(Math.abs(g)<best){best=Math.abs(g);add=v+g}}
+   if(k===0&&S.mirror&&!(e.altKey||e.shiftKey)){const g=S.mx-((me.min.x+me.max.x)/2+v);if(Math.abs(g)<Math.max(best,tol)+1e-6)add=v+g}
    p[AX[k][0]]=Math.round((act.p0[AX[k][0]]+add)*10)/10}
   for(const[o,x,y,z]of act.m0){const u=v=>Math.round(v*10)/10;o.x=u(x+p.x-act.p0.x);o.y=u(y+p.y-act.p0.y);o.z=u(z+p.z-act.p0.z)}
   live(p);sync();panel()}
@@ -2115,7 +2129,7 @@ function addThing(k,q){
   if(!b)at=PARTS[k]?[n(s.w/2),0,n(s.d/2)]:[0,hang?1500:0,0];else if(hang)at=[n(m.x),n(Math.max(1500,b.max.y+450)),n(-m.z)];
   else if(!PARTS[k]&&s.h<460&&s.w<b.max.x-b.min.x&&b.max.y<1500){const dn=gl&&new T.Raycaster(V(m.x,b.max.y+50,m.z),V(0,-1,0)).intersectObjects(meshes)[0];at=dn?[n(m.x),n(dn.point.y),n(-m.z)]:[n(b.max.x+60+s.w/2),0,n(-m.z)]}
   else at=[n(b.max.x+60+s.w/2),0,PARTS[k]?n(s.d/2):n(-m.z)]}
- edit(()=>{const l=thing(k,...at,k==='tv'&&S.parts.length?box(S.parts).max.x-box(S.parts).min.x:0),p=l.find(p=>p.glow)||l[0];S.parts.push(...l);if(S.mirror&&PARTS[k]&&k!=='show'){if(S.parts.length===1)S.mx=p.x+p.w/2+Math.max(300,p.w);addTwin(p)}sel=p.id;fsel=placing=null;if(!q)view.t=null});
+ edit(()=>{const l=thing(k,...at,k==='tv'&&S.parts.length?box(S.parts).max.x-box(S.parts).min.x:0),p=l.find(p=>p.glow)||l[0];S.parts.push(...l);if(S.mirror&&PARTS[k]&&k!=='show'){if(S.parts.length===1)S.mx=p.x+p.w/2+Math.max(300,p.w);autoTwin(p)}sel=p.id;fsel=placing=null;if(!q)view.t=null});
 }
 /* The pictures: each thing alone on an empty table, kept until the colours change. */
 const THUMB=new Map();
@@ -2195,7 +2209,8 @@ for(const id of['forms','bends'])$(id).onclick=e=>{const b=e.target.closest('[da
 /* Opening Shape turns the board towards us; closing it brings the old view back. */
 let before3=null;
 $('d-form').addEventListener('toggle',()=>{const p=cur();shot=null;
- if($('d-form').open&&p&&gl&&!p.rx&&!p.ry&&!p.rz){const{W,H}=size(),ax=boardAx(p),b=box([p]),v={yaw:ax===0?62:22,pitch:ax===1?56:16,zoom:1,t:b.getCenter(V(0,0,0))},pr=aim(v,W,H);let x=1,y=1;for(let i=0;i<8;i++){const q=pr(V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));x=Math.max(x,Math.abs(q.x-W/2));y=Math.max(y,Math.abs(q.y-H/2))}v.zoom=Math.min(W*.33/x,H*.3/y,4);before3={view:{...view},vname};view=v;vname='3d';touched=true;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vname))}
+ if($('d-form').open&&p&&gl&&!p.rx&&!p.ry&&!p.rz){const{W,H}=size(),ax=boardAx(p),b=box([p]),v={yaw:ax===0?62:22,pitch:ax===1?56:16,zoom:1,t:b.getCenter(V(0,0,0))},pr=aim(v,W,H);let x=1,y=1;for(let i=0;i<8;i++){const q=pr(V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));x=Math.max(x,Math.abs(q.x-W/2));y=Math.max(y,Math.abs(q.y-H/2))}v.zoom=Math.min(W*.33/x,H*.3/y,4);before3={view:{...view},vname,id:p.id};view=v;before3.set=JSON.stringify([v.yaw,v.pitch]);vname='3d';touched=true;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vname))}
+ else if(!$('d-form').open&&before3&&(JSON.stringify([view.yaw,view.pitch])!==before3.set||!cur()||cur().id!==before3.id))before3=null;
  else if(!$('d-form').open&&before3){view=before3.view;vname=before3.vname;before3=null;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vname))}
  redraw()});
 /* ---------- number fields that can be dragged ----------
@@ -2215,6 +2230,34 @@ $('d-form').addEventListener('toggle',()=>{const p=cur();shot=null;
   if(e.type==='pointercancel'){S=JSON.parse(q.before);past.length=0;past.push(...q.past);future=q.future}else if(snap()!==q.before)mark(q.before);else future=q.future;changed();
   const stop=c=>{c.preventDefault();c.stopPropagation()};window.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>window.removeEventListener('click',stop,true),60)};
  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)}
+/* ---------- moving or shaping, and the menu under the right mouse button ---------- */
+
+function setMode(shape){const p=cur();if(!p)return;if(rotating)setRotate(false);placing=null;tab='design';if(shape!==$('d-form').open)$('d-form').open=shape;sync();panel();redraw();if(shape)requestAnimationFrame(()=>$('d-form').scrollIntoView({block:'nearest'}))}
+$('m-move').onclick=()=>setMode(false);$('m-shape').onclick=()=>setMode(true);
+function showMode(){const on=!!cur()&&tab==='design'&&!placing&&!measuring&&!rotating&&!posing&&!openT;$('mode').hidden=!on;$('m-move').setAttribute('aria-pressed',!$('d-form').open);$('m-shape').setAttribute('aria-pressed',$('d-form').open)}
+const ctx=$('ctx');let ctxAt=null,ctxXY=[0,0];
+function ctxOff(){if(ctx.hidden)return false;ctx.hidden=true;return true}
+function ctxOpen(q,x,y,part){
+ if(pic||shopOpen||placing||draft||measuring||posing)return;menusOff();const fid=part?null:nearFix(q),hit=rayAt(q).intersectObjects(meshes)[0],id=hit?.object.userData.id;ctxAt=q;ctxXY=[x,y];
+ const it=(k,t,on)=>`<button role="menuitem" data-do="${k}"${on===undefined?'':` aria-pressed="${on}"`}>${t}</button>`;let h;
+ if(fid){selectFix(fid);h=`<p class="ctx">${esc(sizeOf(curf()))}</p>`+it('fcopy','Copy')+it('del','Delete')+(id!==undefined?'<hr>'+it('part',esc(S.parts.find(p=>p.id===id).name)+' …'):'')}
+ else if(id!==undefined){if(id!==sel){fsel=null;select(id)}const p=cur(),sh=$('d-form').open&&tab==='design';
+  h=`<p class="ctx">${esc(p.name)}</p>`+it('move','Move and turn',!sh)+it('shape','Shape',sh)+'<hr>'+(p.tool?'':it('screw','Screw here')+it('hole','Hole here')+'<hr>')+it('copy','Copy')+(p.move&&!p.move.id?it('open','Open or close'):'')+it('hide','Hide')+it('del','Delete')}
+ else h=it('fit','Fit to the window')+(S.parts.some(p=>p.hide)?it('unhide','Show all hidden parts'):'')+it('add','Add something');
+ ctx.innerHTML=h;ctx.hidden=false;ctx.style.left=Math.max(8,Math.min(x+2,innerWidth-ctx.offsetWidth-8))+'px';ctx.style.top=Math.max(8,Math.min(y+2,innerHeight-ctx.offsetHeight-8))+'px';ctx.focus({preventScroll:true});
+}
+ctx.onclick=e=>{const b=e.target.closest('[data-do]');if(!b)return;const k=b.dataset.do;ctxOff();if(k==='part'){ctxOpen(ctxAt,ctxXY[0],ctxXY[1],true);return}const p=cur();
+ if(k==='move'||k==='shape')setMode(k==='shape');
+ else if(k==='screw'||k==='hole'){const keep=skipAt;placing=k;sync();place(ctxAt,false);placing=null;skipAt=keep;clearGhost();const f=S.fix.find(f=>f.id===placed);placed=null;if(f)selectFix(f.id);else changed()}
+ else if(k==='copy')$('dup').click();else if(k==='fcopy')$('x-copy').click();else if(k==='hide'&&p)setHide(p,true);else if(k==='del')del();else if(k==='open')$('openbtn').click();
+ else if(k==='fit')$('fit').click();else if(k==='unhide')edit(()=>S.parts.forEach(p=>p.hide=false));else if(k==='add')$('addbtn').click()};
+ctx.onkeydown=e=>{const l=[...ctx.querySelectorAll('button')],i=l.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();l[(i+d+l.length)%l.length].focus()}if(e.key==='Escape')ctxOff();e.stopPropagation()};
+addEventListener('pointerdown',e=>{if(!ctx.contains(e.target))ctxOff()},true);addEventListener('wheel',ctxOff,{capture:true,passive:true});addEventListener('resize',ctxOff);addEventListener('blur',ctxOff);
+/* A right click that did not turn into a drag, or a finger held still. */
+let hold=0;
+cv.addEventListener('pointerup',e=>{clearTimeout(hold);if(e.button===2&&act&&!act.on&&act.k!=='pinch'){const x=e.clientX,y=e.clientY,q=pos(e);setTimeout(()=>ctxOpen(q,x,y),0)}},true);
+cv.addEventListener('pointerdown',e=>{clearTimeout(hold);if(e.pointerType!=='touch')return;const x=e.clientX,y=e.clientY,q=pos(e),id=e.pointerId;hold=setTimeout(()=>{if(pts.size!==1||!act||act.on||placing||measuring)return;pts.delete(id);act=null;cv.style.cursor='';navigator.vibrate?.(15);ctxOpen(q,x,y)},550)});
+cv.addEventListener('pointermove',()=>{if(act?.on)clearTimeout(hold)});cv.addEventListener('pointercancel',()=>clearTimeout(hold));
 window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }
 </script>

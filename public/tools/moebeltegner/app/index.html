@@ -880,38 +880,48 @@ function buy(gs){const m={};for(const g of gs){const k=(g.wood||'Material')+', '
 const LO=['left','bottom','front'],HI=['right','top','back'],DIM=['Width','Height','Depth'],cap=t=>t[0].toUpperCase()+t.slice(1);
 /* A bent part: l = the axis it runs along, t = the axis it bends in, dir = which way the middle goes, d = how far.
    Its box holds the whole bend, so the thickness is the box minus d. Inner and outer face share one centre, so it is equally thick all along. */
-const bendInfo=p=>{const b=p.bend,n=SZ(p),L=n[b.l],d=Math.min(b.d,L/2),T=Math.max(1,n[b.t]-d),q=(L*L/4+d*d)/(2*d),half=Math.asin(Math.min(1,L/2/q));return{L,d,T,q,half,flat:Math.ceil((q+T/2)*2*half)}};
+/* The outer face ends at the ends of the box. A bend deeper than half a circle gets straight legs. */
+const BENDS=new Map(),bendInfo=p=>{const b=p.bend,n=SZ(p),L=n[b.l],d=Math.min(b.d,n[b.t]-1),T=n[b.t]-d,key=L+'|'+d+'|'+T,old=BENDS.get(key);if(old)return old;let half=Math.PI/2,q=Math.max(1,L/2-T),leg=Math.max(0,d-q);if(!leg&&d<q){let lo=1e-6,hi=half;for(let k=0;k<46;k++){const m=(lo+hi)/2;((L/2)/Math.sin(m)-T)*(1-Math.cos(m))<d?lo=m:hi=m}half=(lo+hi)/2;q=(L/2)/Math.sin(half)-T}const rm=q+T/2,o={L,d,T,q,half,rm,leg,flat:2*(half*rm+leg)};if(BENDS.size>300)BENDS.clear();BENDS.set(key,o);return o};
 function bentRing(p){
- const b=p.bend,{L,d,T,q,half}=bendInfo(p),n=SZ(p)[b.t],i=plane(cutAx(p))[0],out=[],o=q+T,ho=Math.asin(Math.min(1,L/2/o)),N=48,put=(x,y)=>{const y2=b.dir>0?y:n-y;out.push(b.l===i?[x,y2]:[y2,x])};
- for(let k=0;k<=N;k++){const t=half*(2*k/N-1);put(L/2+q*Math.sin(t),Math.max(0,q*Math.cos(t)-q+d))}
- for(let k=N;k>=0;k--){const t=ho*(2*k/N-1);put(L/2+o*Math.sin(t),Math.min(n,o*Math.cos(t)-q+d))}
- return out;
+ const b=p.bend,F=bendInfo(p).flat,i=plane(cutAx(p))[0],N=48,out=[],put=a=>out.push(b.l===i?a:[a[1],a[0]]);
+ for(let k=0;k<=N;k++)put(bendPt(p,F*k/N,false));for(let k=N;k>=0;k--)put(bendPt(p,F*k/N,true));return out;
 }
 /* Size to saw before bending. */
-const blank=p=>{if(!p.bend)return[p.w,p.h,p.d];const i=bendInfo(p),b=p.bend;return[i.flat,SZ(p)[3-b.l-b.t],Math.round(i.T*10)/10]};
+const blank=p=>{if(!p.bend)return[p.w,p.h,p.d];const i=bendInfo(p),b=p.bend;return[Math.ceil(i.flat),SZ(p)[3-b.l-b.t],Math.round(i.T*10)/10]};
 function setBend(p,d,t,dir){
  const l=p.bend?p.bend.l:[0,1,2].reduce((m,i)=>SZ(p)[i]>SZ(p)[m]?i:m,0);
  const grow=(ax,by,side)=>{const k=AX[ax][1],a=[0,0,0];a[ax]=side>0?0:p[k];const w=toW(p,a);p[k]=Math.round((p[k]+by)*10)/10;if(side<0)a[ax]=p[k];const v=toW(p,a).sub(w);p.x=Math.round((p.x-v.x)*100)/100;p.y=Math.round((p.y-v.y)*100)/100;p.z=Math.round((p.z+v.z)*100)/100};
  if(p.bend){grow(p.bend.t,-Math.min(p.bend.d,SZ(p)[p.bend.t]-1),p.bend.dir);p.bend=null}
- d=Math.min(Math.abs(d),Math.floor(SZ(p)[l]/2));if(d<.1)return;
+ d=Math.min(Math.abs(d),Math.max(1,Math.floor(SZ(p)[l]/2)-Math.min(SZ(p)[l]/4,SZ(p)[t])));if(d<.1)return;
  grow(t,d,dir);p.bend={d,l,t,dir};
 }
 /* A bent part may also have an outline and holes, cut through its bent side (p.cut is then the axis it bends in).
    The outline is as seen from the front of the bend. It is cut into flat strips, which follow the bend like staves. */
 const warped=p=>!!p.bend&&p.cut===p.bend.t,STAVES=40;
 const boardAx=p=>p.bend&&!cutsOf(p).some(f=>f.ax!==p.bend.t)?p.bend.t:cutAx(p);
-/* The two faces of a bent part at u along it: how far each is from its box, straight between the strips. */
-function bendAt(p,u){
- const b=p.bend,{L,d,T,q}=bendInfo(p),n=SZ(p)[b.t],o=q+T,at=x=>{const h=x-L/2;return[Math.max(0,Math.sqrt(Math.max(0,q*q-h*h))-q+d),Math.min(n,Math.sqrt(Math.max(0,o*o-h*h))-q+d)]};
- const s=L/STAVES,k=Math.max(0,Math.min(STAVES-1,Math.floor(u/s))),t=Math.max(0,Math.min(1,u/s-k)),A=at(k*s),B=at((k+1)*s),v=[0,1].map(i=>A[i]+(B[i]-A[i])*t);return b.dir>0?v:[n-v[1],n-v[0]];
+/* Flat length s along a bent part to the room and back: x along its box, y through it. Inner and outer face share one centre, so the wood keeps its thickness. */
+function bendPt(p,s,out){
+ const{L,T,q,half,rm,leg,flat}=bendInfo(p),n=SZ(p)[p.bend.t],r=out?q+T:q,a=s-flat/2,m=Math.min(half*rm,Math.abs(a)),t=m/rm,x=r*Math.sin(t),y=n-q-T+r*Math.cos(t)-(leg?Math.abs(a)-m:0);
+ return[L/2+Math.sign(a)*x,p.bend.dir>0?y:n-y];
 }
+/* Low and high face at s, straight between the strips. */
+function bendAt(p,s){
+ const w=bendInfo(p).flat/STAVES,k=Math.max(0,Math.min(STAVES-1,Math.floor(s/w+1e-9))),t=Math.max(0,Math.min(1,s/w-k)),at=o=>{const A=bendPt(p,k*w,o),B=bendPt(p,(k+1)*w,o);return[0,1].map(i=>A[i]+(B[i]-A[i])*t)},v=[at(false),at(true)];return p.bend.dir>0?v:[v[1],v[0]];
+}
+function unbend(p,x,y){
+ const{L,T,q,rm,leg,flat}=bendInfo(p),n=SZ(p)[p.bend.t],dx=x-L/2,dy=(p.bend.dir>0?y:n-y)-(n-q-T);
+ return leg&&dy<0?[flat/2+Math.sign(dx)*(Math.PI/2*rm-dy),Math.abs(dx)-q]:[flat/2+Math.atan2(dx,dy)*rm,Math.hypot(dx,dy)-q];
+}
+/* Size of the face an outline is drawn on, and where a point of the part lies on it: a bent part is measured flat. */
+const flatSize=p=>{const n=SZ(p);if(p.bend&&boardAx(p)===p.bend.t)n[p.bend.l]=bendInfo(p).flat;return n};
+const flatU=(p,u)=>{if(!warped(p))return u;const v=[...u],{l,t}=p.bend;const b=bendInfo(p),x=Math.max(-1,Math.min(1,(u[l]-b.L/2)/b.rm));v[l]=b.flat/2+Math.asin(x)*b.rm;return v};
 /* A ring kept on one side of a line across the board. */
 const half1=(q,k,c,sg)=>{const out=[];q.forEach((a,i)=>{const b=q[(i+1)%q.length],x=(a[k]-c)*sg,y=(b[k]-c)*sg;if(x>=0)out.push(a);if(x>0&&y<0||x<0&&y>0){const t=x/(x-y),m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];m[k]=c;out.push(m)}});return out};
 function sheetGeo(p,m,k,base){
- const ax=p.bend.t,[i,j]=plane(ax),li=p.bend.l===i?0:1,s=bendInfo(p).L/STAVES,pos=[],col=[],area=q=>q.reduce((t,a,x)=>{const b=q[(x+1)%q.length];return t+a[0]*b[1]-b[0]*a[1]},0)/2;
- const at=(a,f)=>{const u=[0,0,0];u[i]=a[0];u[j]=a[1];u[ax]=bendAt(p,a[li])[f];return[u[0]-p.w/2,u[1]-p.h/2,p.d/2-u[2]]};
+ const ax=p.bend.t,[i,j]=plane(ax),li=p.bend.l===i?0:1,F=flatSize(p),s=F[p.bend.l]/STAVES,pos=[],col=[],area=q=>q.reduce((t,a,x)=>{const b=q[(x+1)%q.length];return t+a[0]*b[1]-b[0]*a[1]},0)/2;
+ const at=(a,f)=>{const u=[0,0,0],w=bendAt(p,a[li])[f];u[i]=a[0];u[j]=a[1];u[p.bend.l]=w[0];u[ax]=w[1];return[u[0]-p.w/2,u[1]-p.h/2,p.d/2-u[2]]};
  const tri=(a,b,c)=>{const n=face([a,b,c])?.n;if(!n)return;const f=n[0]*n[0]*k[n[0]>0?0:1]+n[1]*n[1]*k[n[1]>0?2:3]+n[2]*n[2]*k[n[2]>0?4:5],q=[base.r,base.g,base.b].map(v=>Math.min(1,v*f));pos.push(...a,...b,...c);col.push(...q,...q,...q)};
- const turn=(a,b,c)=>ax===1?tri(a,b,c):tri(a,c,b),W=[0,1].map(x=>SZ(p)[[i,j][x]]),clean=q=>q.filter((a,x)=>{const b=q[(x+q.length-1)%q.length];return Math.hypot(a[0]-b[0],a[1]-b[1])>1e-6});
+ const turn=(a,b,c)=>ax===1?tri(a,b,c):tri(a,c,b),W=[F[i],F[j]],clean=q=>q.filter((a,x)=>{const b=q[(x+q.length-1)%q.length];return Math.hypot(a[0]-b[0],a[1]-b[1])>1e-6});
  for(const g of m)for(let c=0;c<STAVES;c++){
   const lo=c*s,hi=c===STAVES-1?W[li]:lo+s,rect=li?[[0,lo],[W[0],lo],[W[0],hi],[0,hi]]:[[lo,0],[hi,0],[hi,W[1]],[lo,W[1]]];let list;
   if(window.polygonClipping)try{list=window.polygonClipping.intersection(g,[rect]).map(z=>z.map(q=>clean(q.slice(0,-1)).map(a=>{const b=[...a];for(const v of[lo,hi])if(Math.abs(b[li]-v)<1e-6)b[li]=v;return b})).filter(q=>q.length>2))}catch(e){list=null}
@@ -962,8 +972,8 @@ function cutRing(f){
 /* Mirror a cut-out's own outline along its first (0) or second (1) direction. */
 function flipCut(f,j){if(f.kind!=='rect')return;const t=f.rot||0;if(f.shape==='own'&&f.pts){f.pts=f.pts.map(a=>j?[a[0],-a[1]]:[-a[0],a[1]]);f.rot=-t}else f.rot=j===(f.ax===0?1:0)?-t:t?180-t:f.shape==='rect'||!f.shape?0:180;if(f.rot>180)f.rot-=360}
 function polys(p){
- if(!shaped(p))return null;const[i,j]=plane(cutAx(p)),n=SZ(p),ring=p.bend&&!warped(p)?bentRing(p):p.out?p.out.map(a=>[a[0]*n[i],a[1]*n[j]]):ringOf(n[i],n[j],p.cor,p.arc);
- const holes=cutsOf(p).map(f=>{const u=getU(f),x=u[i],y=u[j];return cutRing(f).map(q=>[q[0]+x,q[1]+y])});
+ if(!shaped(p))return null;const[i,j]=plane(cutAx(p)),n=warped(p)?flatSize(p):SZ(p),ring=p.bend&&!warped(p)?bentRing(p):p.out?p.out.map(a=>[a[0]*n[i],a[1]*n[j]]):ringOf(n[i],n[j],p.cor,p.arc);
+ const holes=cutsOf(p).map(f=>{const u=flatU(p,getU(f)),x=u[i],y=u[j];return cutRing(f).map(q=>[q[0]+x,q[1]+y])});
  let m=[[ring,...holes]];
  if(window.polygonClipping&&holes.length)try{m=window.polygonClipping.difference([ring],...holes.map(h=>[h])).map(g=>g.map(q=>q.slice(0,-1)))}catch(e){}
  return m;
@@ -973,9 +983,9 @@ function within(p,u){if(!withinBase(p,u))return false;const c=cutters(p);if(!c.l
 const real=p=>SH.get(p.id)||cutters(p).length;
 function withinBase(p,u){
  const n=SZ(p);for(let k=0;k<3;k++)if(u[k]<-.001||u[k]>n[k]+.001)return false;
- const m=SH.get(p.id);if(!m)return true;const[i,j]=plane(cutAx(p)),x=u[i],y=u[j];let c=false;
+ const m=SH.get(p.id);if(!m)return true;if(warped(p)){const{l,t}=p.bend,[a,h]=unbend(p,u[l],u[t]);if(h<-.4||h>bendInfo(p).T+.4)return false;u=[...u];u[l]=a}const[i,j]=plane(cutAx(p)),x=u[i],y=u[j];let c=false;
  for(const g of m)for(const q of g)for(let a=0,b=q.length-1;a<q.length;b=a++)if(q[a][1]>y!==q[b][1]>y&&x<(q[b][0]-q[a][0])*(y-q[a][1])/(q[b][1]-q[a][1])+q[a][0])c=!c;
- if(c&&warped(p)){const v=bendAt(p,u[p.bend.l]),w=u[p.bend.t];return w>v[0]-.05&&w<v[1]+.05}return c;
+ return c;
 }
 const SHADE=[.86,.8,1.04,.7,.95,.75];
 function shapeGeo(p,m,k,base){
@@ -1371,7 +1381,7 @@ openPanel(p);openLabel();
  if(p){for(const f of flds)setv('f-'+f,fmt(p[f]));setv('f-name',p.name);mats(p.wood);$('f-dims').checked=p.dims;{const t=twinOf(p),on=t||S.mirror&&!middle(p);$('f-twin').hidden=!on;if(on){$('f-twin').firstChild.textContent=t?'Mirrored: its twin follows every change.':'Has no mirrored twin.';$('twin').textContent=t?'Unlink':'Add twin'}}$('f-tool').checked=!!p.tool;$('f-prop').checked=!!p.prop;const nm=id=>esc(S.parts.find(o=>o.id===id)?.name||'');$('f-cuts').innerHTML=(p.tool?[]:S.cuts||[]).map((c,i)=>[c,i]).filter(([c])=>c.by===p.id||c.in===p.id).map(([c,i])=>{const own=c.in===p.id,by=S.parts.some(o=>o.id===c.by),n=esc(c.name)||nm(c.by);return`<li><span>${own?`Cut by <b>${n}</b>${c.u?'':', follows it'}`:`Cuts into <b>${nm(c.in)}</b>`}</span><span class="row">${own&&by&&!c.tool?`<button data-fol="${i}">${c.u?'Follow it':'Keep it here'}</button>`:''}<button data-un="${i}">Undo cut</button></span></li>`}).join('')+(p.tool&&S.parts.some(o=>cutters(o).includes(p))?'<li><button id="stamp">Cut now and remove this shape</button></li>':'');const ax=boardAx(p);$('f-cut').value=ax;$('f-cut').disabled=!!p.bend||cutsOf(p).length>0;$('d-shape').hidden=!!p.bend&&ax!==p.bend.t;$('spin').hidden=!(p.out||p.cor.some(Boolean)||p.arc.some(Boolean));for(const b of $('bends').children)b.setAttribute('aria-pressed',b.dataset.form===(p.bend?p.bend.dir>0?'bendA':'bendB':'bend0'));$('shapetip').textContent=p.out?'This one has an outline of its own. Pick another shape to replace it. The diamond bends it.':'Or drag the dots in the drawing: round ones for corners, square ones to curve an edge, the diamond to bend. Hold Alt to round one corner.';
   const bl=p.bend?p.bend.l:[0,1,2].reduce((m,i)=>SZ(p)[i]>SZ(p)[m]?i:m,0),bo=[0,1,2].filter(i=>i!==bl),bt=p.bend?p.bend.t:SZ(p)[bo[0]]<SZ(p)[bo[1]]?bo[0]:bo[1],W=[['to the left','to the right'],['down','up'],['to the front','to the back']];
   $('b-dir').innerHTML=bo.flatMap(i=>[1,-1].map(d=>`<option value="${i},${d}">${W[i][d>0?1:0]}</option>`)).join('');$('b-dir').value=`${bt},${p.bend?p.bend.dir:1}`;setv('b-d',fmt(p.bend?p.bend.d:0));
-  if(p.bend){const i=bendInfo(p);$('b-info').textContent=`${i.q/i.T>=60?'A gentle bend.':i.q/i.T>=20?'A firm bend: steam it, or glue it up from thin strips.':'A tight bend: glue it up from thin strips around a form.'} Saw it ${i.flat} mm long, bend it, then trim the ends. Inside radius ${Math.round(i.q)} mm.`}else $('b-info').textContent='How far the middle moves out from the ends. 0 is straight.';setv('c-all',p.cor.every(v=>v===p.cor[0])?fmt(p.cor[0]):'');for(let i=0;i<4;i++){setv('c-'+i,fmt(p.cor[i]));setv('a-'+i,fmt(p.arc[i]));$('cn-'+i).textContent=cornerName(ax,i);$('an-'+i).textContent=edgeName(ax,i)+' edge'}}
+  if(p.bend){const i=bendInfo(p);$('b-info').textContent=`${i.q/i.T>=60?'A gentle bend.':i.q/i.T>=20?'A firm bend: steam it, or glue it up from thin strips.':'A tight bend: glue it up from thin strips around a form.'} Saw it ${Math.ceil(i.flat)} mm long, then bend it. Inside radius ${Math.round(i.q)} mm.`}else $('b-info').textContent='How far the middle moves out from the ends. 0 is straight.';setv('c-all',p.cor.every(v=>v===p.cor[0])?fmt(p.cor[0]):'');for(let i=0;i<4;i++){setv('c-'+i,fmt(p.cor[i]));setv('a-'+i,fmt(p.arc[i]));$('cn-'+i).textContent=cornerName(ax,i);$('an-'+i).textContent=edgeName(ax,i)+' edge'}}
  $('msec').hidden=!S.meas.length;
  $('meas').innerHTML=S.meas.map(m=>{const q=measure(m);return`<li><span>${esc(q.p.name)} to ${esc(q.q.name)}: <b>${fmt(q.n)}</b></span><button data-m="${m.id}" aria-label="Remove this measurement">Remove</button></li>`}).join('');
  $('cut').innerHTML=gs.length?`<table><thead><tr><th>Part<th>No.<th>Length × width × thickness</tr></thead><tbody>${gs.map(g=>`<tr><td><b>${g.let}</b> ${esc([...g.names].join(', '))}<br><span class="soft">${esc(g.wood)}${g.note?', '+esc(g.note):''}</span><td>${g.n}<td>${g.s.map(fmt).join(' × ')}</tr>`).join('')}</tbody></table><p style="margin-top:12px">${buy(gs).map(([k,a])=>`${esc(k)}: <b>${a.toFixed(2)} m²</b>`).join('<br>')}</p><p class="soft">Finished sizes. Add extra for saw cuts, joints and waste.</p>`:'<p class="soft">The list fills in as you add parts.</p>';
@@ -1722,7 +1732,7 @@ function finish(p,g){
  for(let i=0;i<N;i++){
   const f=fn[Math.floor(i/3)],key=Math.round(o.getX(i)*20)+','+Math.round(o.getY(i)*20)+','+Math.round(o.getZ(i)*20);let x=0,y=0,z=0;for(const j of new Set(at.get(key))){const q=fn[j];if(q[0]*f[0]+q[1]*f[1]+q[2]*f[2]>.8){x+=q[0];y+=q[1];z+=q[2]}}
   const l=Math.hypot(x,y,z)||1;n.set([x/l,y/l,z/l],i*3);
-  const v=[o.getX(i),o.getY(i),-o.getZ(i)];let t=v[th];if(bi){const u=v[ax],c=bi.q+bi.T/2;t=t*p.bend.dir-(Math.sqrt(Math.max(0,c*c-u*u))-c+bi.d/2)}
+  const v=[o.getX(i),o.getY(i),-o.getZ(i)];let t=v[th];if(bi){const[a,h]=unbend(p,v[ax]+sz[ax]/2,t+sz[th]/2);v[ax]=a-bi.flat/2;t=h-bi.T/2}
   gp.set([v[ax],v[wd],t],i*3);const w=[f[0],f[1],-f[2]];gn.set([w[ax],w[wd],w[th]],i*3);
  }
  g.setAttribute('normal',new T.BufferAttribute(n,3));g.setAttribute('gpos',new T.BufferAttribute(gp,3));g.setAttribute('gnor',new T.BufferAttribute(gn,3));g.deleteAttribute('color');return g;
@@ -1950,17 +1960,17 @@ function sheets(){
  const sh=gs.filter(g=>g.note);
  for(let i=0;i<sh.length;i+=4){const[d,y]=page('Shaped parts, in mm');
   sh.slice(i,i+4).forEach((g,q)=>{
-   const p=g.p,ax=cutAx(p),[a,b]=plane(ax),n=SZ(p),flip=ax===0,X=flip?b:a,Y=flip?a:b,ox=70+(q%2)*1110,oy=150+(q>>1)*740,z=Math.min(520/n[X],480/n[Y]),x0=ox+110,y0=oy+80+(480+n[Y]*z)/2,at=(u,v)=>flip?[x0+v*z,y0-u*z]:[x0+u*z,y0-v*z];
+   const p=g.p,ax=cutAx(p),[a,b]=plane(ax),n=warped(p)?flatSize(p):SZ(p),flip=ax===0,X=flip?b:a,Y=flip?a:b,ox=70+(q%2)*1110,oy=150+(q>>1)*740,z=Math.min(520/n[X],480/n[Y]),x0=ox+110,y0=oy+80+(480+n[Y]*z)/2,at=(u,v)=>flip?[x0+v*z,y0-u*z]:[x0+u*z,y0-v*z];
    y.font='600 30px Barlow,sans-serif';y.fillStyle='#1d1a17';y.fillText(`${g.let} ${[...g.names].join(', ')}, seen from ${['the right','above','the front'][ax]}`,ox+10,oy+22,1050);
    y.beginPath();for(const m of SH.get(p.id)||[[[[0,0],[n[a],0],[n[a],n[b]],[0,n[b]]]]])for(const r of m)r.forEach((c,k)=>{const[u,v]=at(c[0],c[1]);k?y.lineTo(u,v):y.moveTo(u,v)}),y.closePath();
    y.fillStyle='#f3e6cf';y.fill('evenodd');y.strokeStyle='#1d1a17';y.lineWidth=3;y.stroke();
    const o=[],pt=(u,v)=>({x:x0+u*z,y:y0-v*z});dimLine(o,pt(0,0),pt(n[X],0),{x:0,y:1},45,fmt(n[X]),1.9);dimLine(o,pt(0,0),pt(0,n[Y]),{x:-1,y:0},45,fmt(n[Y]),1.9);
-   const t=[];cutsOf(p).forEach((f,k)=>{const u=getU(f),[cx,cy]=at(u[a],u[b]);o.push({l:[cx-14,cy,cx+14,cy],c:'dim'},{l:[cx,cy-14,cx,cy+14],c:'dim'},{t:String(k+1),x:cx+24,y:cy-22,r:0});
+   const t=[];cutsOf(p).forEach((f,k)=>{const u=flatU(p,getU(f)),[cx,cy]=at(u[a],u[b]);o.push({l:[cx-14,cy,cx+14,cy],c:'dim'},{l:[cx,cy-14,cx,cy+14],c:'dim'},{t:String(k+1),x:cx+24,y:cy-22,r:0});
     if(!k)t.push(`Centres: from ${LO[a]} / from ${LO[b]}`);t.push(`${k+1}. ${sizeOf(f)}${f.kind==='rect'&&(f.shape||'rect')==='rect'&&f.dep?', corners '+fmt(f.dep):''}${f.rot?`, turned ${fmt(f.rot)}°`:''}: ${fmt(u[a])} / ${fmt(u[b])}`);
     if(f.shape==='own'&&f.pts){const z={...f,smooth:false};cutRing(z).map(c=>`${fmt(u[a]+c[0])}/${fmt(u[b]+c[1])}`).forEach((c,m,all)=>{if(m%4===0)t.push((m?'      ':'    corners ')+all.slice(m,m+4).join('  '))})}});
-   for(const c of cutters(p)){const z0=cutPart(p,c);if(!z0)continue;const w=z0.w;for(const[g0,g1]of z0.e){const[x1,y1]=at(g0[a],g0[b]),[x2,y2]=at(g1[a],g1[b]);if(Math.hypot(x1-x2,y1-y2)>.5)o.push({l:[x1,y1,x2,y2],c:'dim'})}
+   for(const c of cutters(p)){const z0=cutPart(p,c);if(!z0)continue;const w=z0.w;for(const[h0,h1]of z0.e){const[g0,g1]=[h0,h1].map(h=>{if(!warped(p))return h;const v=[...h];v[p.bend.l]=unbend(p,h[p.bend.l],h[p.bend.t])[0];return v});const[x1,y1]=at(g0[a],g0[b]),[x2,y2]=at(g1[a],g1[b]);if(Math.hypot(x1-x2,y1-y2)>.5)o.push({l:[x1,y1,x2,y2],c:'dim'})}
     const tilt=[0,1,2,4,5,6,8,9,10].some(i=>{const v=Math.abs(relTo(p,c).elements[i]);return v>2e-3&&v<.99999});if(c===cutters(p)[0])t.push('Cut for: left / bottom / front');const sh=v=>tilt?Math.round(v):fmt(v);t.push(`${c.tool?'Cut away':c.name}${tilt?' (angled)':''}: `+w.map(q=>sh(q[0])+'–'+sh(q[1])).join(' / '))}
-   if(p.bend){const i=bendInfo(p);t.push(`Bent ${fmt(i.d)}, ${fmt(i.T)} thick`,`Inside radius ${Math.round(i.q)}`,warped(p)?`Saw ${i.flat} long, bend it, then cut`:`Saw ${i.flat} long, bend, then trim`);if(warped(p))t.push('the outline as it is drawn here')}
+   if(p.bend){const i=bendInfo(p);t.push(`Bent ${fmt(i.d)}, ${fmt(i.T)} thick`,`Inside radius ${Math.round(i.q)}`,`Saw ${Math.ceil(i.flat)} long, then bend it`);if(warped(p))t.push('Drawn flat, as before bending')}
    if(p.bend&&!warped(p));else if(p.cor.every(v=>v&&v===p.cor[0]))t.push('All corners: radius '+fmt(p.cor[0]));else p.cor.forEach((v,k)=>v&&t.push(`${cornerName(ax,k)}: radius ${fmt(v)}`));
    if(!p.bend||warped(p))p.arc.forEach((v,k)=>v&&t.push(`${edgeName(ax,k)} edge: ${v>0?'arch':'bulge'} ${fmt(Math.abs(v))}`));
    paint(y,o,0,0,1.9);y.fillStyle='#1d1a17';y.font='400 26px Barlow,sans-serif';const room=16;t.slice(0,room).forEach((l,k)=>y.fillText(l,ox+670,oy+100+k*36,400));if(t.length>room)y.fillText(`and ${t.length-room} more lines, see the design file`,ox+670,oy+100+room*36,400)});
@@ -2104,7 +2114,7 @@ function fillShelf(){
 function shaping(){return $('d-form').open&&tab==='design'&&!!cur()&&!openT}
 let shot=null,shapeTip=null;
 function faceTo(p){/* the big face that looks at us: how to get from a place on it to the room */
- const ax=boardAx(p),n=SZ(p),[i,j]=plane(ax),cd=dirOf(view),at=(u,v,w)=>{const q=[0,0,0];q[i]=u;q[j]=v;q[ax]=w;return toW(p,q)},far=at(0,0,n[ax]).dot(cd)>at(0,0,0).dot(cd)?1:0,up=p.bend&&p.bend.t===ax;return{ax,i,j,W:n[i],H:n[j],at:(u,v)=>at(u,v,up?bendAt(p,p.bend.l===i?u:v)[far]:far*n[ax])};
+ const ax=boardAx(p),n=flatSize(p),[i,j]=plane(ax),cd=dirOf(view),at=(u,v,w)=>{const q=[0,0,0];q[i]=u;q[j]=v;q[ax]=w;return toW(p,q)},far=at(0,0,n[ax]).dot(cd)>at(0,0,0).dot(cd)?1:0,up=p.bend&&p.bend.t===ax;return{ax,i,j,W:n[i],H:n[j],at:(u,v)=>{if(!up)return at(u,v,far*n[ax]);const l=p.bend.l===i,w=bendAt(p,l?u:v)[far];return l?at(w[0],v,w[1]):at(u,w[0],w[1])}};
 }
 /* The way a board bends: along its longest side, but never along the way its shape is cut. */
 const longAx=(p,not)=>[0,1,2].filter(i=>i!==not).reduce((m,i)=>SZ(p)[i]>SZ(p)[m]?i:m);
@@ -2121,16 +2131,17 @@ function shapers(){
 const nearShaper=(q,tol)=>shapers().map(s=>({s,g:Math.hypot(s.x-q.x,s.y-q.y)-(s.t==='b'?3:0)})).filter(o=>o.g<tol).sort((a,b)=>a.g-b.g)[0]?.s;
 const shaperKey=s=>s?s.t+s.k:null;
 const shaperSvg=s=>{const on=shot===shaperKey(s),r=on?10:8,c=`class="sh${on?' on':''}"`;return s.t==='c'?`<circle ${c} cx="${s.x}" cy="${s.y}" r="${r}"/>`:s.t==='e'?`<rect ${c} x="${s.x-r}" y="${s.y-r}" width="${2*r}" height="${2*r}" rx="4"/>`:`<g transform="translate(${s.x} ${s.y})"><path class="shl" d="M${-s.ux*30} ${-s.uy*30}L${s.ux*30} ${s.uy*30}"/><rect ${c} x="${-r}" y="${-r}" width="${2*r}" height="${2*r}" transform="rotate(45)"/></g>`};
-/* Where the pointer is on the face of the board, in mm. */
-let s0=null;
-function onFace(q,p,f){const nm=V(0,0,0).setComponent(f.ax,1).applyEuler(eul(p)),h=rayAt(q).ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(nm,f.at(...(act?.s?.o||s0||[0,0]))),V(0,0,0));if(!h)return null;const u=toU(p,h);return[u[f.i],u[f.j]]}
-function startShape(q,s){const p=cur();shot=shaperKey(s);s0=s.o;act={k:'shape',q0:q,id:sel,on:false,before:snap(),s,p0:JSON.stringify(p),from:s.t==='b'?null:onFace(q,p,s.f)};redraw()}
+/* How a dot moves over the screen for each mm it is pulled: a dot is only pulled its own way, so a face seen from the side stays easy to handle. */
+function pullOf(s){
+ const{W,H}=size(),pr=aim(view,W,H),[u,v]=s.o,a=pr(s.f.at(u,v)),b=pr(s.f.at(u+s.d[0]*4,v+s.d[1]*4)),x=(b.x-a.x)/4,y=(b.y-a.y)/4,l=Math.hypot(x,y)||1e-6,m=Math.max(l,view.zoom*.4);return[x/l/m,y/l/m];
+}
+function startShape(q,s){const p=cur();shot=shaperKey(s);act={k:'shape',q0:q,id:sel,on:false,before:snap(),s,p0:JSON.stringify(p),from:s.t==='b'?null:pullOf(s)};redraw()}
 function dragShape(q,alone,fine){
  const p=cur(),s=act.s,o=JSON.parse(act.p0),five=v=>fine?Math.round(v):Math.round(v/5)*5;if(!p)return;
  if(s.t==='b'){const d=((q.x-act.q0.x)*s.ux+(q.y-act.q0.y)*s.uy)/s.per,v=five((o.bend?o.bend.d*o.bend.dir:0)+d);delete p.bend;Object.assign(p,o);if(!o.bend)p.bend=null;if(v){if(curved(p)&&!p.bend||cutsOf(p).length)p.cut=cutAx(p);setBend(p,Math.abs(v),s.k,Math.sign(v))}else if(p.bend)setBend(p,0,s.k,1);shapeTip={x:q.x,y:q.y-26,t:v?`Bent ${fmt(p.bend?p.bend.d:0)} mm`:'Straight'}}
- else{const h=onFace(q,o,s.f);if(!h||!act.from)return;const du=h[0]-act.from[0],dv=h[1]-act.from[1];p.cut=s.f.ax;
-  if(s.t==='c'){const v=Math.max(0,Math.min(Math.min(s.f.W,s.f.H)/2,five(o.cor[s.k]+(du*s.d[0]+dv*s.d[1])/2/.2929)));p.cor=o.cor.map((c,k)=>alone&&k!==s.k?c:v);shapeTip={x:q.x,y:q.y-26,t:v?`Radius ${fmt(v)}`:'Square corner'}}
-  else{const L=(s.k%2?s.f.W:s.f.H)*.45,v=Math.max(-L,Math.min(L,five(o.arc[s.k]+du*s.d[0]+dv*s.d[1])));p.arc=o.arc.map((c,k)=>k===s.k?Math.round(v*10)/10:c);shapeTip={x:q.x,y:q.y-26,t:v?`${fmt(Math.abs(v))} mm ${v>0?'in':'out'}`:'Straight edge'}}}
+ else{if(!act.from)return;const by=(q.x-act.q0.x)*act.from[0]+(q.y-act.q0.y)*act.from[1];p.cut=s.f.ax;
+  if(s.t==='c'){const v=Math.max(0,Math.min(Math.min(s.f.W,s.f.H)/2,five(o.cor[s.k]+by/.2929)));p.cor=o.cor.map((c,k)=>alone&&k!==s.k?c:v);shapeTip={x:q.x,y:q.y-26,t:v?`Radius ${fmt(v)}`:'Square corner'}}
+  else{const L=(s.k%2?s.f.W:s.f.H)*.45,v=Math.max(-L,Math.min(L,five(o.arc[s.k]+by)));p.arc=o.arc.map((c,k)=>k===s.k?Math.round(v*10)/10:c);shapeTip={x:q.x,y:q.y-26,t:v?`${fmt(Math.abs(v))} mm ${v>0?'in':'out'}`:'Straight edge'}}}
  live(p);sync();panel();
 }
 /* Ready shapes, as fractions of the board: outline, or corners and edges. */
@@ -2145,7 +2156,7 @@ function setForm(k){
  const p=cur();if(!p)return;const bent=/^bend/.test(k),n=SZ(p),cuts=cutsOf(p).length>0;
  if(bent){const own=curved(p)&&!p.bend||cuts,t=p.bend?p.bend.t:own?cutAx(p):null,l=p.bend?p.bend.l:longAx(p,t),dir=k==='bendA'?1:-1;edit(()=>{const x=t??[0,1,2].filter(i=>i!==l).sort((a,b)=>n[a]-n[b])[0],y0=p.y;if(own)p.cut=cutAx(p);if(k==='bend0')setBend(p,0,x,1);else setBend(p,p.bend?p.bend.d:Math.max(10,Math.round(n[l]*.12/5)*5),x,dir);/* what stood on the floor stays on the floor */if(!p.rx&&!p.rz&&x===1&&(y0===0||y0>0&&p.y<0))p.y=0});return}
  if(p.bend&&boardAx(p)!==p.bend.t){say('This part has holes through its edge, so its face cannot get a shape.');return}
- edit(()=>{const ax=p.bend?p.bend.t:cuts?cutAx(p):[0,1,2].reduce((m,i)=>n[i]<n[m]?i:m,0);noShape(p);p.cut=ax;const[i,j]=plane(ax),x=ax===0,o=FORMS[k][1](x?n[j]:n[i],x?n[i]:n[j]);
+ edit(()=>{const ax=p.bend?p.bend.t:cuts?cutAx(p):[0,1,2].reduce((m,i)=>n[i]<n[m]?i:m,0);noShape(p);p.cut=ax;const F=flatSize(p),[i,j]=plane(ax),x=ax===0,o=FORMS[k][1](x?F[j]:F[i],x?F[i]:F[j]);
   /* a side panel has its height first, so the shape is turned to stand up */
   if(o.out)p.out=(x?o.out.map(a=>[a[1],a[0]]).reverse():o.out).map(a=>[...a]);if(o.cor)p.cor=x?[o.cor[0],o.cor[3],o.cor[2],o.cor[1]]:[...o.cor];if(o.arc)p.arc=x?[o.arc[3],o.arc[2],o.arc[1],o.arc[0]]:[...o.arc]});
 }

@@ -71,6 +71,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0}
 #ov text{font:600 14px Barlow,sans-serif;fill:var(--red);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--sheet);stroke-width:5px;stroke-linejoin:round}
 #ov .knob{fill:var(--c);stroke:var(--sheet);stroke-width:2.5}#ov .ax{--c:light-dark(#1763cf,#7db4ff)}#ov .a1{--c:light-dark(#14803c,#6fdc93)}#ov .a2{--c:light-dark(#8433c9,#d3a1ff)}.ax line{stroke:var(--c);stroke-width:4;stroke-linecap:round}.ax path{fill:var(--c)}.ax polyline{fill:none;stroke:var(--c);stroke-width:4;stroke-linejoin:round}.ax polyline.halo{stroke:var(--sheet);stroke-width:9;fill:none}.ax.on polyline:not(.halo){stroke-width:7}.ax .halo{stroke:var(--sheet);stroke-width:8;fill:var(--sheet);stroke-linejoin:round}.ax.on line:not(.halo){stroke-width:7}
 #ov .pen{fill:var(--red);fill-opacity:.18;stroke:var(--red);stroke-width:2.5;stroke-linejoin:round}#ov .gh{--c:light-dark(#1763cf,#7db4ff)}#ov .gh.bad{--c:light-dark(#e2570b,#ffa25e)}.gh line{stroke:var(--c);stroke-linecap:round;opacity:.85}.gh .halo{stroke:var(--sheet)}#ov .gh circle{fill:var(--c);stroke:var(--sheet);stroke-width:2}
+.forms{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.forms button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:12px;line-height:1.15;font-weight:500;text-align:center}.forms svg{width:100%;max-width:52px}.forms path{fill:var(--panel);stroke:currentColor;stroke-width:2;stroke-linejoin:round}.forms span{min-height:2.3em;display:grid;place-items:center}details.inner{margin-top:12px;border-top:1px solid var(--rule);padding-top:4px}#ov .sh{fill:var(--red);stroke:var(--sheet);stroke-width:3}#ov .sh.on{fill:var(--ink)}#ov .shl{stroke:var(--red);stroke-width:3;fill:none}
 #ov circle{fill:var(--sheet);stroke:var(--ink)}#ov text.let{fill:var(--ink);stroke:none}#ov text.bang{fill:var(--sheet);stroke:none}#ov circle.dot{fill:var(--red);stroke:var(--sheet);stroke-width:2}
 aside{overflow-y:auto;background:var(--panel);border-left:1px solid var(--rule);padding:16px}
 aside section+section{margin-top:22px;padding-top:18px;border-top:1px solid var(--rule)}
@@ -151,12 +152,12 @@ label.chk input{flex:none}.wide{width:100%;margin-bottom:10px}#fedit{margin:4px 
 <p class="sub">A quarter turn</p><div class="row"><button data-q="1">Turn flat</button><button data-q="2">Tip sideways</button><button data-q="0">Tip back</button></div>
 <p class="sub">Any angle, degrees</p><div class="g3"><label>Lean sideways<input id="f-rz" inputmode="decimal"></label><label>Lean back<input id="f-rx" inputmode="decimal"></label><label>Turn<input id="f-ry" inputmode="decimal"></label></div><div class="row"><button id="rotate">Turn by hand in the drawing</button></div></details>
 <details id="d-form"><summary>Shape<small id="h-form"></small></summary>
-<div id="d-shape"><p class="sub">Rounded corners and curves</p><label>Shape is cut<select id="f-cut"><option value="2">from front to back</option><option value="1">from top to bottom</option><option value="0">from left to right</option></select></label>
+<div id="forms" class="forms"></div><p class="soft" id="shapetip"></p><div class="row"><button id="spin">Turn the shape</button></div><details id="d-exact" class="inner"><summary>Exact sizes</summary><div id="d-shape"><p class="sub">Rounded corners and curves</p><label>Shape is cut<select id="f-cut"><option value="2">from front to back</option><option value="1">from top to bottom</option><option value="0">from left to right</option></select></label>
 <div class="g2" style="margin-top:10px"><label>All corners, radius<input id="c-all" inputmode="decimal"></label><span></span><label><span id="cn-3"></span><input id="c-3" inputmode="decimal"></label><label><span id="cn-2"></span><input id="c-2" inputmode="decimal"></label><label><span id="cn-0"></span><input id="c-0" inputmode="decimal"></label><label><span id="cn-1"></span><input id="c-1" inputmode="decimal"></label></div>
 <p class="soft">Edge curves: 40 cuts an arch 40 mm deep. -40 makes the edge bulge, with its ends 40 mm shorter.</p>
 <div class="g2"><label><span id="an-2"></span><input id="a-2" inputmode="decimal"></label><label><span id="an-0"></span><input id="a-0" inputmode="decimal"></label><label><span id="an-3"></span><input id="a-3" inputmode="decimal"></label><label><span id="an-1"></span><input id="a-1" inputmode="decimal"></label></div></div>
 <p class="sub">Bend</p><div class="g2"><label>Depth of the bend<input id="b-d" inputmode="decimal"></label><label>Middle goes<select id="b-dir"></select></label></div>
-<p class="soft" id="b-info"></p></details>
+<p class="soft" id="b-info"></p></details></details>
 <details id="d-open"><summary>Opens and closes<small id="h-open"></small></summary>
 <label>How it moves<select id="o-kind"><option value="">Stays still</option><option value="swing">Swings on an edge</option><option value="slide">Slides</option><option value="with">Moves with another part</option><option value="free">Its own open position</option></select></label>
 <div id="o-swing"><div class="g2" style="margin-top:8px"><label>Hinged at the<select id="o-edge"></select></label><label>Opens<select id="o-side"></select></label></div><label>Angle, degrees<input id="o-ang" inputmode="decimal"></label></div>
@@ -1244,14 +1245,14 @@ function measure(m){
 /* Move arrows on the selected part, one per axis that can be seen in this view. */
 let arrow=null;
 function arrows(){
- const p=cur();if(!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
+ const p=cur();if(shaping()||!p||p.hide||openT||measuring||placing||rotating||act?.k==='rot'||!view.t)return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),o=pr(c);
  return[V(1,0,0),V(0,1,0),V(0,0,1)].map((a,k)=>{const q=pr(c.clone().addScaledVector(a,100)),x=q.x-o.x,y=q.y-o.y,n=Math.hypot(x,y),l=n/100/view.zoom;if(l<.15)return null;const len=84*Math.max(.65,l),tx=o.x+x/n*len,ty=o.y+y/n*len,f=ty<66||ty>H-8||tx<8||tx>W-8?-1:1;return{k,o,x:f*x/n,y:f*y/n,per:f*n/100,len}}).filter(Boolean);
 }
 /* Rotating around the part's own centre: a short arc between the move arrows, or whole rings in Rotate mode and while turning. */
 let rotating=false,ring=null,turned=null;
 const RAD=70,AXV=[V(1,0,0),V(0,1,0),V(0,0,1)],SIDE=[[V(0,1,0),V(0,0,1)],[V(0,0,1),V(1,0,0)],[V(1,0,0),V(0,1,0)]];
 function rings(){
- const p=cur();if(!p||p.hide||openT||placing||measuring||!view.t||act?.on&&act.k!=='rot')return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),cd=dirOf(view),turn=act?.k==='rot',full=rotating||turn,m=(full?RAD:60)/view.zoom;
+ const p=cur();if(shaping()||!p||p.hide||openT||placing||measuring||!view.t||act?.on&&act.k!=='rot')return[];const{W,H}=size(),pr=aim(view,W,H),c=mid(p),cd=dirOf(view),turn=act?.k==='rot',full=rotating||turn,m=(full?RAD:60)/view.zoom;
  return AXV.map((a,k)=>Math.abs(a.dot(cd))<.18||turn&&act.axis!==k?null:{k,full,o:pr(c),pts:Array.from({length:49},(_,i)=>{const t=full?i*Math.PI/24:Math.PI/2*(.17+.66*i/48),z=m*(full?1+k*.07:1);return pr(c.clone().addScaledVector(SIDE[k][0],z*Math.cos(t)).addScaledVector(SIDE[k][1],z*Math.sin(t)))})}).filter(Boolean);
 }
 function nearRing(q,tol){let best=null,bd=tol;const l=new T.Line3(),v=V(0,0,0),o=V(q.x,q.y,0);for(const g of rings())for(let i=1;i<g.pts.length;i++){const a=g.pts[i-1],b=g.pts[i];l.set(V(a.x,a.y,0),V(b.x+1e-4,b.y,0));const d=l.closestPointToPoint(o,true,v).distanceTo(o);if(d<bd){bd=d;best=g;g.dist=d}}return best}
@@ -1285,7 +1286,7 @@ function draw(){
  let h=prims(view,W,H,1,true).map(o=>o.l?`<line class="${o.c}" x1="${o.l[0]}" y1="${o.l[1]}" x2="${o.l[2]}" y2="${o.l[3]}"/>`:o.let?`<circle cx="${o.x}" cy="${o.y}" r="12"/><text class="let" x="${o.x}" y="${o.y}">${o.let}</text>`:`<text transform="translate(${o.x} ${o.y}) rotate(${o.r})">${o.t}</text>`).join('');
  const pr=aim(view,W,H);
  if(measuring)for(const c of[mfrom,hover])if(c){const p=S.parts.find(x=>x.id===c[0]);if(p){const q=pr(corner(p,c[1]));h+=`<circle class="dot" cx="${q.x}" cy="${q.y}" r="7"/>`}}
- h+=arrows().map(arrowSvg).join('')+rings().map(ringSvg).join('');if(turned&&act)h+=`<text style="font-size:20px" x="${turned.x}" y="${turned.y-26}">${fmt(turned.deg)}°</text>`;
+ h+=arrows().map(arrowSvg).join('')+rings().map(ringSvg).join('')+shapers().map(shaperSvg).join('');if(shapeTip&&act)h+=`<text style="font-size:20px" x="${shapeTip.x}" y="${shapeTip.y}">${shapeTip.t}</text>`;if(turned&&act)h+=`<text style="font-size:20px" x="${turned.x}" y="${turned.y-26}">${fmt(turned.deg)}°</text>`;
  for(const c of CL){const q=pr(c.at);h+=`<circle class="dot" cx="${q.x}" cy="${q.y}" r="11"/><text class="bang" x="${q.x}" y="${q.y}">!</text>`}
  if(placing==='draw'&&dcur||draft){const d=draft||dcur.d,q=d.pts.map(a=>pr(faceW(d,a))),e=dcur&&pr(faceW(d,dcur.at)),l=[...q,...(e?[e]:[])];
   h+=`<polygon class="pen" points="${l.map(a=>a.x+','+a.y).join(' ')}"/>`+q.map((a,i)=>`<circle class="dot" cx="${a.x}" cy="${a.y}" r="${i?5:dcur?.end?11:8}"/>`).join('');
@@ -1339,10 +1340,10 @@ function panel(){
  if(p){const lm=lampOf(p);$('f-grp').hidden=!p.grp;$('f-grp').firstChild.textContent=`Piece of a ${(p.gname||'').toLowerCase()}. It moves as one.`;$('l-on').checked=!!lm.glow;$('l-set').hidden=!lm.glow;$('h-light').textContent=lm.glow?'On':'';if(lm.glow){$('l-s').value=lm.glow.s;$('l-t').value=lm.glow.t}
  $('h-turn').textContent=p.rx||p.ry||p.rz?'Turned':'';$('h-form').textContent=p.bend?'Bent':curved(p)?'Rounded':'';$('h-open').textContent={swing:'Swings',slide:'Slides',with:'Follows a part',free:'Moves'}[p.move?.k]||''}
 openPanel(p);openLabel();
- if(p){for(const f of flds)setv('f-'+f,fmt(p[f]));setv('f-name',p.name);mats(p.wood);$('f-dims').checked=p.dims;{const t=twinOf(p),on=t||S.mirror&&!middle(p);$('f-twin').hidden=!on;if(on){$('f-twin').firstChild.textContent=t?'Mirrored: its twin follows every change.':'Has no mirrored twin.';$('twin').textContent=t?'Unlink':'Add twin'}}$('f-tool').checked=!!p.tool;$('f-prop').checked=!!p.prop;const nm=id=>esc(S.parts.find(o=>o.id===id)?.name||'');$('f-cuts').innerHTML=(p.tool?[]:S.cuts||[]).map((c,i)=>[c,i]).filter(([c])=>c.by===p.id||c.in===p.id).map(([c,i])=>{const own=c.in===p.id,by=S.parts.some(o=>o.id===c.by),n=esc(c.name)||nm(c.by);return`<li><span>${own?`Cut by <b>${n}</b>${c.u?'':', follows it'}`:`Cuts into <b>${nm(c.in)}</b>`}</span><span class="row">${own&&by&&!c.tool?`<button data-fol="${i}">${c.u?'Follow it':'Keep it here'}</button>`:''}<button data-un="${i}">Undo cut</button></span></li>`}).join('')+(p.tool&&S.parts.some(o=>cutters(o).includes(p))?'<li><button id="stamp">Cut now and remove this shape</button></li>':'');const ax=cutAx(p);$('f-cut').value=ax;$('f-cut').disabled=cutsOf(p).length>0;$('d-shape').hidden=!!p.bend;
+ if(p){for(const f of flds)setv('f-'+f,fmt(p[f]));setv('f-name',p.name);mats(p.wood);$('f-dims').checked=p.dims;{const t=twinOf(p),on=t||S.mirror&&!middle(p);$('f-twin').hidden=!on;if(on){$('f-twin').firstChild.textContent=t?'Mirrored: its twin follows every change.':'Has no mirrored twin.';$('twin').textContent=t?'Unlink':'Add twin'}}$('f-tool').checked=!!p.tool;$('f-prop').checked=!!p.prop;const nm=id=>esc(S.parts.find(o=>o.id===id)?.name||'');$('f-cuts').innerHTML=(p.tool?[]:S.cuts||[]).map((c,i)=>[c,i]).filter(([c])=>c.by===p.id||c.in===p.id).map(([c,i])=>{const own=c.in===p.id,by=S.parts.some(o=>o.id===c.by),n=esc(c.name)||nm(c.by);return`<li><span>${own?`Cut by <b>${n}</b>${c.u?'':', follows it'}`:`Cuts into <b>${nm(c.in)}</b>`}</span><span class="row">${own&&by&&!c.tool?`<button data-fol="${i}">${c.u?'Follow it':'Keep it here'}</button>`:''}<button data-un="${i}">Undo cut</button></span></li>`}).join('')+(p.tool&&S.parts.some(o=>cutters(o).includes(p))?'<li><button id="stamp">Cut now and remove this shape</button></li>':'');const ax=cutAx(p);$('f-cut').value=ax;$('f-cut').disabled=cutsOf(p).length>0;$('d-shape').hidden=!!p.bend;$('spin').hidden=!!p.bend||!curved(p);$('shapetip').textContent=p.bend?'Pull the diamond in the drawing to bend it more or less.':p.out?'This one has an outline of its own. Pick another shape to replace it.':'Or drag the dots in the drawing: round ones for corners, square ones to curve an edge, the diamond to bend. Hold Alt to round one corner alone.';
   const bl=p.bend?p.bend.l:[0,1,2].reduce((m,i)=>SZ(p)[i]>SZ(p)[m]?i:m,0),bo=[0,1,2].filter(i=>i!==bl),bt=p.bend?p.bend.t:SZ(p)[bo[0]]<SZ(p)[bo[1]]?bo[0]:bo[1],W=[['to the left','to the right'],['down','up'],['to the front','to the back']];
   $('b-dir').innerHTML=bo.flatMap(i=>[1,-1].map(d=>`<option value="${i},${d}">${W[i][d>0?1:0]}</option>`)).join('');$('b-dir').value=`${bt},${p.bend?p.bend.dir:1}`;setv('b-d',fmt(p.bend?p.bend.d:0));
-  if(p.bend){const i=bendInfo(p);$('b-info').textContent=`${fmt(i.T)} mm thick. Inside radius ${Math.round(i.q)} mm, ${Math.round(i.q/i.T)} times the thickness. Saw it ${i.flat} mm long, bend it, then trim the ends.`}else $('b-info').textContent='How far the middle moves out from the ends. 0 is straight.';setv('c-all',p.cor.every(v=>v===p.cor[0])?fmt(p.cor[0]):'');for(let i=0;i<4;i++){setv('c-'+i,fmt(p.cor[i]));setv('a-'+i,fmt(p.arc[i]));$('cn-'+i).textContent=cornerName(ax,i);$('an-'+i).textContent=edgeName(ax,i)+' edge'}}
+  if(p.bend){const i=bendInfo(p);$('b-info').textContent=`${i.q/i.T>=60?'A gentle bend.':i.q/i.T>=20?'A firm bend: steam it, or glue it up from thin strips.':'A tight bend: glue it up from thin strips around a form.'} Saw it ${i.flat} mm long, bend it, then trim the ends. Inside radius ${Math.round(i.q)} mm.`}else $('b-info').textContent='How far the middle moves out from the ends. 0 is straight.';setv('c-all',p.cor.every(v=>v===p.cor[0])?fmt(p.cor[0]):'');for(let i=0;i<4;i++){setv('c-'+i,fmt(p.cor[i]));setv('a-'+i,fmt(p.arc[i]));$('cn-'+i).textContent=cornerName(ax,i);$('an-'+i).textContent=edgeName(ax,i)+' edge'}}
  $('msec').hidden=!S.meas.length;
  $('meas').innerHTML=S.meas.map(m=>{const q=measure(m);return`<li><span>${esc(q.p.name)} to ${esc(q.q.name)}: <b>${fmt(q.n)}</b></span><button data-m="${m.id}" aria-label="Remove this measurement">Remove</button></li>`}).join('');
  $('cut').innerHTML=gs.length?`<table><thead><tr><th>Part<th>No.<th>Length × width × thickness</tr></thead><tbody>${gs.map(g=>`<tr><td><b>${g.let}</b> ${esc([...g.names].join(', '))}<br><span class="soft">${esc(g.wood)}${g.note?', '+esc(g.note):''}</span><td>${g.n}<td>${g.s.map(fmt).join(' × ')}</tr>`).join('')}</tbody></table><p style="margin-top:12px">${buy(gs).map(([k,a])=>`${esc(k)}: <b>${a.toFixed(2)} m²</b>`).join('<br>')}</p><p class="soft">Finished sizes. Add extra for saw cuts, joints and waste.</p>`:'<p class="soft">The list fills in as you add parts.</p>';
@@ -1367,7 +1368,7 @@ openPanel(p);openLabel();
  $('mirror').setAttribute('aria-pressed',!!S.mirror);
  $('rotate').setAttribute('aria-pressed',rotating);
  $('tone').setAttribute('aria-pressed',wood);$('lets').setAttribute('aria-pressed',letters);$('measure').setAttribute('aria-pressed',measuring);
- $('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Hold Shift to stop it snapping. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
+ $('hint').textContent=!gl?'3D drawing needs WebGL, which is off in this browser.':/*shapehint*/shaping()&&shapers().length?'Drag a dot to shape the board. Hold Shift for exact millimetres. Drag empty space to turn the view.':placing?(placing==='draw'?(draft?'Click the next corner. Click the first one again, or press Enter, to finish. Backspace removes the last.':'Click on a part to set the first corner of the cut-out.'):isCut({kind:placing})?`Click a part where the ${placing==='hole'?'hole':'cut-out'} goes. It goes right through.`:placing==='dowel'?'Click the outside of a part, right over the joint. The dowel goes in the joint, partly in each part.':`Click a part where the ${placing} goes in.`)+' Press Esc when done, Ctrl+Z to undo.':curf()?'Drag to move it along the part. It lines up with the middle of the parts and with the others; hold Shift to stop that.':measuring?(mfrom?'Now pick the second corner.':'Pick a corner to measure from.'):rotating?(p?'Drag a ring to turn the part. It goes in steps of 15 degrees; hold Shift to turn it freely. Press R or Esc when done.':'Click the part you want to turn.'):openT?'It is open now. Close it to move or turn parts.':p?(cutters(p).some(c=>!c.tool&&S.parts.some(o=>o.id===(c.by??c.id)&&overlap(p,o)))?'The pieces that cut this part are see-through while it is selected. ':'')+'Drag the part or an arrow to move it, or a dot to turn it. Hold Shift to stop it snapping. '+(twinOf(p)?'Its twin follows.':'Arrow keys nudge it 1 mm.'):'Click a part to select it. Drag empty space to '+(vname==='3d'?'turn the view, also to look from below':'move the view')+'. Scroll to zoom.';
  if(moved)side.scrollTop=tab==='design'&&!p?listAt:0;
 }
 function changed(){sync();panel();redraw();queueShop();if(!posing)try{localStorage.setItem('furniture-draft-1',snap())}catch(e){}}
@@ -1559,8 +1560,8 @@ function zoom(f,q){const{W,H}=size(),z=Math.max(.02,Math.min(20,view.zoom*f)),r=
 if(gl){
 cv.addEventListener('pointerdown',e=>{
  document.activeElement?.blur?.();cv.setPointerCapture(e.pointerId);const q=pos(e);pts.set(e.pointerId,q);
- if(pts.size>1){if(['move','fix','rot'].includes(act?.k)&&act.on){mark(act.before);changed()};act={k:'pinch'};return}
- const hd=e.button?{}:grab(q,e.pointerType==='touch'),rg=hd.b;
+ if(pts.size>1){if(['move','fix','rot','shape'].includes(act?.k)&&act.on){mark(act.before);shapeTip=null;changed()};act={k:'pinch'};return}
+ const sp=e.button?null:nearShaper(q,e.pointerType==='touch'?26:16);if(sp){startShape(q,sp);return}const hd=e.button?{}:grab(q,e.pointerType==='touch'),rg=hd.b;
  if(rg){const p=cur();ring=rg.k;act={k:'rot',q0:q,id:sel,on:false,before:snap(),axis:rg.k,start:rot(p),a0:ringAngle(q,p,rg.k)};redraw();return}
  const ar=hd.a;
  if(ar){arrow=ar.k;act={k:'move',q0:q,id:sel,on:false,before:snap(),p0:{...cur()},ax:ar};redraw();return}
@@ -1572,12 +1573,12 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
  const q=pos(e),o=pts.get(e.pointerId);
- if(!o){if(placing==='draw'){dcur=drawPoint(q,(e.altKey||e.shiftKey));cv.style.cursor=dcur?'crosshair':'';redraw();return}if(placing){hoverPlace(q,(e.altKey||e.shiftKey));cv.style.cursor=ghost?'crosshair':'';redraw();return}if(measuring){const h=nearCorner(q);if(String(h)!==String(hover)){hover=h;redraw()}}else{const h=grab(q),k=h.a?.k??null,n=h.b?.k??null;if(k!==arrow||n!==ring){arrow=k;ring=n;cv.style.cursor=k!==null?'move':n!==null?'grab':'';redraw()}}return}
+ if(!o){if(placing==='draw'){dcur=drawPoint(q,(e.altKey||e.shiftKey));cv.style.cursor=dcur?'crosshair':'';redraw();return}if(placing){hoverPlace(q,(e.altKey||e.shiftKey));cv.style.cursor=ghost?'crosshair':'';redraw();return}if(measuring){const h=nearCorner(q);if(String(h)!==String(hover)){hover=h;redraw()}}else if(shaping()){const k=shaperKey(nearShaper(q,16));if(k!==shot){shot=k;cv.style.cursor=k?'grab':'';redraw()}}else{const h=grab(q),k=h.a?.k??null,n=h.b?.k??null;if(k!==arrow||n!==ring){arrow=k;ring=n;cv.style.cursor=k!==null?'move':n!==null?'grab':'';redraw()}}return}
  if(act.k==='pinch'){const g=()=>{const[a,b]=[...pts.values()];return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}:null},a=g();pts.set(e.pointerId,q);const b=g();if(a&&b){pan(b.x-a.x,b.y-a.y);zoom(b.d/a.d,b)}redraw();return}
  pts.set(e.pointerId,q);
  if(!act.on){if(Math.hypot(q.x-act.q0.x,q.y-act.q0.y)<4)return;act.on=true;clearGhost()}
  if(act.k==='turn'){touched=true;view.yaw-=(q.x-o.x)*.4;view.pitch=Math.max(-89,Math.min(89,view.pitch+(q.y-o.y)*.4))}
- else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
+ else if(act.k==='shape')dragShape(q,e.altKey,e.shiftKey);else if(act.k==='pan')pan(q.x-o.x,q.y-o.y);
  else if(act.k==='rot'){const p=cur(),a=p&&ringAngle(q,p,act.axis);if(a===null||a===undefined||act.a0===null)return;let d=((a-act.a0+180)%360+360)%360-180;d=(e.altKey||e.shiftKey)?Math.round(d*10)/10:Math.round(d/15)*15;turned={deg:d,x:q.x,y:q.y};turnTo(p,act.start,act.axis,d);live(p);sync();panel()}
  else if(act.k==='fix'){const h=rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),f=curf();if(!h||!f||!act.from)return;const p=hostOf(f),a=toU(p,h),b=toU(p,act.from);snapU(f,faceAx(f).map(i=>act.u0[i]+a[i]-b[i]),(e.altKey||e.shiftKey)?0:7/view.zoom);live(p);sync();panel()}
  else{const g=act.ax,t=g?((q.x-act.q0.x)*g.x+(q.y-act.q0.y)*g.y)/g.per:0,h=g?V(0,0,0).setComponent(g.k,t):rayAt(q).ray.intersectPlane(act.plane,V(0,0,0)),p=cur();if(!h||!p)return;act.m0||=mates(p).map(o=>[o,o.x,o.y,o.z]);
@@ -1595,7 +1596,7 @@ const up=e=>{
  if(a.k==='pinch'){if(!pts.size)act=null;return}
  act=null;cv.style.cursor='';redraw();
  turned=null;if(a.k==='rot'&&a.on){const p=cur();if(p)square(p)}
- if(['move','fix','rot'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
+ shapeTip=null;if(a.k==='shape'&&!a.on)return;if(['move','fix','rot','shape'].includes(a.k)&&a.on){follow(a.before);if(snap()!==a.before)mark(a.before);changed();return}
  if(a.on||e.type==='pointercancel'||a.id===undefined)return;
  if(measuring){const c=nearCorner(pos(e));if(!c)return;if(!mfrom)mfrom=c;else{const m={id:nid,a:mfrom,b:c};if(measure(m)?.n>.05){nid++;edit(()=>S.meas.push(m))}mfrom=null}panel();redraw();return}
  if(placing==='draw'){addPoint(pos(e),(e.altKey||e.shiftKey));return}if(placing){place(pos(e),(e.altKey||e.shiftKey));return}
@@ -2069,6 +2070,61 @@ function fillShelf(){
  const end=e=>{if(!held)return;const k=held.k,go=!!ghostImg&&e.type==='pointerup';pop.classList.remove('away');drop();if(!go)return;const r=cv.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;menusOff();addThing(k,{x:e.clientX-r.left,y:e.clientY-r.top})};
  addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('keydown',e=>{if(e.key==='Escape'&&held){pop.classList.remove('away');drop()}});
 }
+/* ---------- shaping a board by hand ----------
+   While Shape is open, the board has dots in the drawing: corners to round, edges to curve, a diamond to bend. Or pick a ready shape. */
+function shaping(){return $('d-form').open&&tab==='design'&&!!cur()&&!openT}
+let shot=null,shapeTip=null;
+function faceTo(p){/* the big face that looks at us: how to get from a place on it to the room */
+ const ax=cutAx(p),n=SZ(p),[i,j]=plane(ax),cd=dirOf(view),at=(u,v,w)=>{const q=[0,0,0];q[i]=u;q[j]=v;q[ax]=w;return toW(p,q)},w=at(0,0,n[ax]).dot(cd)>at(0,0,0).dot(cd)?n[ax]:0;return{ax,i,j,W:n[i],H:n[j],at:(u,v)=>at(u,v,w)};
+}
+function shapers(){
+ const p=cur();if(!shaping()||!p||p.hide||measuring||placing||rotating||!view.t)return[];
+ const{W:sw,H:sh}=size(),pr=aim(view,sw,sh),out=[],n=SZ(p);
+ if(!p.bend&&!p.out){const f=faceTo(p),c=p.arc.map(v=>v<0?-v:0),C=[[c[3],c[0]],[f.W-c[1],c[0]],[f.W-c[1],f.H-c[2]],[c[3],f.H-c[2]]],D=[[1,1],[-1,1],[-1,-1],[1,-1]],N=[[0,1],[-1,0],[0,-1],[1,0]],lim=Math.min(f.W,f.H)/2;
+  C.forEach(([u,v],k)=>{const r=Math.min(p.cor[k],lim)*.2929,q=pr(f.at(u+D[k][0]*r,v+D[k][1]*r));out.push({t:'c',k,x:q.x,y:q.y,d:D[k],f})});
+  C.forEach((a,k)=>{const b=C[(k+1)%4],v=p.arc[k],q=pr(f.at((a[0]+b[0])/2+N[k][0]*v,(a[1]+b[1])/2+N[k][1]*v)),A=pr(f.at(...a)),B=pr(f.at(...b));if(Math.hypot(A.x-B.x,A.y-B.y)>76)out.push({t:'e',k,x:q.x,y:q.y,d:N[k],f})})}
+ if(p.bend||!curved(p)&&!cutsOf(p).length){const l=p.bend?p.bend.l:[0,1,2].reduce((m,i)=>n[i]>n[m]?i:m,0),t=p.bend?p.bend.t:[0,1,2].filter(i=>i!==l).sort((a,b)=>n[a]-n[b])[0],at=w=>{const q=n.map(v=>v/2);q[t]=w;return toW(p,q)},a=at(0),b=at(n[t]),far=b.dot(dirOf(view))>a.dot(dirOf(view)),A=pr(a),B=pr(b),x=(B.x-A.x)/n[t],y=(B.y-A.y)/n[t],per=Math.hypot(x,y);
+  if(n[l]>40&&per>view.zoom*.12){let q=far?B:A;if(p.bend){const T=Math.max(1,n[t]-p.bend.d),m=p.bend.dir>0?n[t]-(far?0:T):far?T:0;q=pr(at(m))}out.push({t:'b',k:t,x:q.x,y:q.y,ux:x/per,uy:y/per,per})}}
+ return out;
+}
+const nearShaper=(q,tol)=>shapers().map(s=>({s,g:Math.hypot(s.x-q.x,s.y-q.y)-(s.t==='b'?3:0)})).filter(o=>o.g<tol).sort((a,b)=>a.g-b.g)[0]?.s;
+const shaperKey=s=>s?s.t+s.k:null;
+const shaperSvg=s=>{const on=shot===shaperKey(s),r=on?10:8,c=`class="sh${on?' on':''}"`;return s.t==='c'?`<circle ${c} cx="${s.x}" cy="${s.y}" r="${r}"/>`:s.t==='e'?`<rect ${c} x="${s.x-r}" y="${s.y-r}" width="${2*r}" height="${2*r}" rx="4"/>`:`<g transform="translate(${s.x} ${s.y})"><path class="shl" d="M${-s.ux*30} ${-s.uy*30}L${s.ux*30} ${s.uy*30}"/><rect ${c} x="${-r}" y="${-r}" width="${2*r}" height="${2*r}" transform="rotate(45)"/></g>`};
+/* Where the pointer is on the face of the board, in mm. */
+function onFace(q,p,f){const nm=V(0,0,0).setComponent(f.ax,1).applyEuler(eul(p)),h=rayAt(q).ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(nm,f.at(0,0)),V(0,0,0));if(!h)return null;const u=toU(p,h);return[u[f.i],u[f.j]]}
+function startShape(q,s){const p=cur();shot=shaperKey(s);act={k:'shape',q0:q,id:sel,on:false,before:snap(),s,p0:JSON.stringify(p),from:s.t==='b'?null:onFace(q,p,s.f)};redraw()}
+function dragShape(q,alone,fine){
+ const p=cur(),s=act.s,o=JSON.parse(act.p0),five=v=>fine?Math.round(v):Math.round(v/5)*5;if(!p)return;
+ if(s.t==='b'){const d=((q.x-act.q0.x)*s.ux+(q.y-act.q0.y)*s.uy)/s.per,v=five((o.bend?o.bend.d*o.bend.dir:0)+d);delete p.bend;Object.assign(p,o);if(!o.bend)p.bend=null;if(v)setBend(p,Math.abs(v),s.k,Math.sign(v));else if(p.bend)setBend(p,0,s.k,1);shapeTip={x:q.x,y:q.y-26,t:v?`Bent ${fmt(p.bend?p.bend.d:0)} mm`:'Straight'}}
+ else{const h=onFace(q,o,s.f);if(!h||!act.from)return;const du=h[0]-act.from[0],dv=h[1]-act.from[1];p.cut=s.f.ax;
+  if(s.t==='c'){const v=Math.max(0,Math.min(Math.min(s.f.W,s.f.H)/2,five(o.cor[s.k]+(du*s.d[0]+dv*s.d[1])/2/.2929)));p.cor=o.cor.map((c,k)=>alone&&k!==s.k?c:v);shapeTip={x:q.x,y:q.y-26,t:v?`Radius ${fmt(v)}`:'Square corner'}}
+  else{const L=(s.k%2?s.f.W:s.f.H)*.45,v=Math.max(-L,Math.min(L,five(o.arc[s.k]+du*s.d[0]+dv*s.d[1])));p.arc=o.arc.map((c,k)=>k===s.k?Math.round(v*10)/10:c);shapeTip={x:q.x,y:q.y-26,t:v?`${fmt(Math.abs(v))} mm ${v>0?'in':'out'}`:'Straight edge'}}}
+ live(p);sync();panel();
+}
+/* Ready shapes, as fractions of the board: outline, or corners and edges. */
+const twinPts=l=>[...l,...[...l].reverse().filter(a=>Math.abs(a[0]-.5)>1e-6).map(([u,v])=>[1-u,v])],soft=l=>flow(l.map(a=>[a[0]*1000,a[1]*1000])).map(a=>a.map(v=>Math.max(0,Math.min(1,v/1000))));
+const FORMS={plain:['Straight',()=>({})],round:['Rounded',(a,b)=>({cor:Array(4).fill(Math.round(Math.min(a,b)*.12))})],oval:['Circle or oval',(a,b)=>Math.abs(a-b)<1?{cor:Array(4).fill(a/2)}:{out:Array.from({length:72},(_,i)=>[.5+.5*Math.cos(i*Math.PI/36),.5+.5*Math.sin(i*Math.PI/36)])}],
+ pill:['Round ends',(a,b)=>({cor:Array(4).fill(Math.min(a,b)/2)})],dome:['Round top',(a,b)=>({cor:[0,0,1,1].map(k=>k*Math.min(a/2,b))})],bow:['Bulging edge',(a,b)=>({arc:[0,0,-Math.round(b*.2),0]})],arch:['Arch',(a,b)=>({arc:[Math.round(b*.35),0,0,0]})],dip:['Hollow edge',(a,b)=>({arc:[0,0,Math.round(b*.25),0]})],
+ gable:['Pointed',()=>({out:[[0,0],[1,0],[1,.55],[.5,1],[0,.55]]})],taper:['Tapered',()=>({out:[[0,0],[1,0],[.8,1],[.2,1]]})],hexagon:['Hexagon',()=>({out:[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]]})],wave:['Wave',()=>({out:[[0,0],[1,0],...Array.from({length:49},(_,i)=>[1-i/48,.84+.16*Math.sin((1-i/48)*4*Math.PI)])]})],
+ cloud:['Cloud',()=>({out:soft([[.12,0],[.88,0],[1,.2],[.94,.42],[.84,.46],[.84,.7],[.7,.84],[.6,.78],[.48,1],[.3,.96],[.24,.74],[.12,.72],[.06,.52],[.1,.44],[0,.24]])})],heart:['Heart',()=>({out:soft(twinPts([[.5,.01],[.3,.2],[.08,.46],[0,.7],[.08,.93],[.25,1],[.41,.94],[.5,.78]]))})],cat:['Cat',()=>({out:twinPts([[.5,0],[.12,0],[.06,.06],[.05,.43],[.08,.69],[.1,.99],[.3,.86],[.5,.84]])})],frog:['Frog',()=>({out:soft(twinPts([[.5,0],[.22,0],[.07,.03],[.02,.14],[.07,.23],[.02,.4],[.07,.62],[.13,.77],[.16,.92],[.28,1],[.38,.92],[.41,.81],[.5,.8]]))})]};
+const formIcon=k=>{const W=60,H=40,o=FORMS[k][1](W,H),q=o.out?o.out.map(a=>[a[0]*W,a[1]*H]):ringOf(W,H,o.cor||[0,0,0,0],o.arc||[0,0,0,0]);return`<svg viewBox="-3 -3 66 46" aria-hidden="true"><path d="M${q.map(a=>a[0].toFixed(1)+' '+(H-a[1]).toFixed(1)).join('L')}Z"/></svg>`},bendIcon=d=>`<svg viewBox="-3 -3 66 46" aria-hidden="true"><path d="${d>0?'M0 32Q30 -4 60 32L57 40Q30 10 3 40Z':'M0 8Q30 44 60 8L57 0Q30 30 3 0Z'}"/></svg>`;
+function straighten(p){if(p.bend)setBend(p,0,p.bend.t,1);p.bend=null;p.cor=[0,0,0,0];p.arc=[0,0,0,0];delete p.out}
+function setForm(k){
+ const p=cur();if(!p)return;const bent=/^bend/.test(k);if(bent&&cutsOf(p).length){say('This part has holes in it. Bend it first, then make the holes.');return}
+ edit(()=>{const c=cutsOf(p).length?cutAx(p):null;straighten(p);if(bent){const n=SZ(p),l=[0,1,2].reduce((m,i)=>n[i]>n[m]?i:m,0),t=[0,1,2].filter(i=>i!==l).sort((a,b)=>n[a]-n[b])[0];p.cut=null;delete p.cut;setBend(p,Math.max(10,Math.round(n[l]*.12/5)*5),t,k==='bendA'?1:-1);return}
+  const ax=c??[0,1,2].reduce((m,i)=>SZ(p)[i]<SZ(p)[m]?i:m,0);p.cut=ax;const n=SZ(p),[i,j]=plane(ax),x=ax===0,o=FORMS[k][1](x?n[j]:n[i],x?n[i]:n[j]);
+  /* a side panel has its height first, so the shape is turned to stand up */
+  if(o.out)p.out=(x?o.out.map(a=>[a[1],a[0]]).reverse():o.out).map(a=>[...a]);if(o.cor)p.cor=x?[o.cor[0],o.cor[3],o.cor[2],o.cor[1]]:[...o.cor];if(o.arc)p.arc=x?[o.arc[3],o.arc[2],o.arc[1],o.arc[0]]:[...o.arc]});
+}
+$('spin').onclick=()=>{const p=cur();if(p&&!p.bend)edit(()=>{if(p.out)p.out=p.out.map(([u,v])=>[1-v,u]);else{const t=a=>[a[3],a[0],a[1],a[2]];p.cor=t(p.cor);p.arc=t(p.arc)}})};
+$('forms').innerHTML=Object.keys(FORMS).map(k=>`<button data-form="${k}">${formIcon(k)}<span>${FORMS[k][0]}</span></button>`).join('')+`<button data-form="bendA">${bendIcon(1)}<span>Bent</span></button><button data-form="bendB">${bendIcon(-1)}<span>Bent, other way</span></button>`;
+$('forms').onclick=e=>{const b=e.target.closest('[data-form]');if(b)setForm(b.dataset.form)};
+/* Opening Shape turns the board towards us; closing it brings the old view back. */
+let before3=null;
+$('d-form').addEventListener('toggle',()=>{const p=cur();shot=null;
+ if($('d-form').open&&p&&gl&&!p.rx&&!p.ry&&!p.rz){const{W,H}=size(),ax=cutAx(p),b=box([p]),v={yaw:ax===0?62:22,pitch:ax===1?56:16,zoom:1,t:b.getCenter(V(0,0,0))},pr=aim(v,W,H);let x=1,y=1;for(let i=0;i<8;i++){const q=pr(V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));x=Math.max(x,Math.abs(q.x-W/2));y=Math.max(y,Math.abs(q.y-H/2))}v.zoom=Math.min(W*.33/x,H*.3/y,4);before3={view:{...view},vname};view=v;vname='3d';touched=true;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vname))}
+ else if(!$('d-form').open&&before3){view=before3.view;vname=before3.vname;before3=null;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vname))}
+ redraw()});
 window.furniture={askPlan,planFaults,fromPlan,get S(){return S},pdf,get CL(){return CL.map(c=>[c.p.name,c.q.name,c.n])},vol(id){const c=cutSolid(S.parts.find(p=>p.id===id));let v=0;for(const q of c.ps)for(let i=2;i<q.v.length;i++){const[a,b,d]=[q.v[0],q.v[i-1],q.v[i]];v+=(a[0]*(b[1]*d[2]-b[2]*d[1])-a[1]*(b[0]*d[2]-b[2]*d[0])+a[2]*(b[0]*d[1]-b[1]*d[0]))/6}return[Math.round(v),c.hard.length/6]},supplies,shopPdf,get pic(){return pic},pack,resize:(k,v)=>edit(()=>resize(k,v)),sum};
 }
 </script>

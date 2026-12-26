@@ -212,7 +212,7 @@ PARTS. Each part is one line of text. The name comes first in square brackets, t
 board [Name] wood=[Oak] x=0 y=0 z=0 w=800 h=20 d=300
   A straight piece along the axes. x,y,z is its left, bottom, front corner; w (left-right), h (up), d (front-back) its size. An upright side is w=18 and tall. A shelf is h=18.
   corner=40 rounds the four corners of its large face; half the shorter side gives a circle or half-round ends.
-  bend=60@back bows it by 60 mm at the middle towards back (or front, up, down, left, right), for a curved backrest or a hollow seat.
+  bend=60@back bows it by 60 mm at the middle towards back (or front, up, down, left, right), for a curved backrest or a hollow seat. The same board may also have corner, outline and holes.
   outline=0,0;400,0;400,300;200,420;0,300 saws the board to any shape: the corner points of its large face in order, in mm from the board's own corner, 4 to 24 points. For a board that stands facing you, the first number goes right and the second up. For a side panel: back, then up. For a board that lies flat: right, then back. The points go from 0 to the full size of the board, so the shape fills it. Add the word smooth for a soft curve through the points; without it the lines are straight.
   hole=[slot@400,330,560,230] goes right through: the middle of the hole, then its width and height. Shapes: rectangle, slot (round ends), oval, half circle, heart, star. A board can have several.
 stick [Name] wood=[Oak] round=40 from=150,0,60 to=180,430,90

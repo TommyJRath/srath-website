@@ -111,6 +111,8 @@ export async function handleChat(request, env, character) {
       messages: state.messages,
     });
     cost = actualCost(response, model);
+    // What this reply cost, without anything the visitor wrote. Read it in the terminal, or with: npx wrangler tail
+    console.log(JSON.stringify({ cost: cap.name, model: response.model, in: response.usage?.input_tokens, out: response.usage?.output_tokens, usd: Math.round(cost * 1e6) / 1e6 }));
     const text = response.stop_reason === 'refusal'
       ? null
       : response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();

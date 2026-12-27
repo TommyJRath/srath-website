@@ -144,13 +144,13 @@ const BUILD_FORMAT = {
   schema: obj({ title: text, note: text, possible: bool, width: int, height: int, depth: int, wall: bool, parts: { type: 'array', items: text } }),
 };
 const HOLES = ['rectangle', 'slot', 'oval', 'half circle', 'heart', 'star'];
-const FRONTS = { 'door-left': 'door left', 'door-right': 'door right', drawer: 'drawer', lid: 'lid', flap: 'flap' };
+const FRONTS = { 'door-left': 'door left', 'door-right': 'door right', drawer: 'drawer', lid: 'lid', flap: 'flap', 'flap-up': 'flap up' };
 const num = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(-9999, Math.min(9999, n)) : 0; };
 const nums = (v) => String(v || '').split(/[,x]/).map(num);
 const corners = (v) => String(v || '').split(';').map((p) => p.split(',')).filter((p) => p.length === 2).slice(0, 40).map(([u, w]) => ({ u: num(u), v: num(w) }));
 
 export function readLine(line) {
-  const m = String(line).trim().match(/^(board|stick|door-left|door-right|drawer|lid|flap)\s+\[([^\]]*)\]\s*(.*)$/i);
+  const m = String(line).trim().match(/^(board|stick|door-left|door-right|drawer|lid|flap-up|flap)\s+\[([^\]]*)\]\s*(.*)$/i);
   if (!m) return null;
   const type = m[1].toLowerCase(), k = {}, holes = [], flags = new Set();
   for (const t of m[3].matchAll(/([a-z]+)\s*=\s*(?:\[([^\]]*)\]|(\S+))|([a-z]+)/gi)) {
@@ -217,8 +217,8 @@ board [Name] wood=[Oak] x=0 y=0 z=0 w=800 h=20 d=300
   hole=[slot@400,330,560,230] goes right through: the middle of the hole, then its width and height. Shapes: rectangle, slot (round ends), oval, half circle, heart, star. A board can have several.
 stick [Name] wood=[Oak] round=40 from=150,0,60 to=180,430,90
   A rod between two points x,y,z, measured along its middle line. The only way to make something lean: splayed legs, crossed legs, ladder sides, a leaning back. square=30x40 instead of round makes a beam, 30 left-right and 40 front-back.
-door-left, door-right, drawer, lid, flap [Name] wood=[Oak] x=0 y=100 z=0 w=400 h=600 d=18 knob
-  Parts that open. x,y,z,w,h are the front itself. door-left has its hinge on the left. For doors, lid and flap d is the thickness, 18. For a drawer d is the depth of the whole drawer behind its front; the box and runners are made for you, so do not list them. A lid lies flat on top and opens at the back. A flap folds down. A front lies in front of the cabinet: put it at z=0 and start the sides, shelves and bottom at z=18. The word knob gives it a knob. Fronts can have corner, outline, smooth and hole, like a board.
+door-left, door-right, drawer, lid, flap, flap-up [Name] wood=[Oak] x=0 y=100 z=0 w=400 h=600 d=18 knob
+  Parts that open. x,y,z,w,h are the front itself. door-left has its hinge on the left. For doors, lid and flaps d is the thickness, 18. For a drawer d is the depth of the whole drawer behind its front; the box and runners are made for you, so do not list them. A lid lies flat on top and opens at the back. A flap is hinged at the bottom and folds down, as on a writing desk. A flap-up is hinged at the top and swings up: use it for everything above eye level, such as a cabinet over a TV, and put its finger hole near the bottom. A front lies in front of the cabinet: put it at z=0 and start the sides, shelves and bottom at z=18. The word knob gives it a knob. Fronts can have corner, outline, smooth and hole, like a board.
   with=[Lid] on a board makes it ride along when the front with that name opens. It must touch that front, or another part that rides on it.
 
 COPIES save work and mistakes, on any line: mirror=x adds a copy on the other side of the middle of the width, mirror=z of the depth, mirror=both makes four (all four legs from one). repeat=5 step=0,300,0 makes five in all, each moved by that step (right, up, back) from the last.

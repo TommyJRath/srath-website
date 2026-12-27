@@ -282,6 +282,7 @@
 .launch-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .coming { margin-top: 56px; scroll-margin-top: 80px; }
 .coming h2 { margin: 0 0 12px; }
+.coming h3 { scroll-margin-top: 90px; }
 .coming h3 { margin: 28px 0 8px; }
 .coming .small { margin-top: 18px; }
 @media (max-width: 600px) { .launch-pair { grid-template-columns: minmax(0, 1fr); } }

@@ -279,6 +279,12 @@
 .launch figure img { border-radius: var(--radius); }
 .launch figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }
 .launch-wide { margin-top: 32px !important; }
+.launch-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.coming { margin-top: 56px; scroll-margin-top: 80px; }
+.coming h2 { margin: 0 0 12px; }
+.coming h3 { margin: 28px 0 8px; }
+.coming .small { margin-top: 18px; }
+@media (max-width: 600px) { .launch-pair { grid-template-columns: minmax(0, 1fr); } }
 .launch-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; margin-top: 32px; }
 @media (max-width: 900px) { .launch-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } }
 

@@ -18,7 +18,10 @@ const RATE_PER_HOUR = 40;
 
 // USD per million tokens [input, output]. Unknown models are charged at the highest rate, to be safe.
 const PRICES = {
+  'claude-fable-5-2': [8, 40],
+  'claude-opus-5-6': [4, 20],
   'claude-opus-5-5': [4, 20],
+  'claude-sonnet-5-6': [2, 10],
   'claude-opus-5': [5, 25],
   'claude-opus-4-8': [5, 25],
   'claude-sonnet-5-5': [2, 10],

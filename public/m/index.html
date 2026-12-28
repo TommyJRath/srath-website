@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A furniture drawing · SRATH</title>
+<meta name="description" content="Open this drawing in 3D in your browser, with measurements, a cut list and a shopping list.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="A furniture drawing">
+<meta property="og:description" content="Open it in 3D in your browser, with measurements, a cut list and a shopping list.">
+<meta property="og:image" content="https://srath.dk/images/og/moebeltegner.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Short links from the furniture drawing board: /m/#<drawing>. The part after # never reaches the web server. -->
+<script>
+location.replace(/^#[a-z2-9.]+$/.test(location.hash) ? '/tools/moebeltegner/app/#m=' + location.hash.slice(1) : '/tools/moebeltegner/');
+</script>
+<style>body{font:18px/1.5 system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem}</style>
+</head>
+<body>
+<h1>Opening the drawing</h1>
+<p>Nothing happening? The drawing board needs JavaScript. You can <a href="/tools/moebeltegner/">read about it here</a>.</p>
+</body>
+</html>

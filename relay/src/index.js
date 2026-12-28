@@ -3,12 +3,13 @@
 // 2. Keeps anonymous global stats for the games (see stats.js), under /stats/.
 // 3. Answers as Inspector Bill, the site's rubber duck (duck.js), under /duck, with a spending cap (see ai.js).
 // 4. Turns descriptions into furniture plans for the drawing board as Bjarne the beaver (furniture.js), under /furniture.
+// 5. Keeps furniture drawings people choose to share with a link (shares.js), under /designs.
 //
 // Each room is one Durable Object, named by its game and invite code. The player who creates the room is the
 // "host": their browser runs the game. The other players ("guests") only send their steering.
 //   - host  -> relay: broadcast to every guest, or to one guest when the message has "to": <seat>
 //   - guest -> relay: forwarded to the host with "from": <seat> added
-// The relay stores nothing. It keeps no names, no chat and no logs of its own; a room disappears
+// The game relay stores nothing. It keeps no names, no chat and no logs of its own; a room disappears
 // when its last player leaves. Hibernating WebSockets mean an idle room costs nothing.
 
 import { DurableObject } from 'cloudflare:workers';
@@ -16,8 +17,9 @@ import { handleStats, Stats } from './stats.js';
 import { Budget } from './ai.js';
 import { handleDuck } from './duck.js';
 import { handleFurniture } from './furniture.js';
+import { handleShares, Shares } from './shares.js';
 
-export { Stats, Budget };
+export { Stats, Budget, Shares };
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;   // invite codes: no 0/O or 1/I to mix up
 const GAMES = ['trails', 'knockout', 'ricochet']; // games that can be played online
@@ -35,6 +37,7 @@ export default {
     if (url.pathname.startsWith('/stats/')) return handleStats(request, env, url);
     if (url.pathname === '/duck') return handleDuck(request, env);
     if (url.pathname === '/furniture') return handleFurniture(request, env);
+    if (url.pathname === '/designs' || url.pathname.startsWith('/designs/')) return handleShares(request, env, url);
 
     // /room/<game>/<code>; the older /room/<code> is Trails.
     const match = url.pathname.match(/^\/room\/(?:([a-z]+)\/)?([^/]+)$/);

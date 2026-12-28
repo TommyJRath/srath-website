@@ -248,6 +248,15 @@ Bjarne turns a description into a drawing in the furniture drawing board (`publi
 - **Spending cap:** his own, `FURNITURE_DAILY_USD` and `FURNITURE_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3), on top of Bill's. Model, key and the off switch are shared with Bill.
 - **Local testing:** `npm run dev` in `relay/` gives a test drawing without a key.
 
+### Shared furniture drawings
+
+The Share button in the drawing board saves a drawing and gives a short link, `https://srath.dk/m/#<id>` (`relay/src/shares.js`, one Durable Object with SQLite storage; no setup needed).
+
+- **The link:** `public/m/index.html` sends the visitor on to the tool, which fetches the drawing, cleans it like an opened file, and asks before replacing a drawing in progress. The id sits after `#`, so it never reaches GitHub's web server.
+- **Deleting:** whoever makes a link also gets a key for it, kept in their browser. `https://srath.dk/m/#<id>.<key>` deletes the drawing. Drawings nobody has opened for six months are deleted automatically (`KEEP_DAYS`).
+- **Deleting one yourself**, for example when somebody asks: Cloudflare dashboard, Durable Objects, `Shares`, Data Studio, object name `shares`: `DELETE FROM designs WHERE id = '<id>'`.
+- **Limits:** 300 KB for a drawing, 20 new links a day from one address, 1,000 a day in all, 2 GB in all.
+
 ### Global rankings
 
 The relay also keeps anonymous global stats (`relay/src/stats.js`, one Durable Object with SQLite storage), and the games show players their rank and percentage. Only counts are stored: `board, day, value, n`, such as "41 results on `gw-guesses` for day 1 had the value 3". No names, IP addresses or identifiers.

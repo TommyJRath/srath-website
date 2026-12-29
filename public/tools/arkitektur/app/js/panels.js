@@ -4,6 +4,7 @@ import { nodeOf, isBroker, isSource, connectProblem, edgeDefaults } from './mode
 import { esc, CATEGORY_COLOURS } from './canvas.js';
 import { review, suggestFaults, expectedLoad, capacityOf } from './review.js';
 import { factor, highest, STRETCHED } from './traffic.js';
+import { share, story, quietLoss } from './health.js';
 import { otto, remark } from './mascot.js';
 import { lineChart } from './charts.js';
 
@@ -117,9 +118,26 @@ export function drawCharts(S) {
 }
 
 // ---- Failures
+function health(S) {
+  const { d } = S, h = S.health, run = S.checking, r = h?.report, old = h && h.key !== S.healthKey(d);
+  const top = `<section><h2>Health check</h2><p class="soft">Breaks one part at a time, and measures how many requests still get an answer meanwhile. Failures you have planned below are left out.</p>
+<div class="f" style="margin-top:6px"><label for="f-goal">Must still get an answer</label><span class="unit" style="--u:1"><input id="f-goal" type="number" min="1" max="100" step="any" value="${d.scenario.goal}" data-scenario="goal"><span>%</span></span></div>
+<div class="row" style="margin-top:10px">${run ? `<progress max="${run.total}" value="${run.done}" aria-label="Health check"></progress><span class="soft">${run.done} of ${run.total}</span><button type="button" data-act="stopcheck">Stop</button>` : `<button type="button" class="${r && !old ? '' : 'main'}" data-act="check">${r ? 'Check again' : 'Run the health check'}</button>${r ? '<button type="button" data-act="report">Save the report</button>' : ''}`}</div></section>`;
+  if (!r || run) return top;
+  const once = r.results.filter((x) => !x.every), every = r.results.filter((x) => x.every), bad = once.filter((x) => !x.ok), badAll = every.filter((x) => !x.ok), lost = r.results.filter(quietLoss), fine = r.results.filter((x) => x.ok && !quietLoss(x)), goal = `${+(r.goal * 100).toFixed(2)}%`;
+  const weak = r.normal.good !== null && r.normal.good < r.goal, held = once.length - bad.length;
+  const [mood, words] = !r.results.length ? ['calm', 'There is nothing to break yet. Connect some clients to a few components first.'] : weak ? ['bad', `Only ${share(r.normal.good)} get an answer when nothing is broken. Solve that first, and then check again.`] : !bad.length && !badAll.length && !lost.length ? ['good', 'I pulled every plug in here, and it held each time. Well built.'] : !bad.length ? ['good', `It holds when one thing fails.${badAll.length ? ` ${badAll.length === 1 ? 'One part' : `${badAll.length} parts`} must never go down completely.` : ''}${lost.length ? ' But look at the work that got lost.' : ''}`] : ['busy', `${held} of ${once.length} single failures meet the goal. I would start with this one: ${bad[0].title}.`];
+  const card = (x) => { const i = r.results.indexOf(x); return `<div class="card"><h3>${esc(x.title)}</h3><p>${esc(story(d, x, r.normal))}</p>${x.fix ? `<p><b>Tried:</b> ${esc(x.fix.label)}. Then ${share(x.fix.after)} got an answer.</p>` : ''}${x.idea ? `<p class="soft">${esc(x.idea)}</p>` : ''}<div class="row">${x.fix && !old ? `<button type="button" data-act="healthfix" data-i="${i}">Make that change</button>` : ''}<button type="button" data-act="watch" data-i="${i}">Watch it happen</button></div></div>`; };
+  return `${top}<section>${old ? '<p class="note">The drawing has changed since this check. Check again to see where it stands.</p>' : ''}<div class="host">${otto(mood, 78)}<p>${esc(words)}</p></div>
+${bad.length ? `<h2>${bad.length === 1 ? 'One failure misses' : `${bad.length} failures miss`} the goal of ${goal}</h2>${bad.map(card).join('')}` : ''}
+${lost.length ? `<h2 class="next">Visitors noticed nothing, but work was held up or lost</h2>${lost.map(card).join('')}` : ''}
+${badAll.length ? `<details class="more"><summary>When every instance fails at once: ${badAll.length} of ${every.length} miss the goal</summary><p class="soft">Rarer, but it happens: a bad deployment, or a data centre that goes dark.</p>${badAll.map(card).join('')}</details>` : ''}
+${fine.length ? `<details class="more"><summary>${fine.length} that hold</summary><ul class="lines">${fine.map((x) => `<li><span>${esc(x.title)}</span><span class="soft">${share(x.good)}</span></li>`).join('')}</ul></details>` : ''}
+<p class="soft" style="margin-top:12px">Each part was broken from second ${r.at} to second ${r.at + r.duration} of a run of ${r.length} s. Estimates from your settings, not a promise about a real system.</p></section>`;
+}
 export function failures(S) {
   const { d } = S, sc = d.scenario, targets = d.nodes.filter((n) => faultsFor(n.type).length);
-  return `<section><h2>The test run</h2>
+  return `${health(S)}<section><h2>The test run</h2>
 <div class="f"><label for="f-duration">Length</label><span class="unit" style="--u:1"><input id="f-duration" type="number" min="10" max="600" value="${sc.duration}" data-scenario="duration"><span>s</span></span></div>
 <div class="f"><label for="f-seed">Random seed</label><input id="f-seed" type="number" min="0" max="999999999" value="${sc.seed}" data-scenario="seed"><p class="help">The same seed gives exactly the same run. Change it to see other luck.</p></div></section>
 <section><h2>Planned failures</h2><p class="soft">They happen in every run, at the time you choose.</p>${sc.faults.map((f, i) => { const n = nodeOf(d, f.node), F = FAULTS[f.kind]; return `<div class="card fault"><label class="two">Component<select id="q-node-${i}" data-fault="${i}" data-key="node">${targets.map((x) => `<option value="${esc(x.id)}"${x.id === f.node ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label><label>&nbsp;<button type="button" style="width:100%" data-act="nofault" data-i="${i}" aria-label="Remove this failure">Remove</button></label>

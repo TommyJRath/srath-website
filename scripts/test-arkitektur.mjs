@@ -126,3 +126,16 @@ test('traffic shapes reach their highest point, and a queue is judged by the ave
   const shop = example('three-tier'), up = (pattern, peak) => { Object.assign(shop.nodes[0].params, { pattern, peak }); return simulate(shop).summary.availability; };
   assert.ok(up('steady', 5) > 0.99); assert.ok(up('blackfriday', 8) < 0.9);
 });
+test('the health check finds what matters, and what it suggests really helps', async () => {
+  const { check, change, tests, when, quietLoss, story } = await import(at + 'health.js'); const { toHealth } = await import(at + 'export.js');
+  const by = (r, title) => r.results.find((x) => x.title === title);
+  const H = check(example('ha'), 0.99); assert.ok(by(H, 'Primary goes down').ok); assert.ok(!by(H, 'Every instance of API goes down').ok); assert.match(by(H, 'Replica 1 goes down').idea, /health check notices/);
+  const S = example('shop'); S.scenario.duration = 18; const s = check(S, 0.99), cache = by(s, 'Product cache goes down'); assert.ok(!cache.ok); assert.ok(cache.fix.after > 0.99);
+  const again = check(change(S, cache.fix.set), 0.99); assert.ok(by(again, 'Product cache loses 1 of 2 instances').ok); assert.equal(S.nodes.find((n) => n.id === 'pcache').params.instances, 1);
+  assert.ok(s.results.every((r, i, l) => !i || l[i - 1].ok <= r.ok));
+  const E = example('events'); E.scenario.duration = 40; const e = check(E, 0.99), mail = by(e, 'Email provider is away'); assert.ok(mail.ok && quietLoss(mail)); assert.match(story(E, mail, e.normal), /given up/);
+  assert.ok(toHealth(E, e).includes('Email provider is away')); assert.deepEqual(check(E, 0.99), e);
+  // Nothing to break, and parts no request ever reaches.
+  assert.equal(check(emptyDesign(), 0.99).results.length, 0); assert.equal(tests(build([['c', 'client'], ['a', 'service'], ['alone', 'service']], [['c', 'a']])).some((t) => t.node === 'alone'), false);
+  const long = example('ha'); long.scenario.duration = 600; assert.equal(when(long).length, 120); assert.equal(normalise({ nodes: [], scenario: { goal: 400 } }).design.scenario.goal, 100);
+});

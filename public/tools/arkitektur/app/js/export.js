@@ -1,4 +1,5 @@
 // Turns a design into text formats: Mermaid and a Markdown document.
+import { share, story, quietLoss } from './health.js';
 import { TYPES, PARAMS, EDGE_PARAMS, FAULTS } from './components.js';
 import { nodeOf, isBroker, waits, clone } from './model.js';
 import { review } from './review.js';
@@ -23,6 +24,16 @@ export function toMermaid(d) {
 }
 
 const val = (spec, v) => (spec.options ? spec.options[v] : `${v.toLocaleString('en')}${spec.unit ? ' ' + spec.unit : ''}`);
+/** The health check as a document. */
+export function toHealth(d, h) {
+  const row = (r) => `| ${cell(r.title)} | ${share(r.good)} | ${r.ok ? (quietLoss(r) ? 'yes, but work was lost or left waiting' : 'yes') : '**no**'} |`, bad = h.results.filter((r) => !r.ok), lost = h.results.filter(quietLoss), once = h.results.filter((r) => !r.every);
+  const part = (r) => [`### ${r.title}`, '', story(d, r, h.normal), ...(r.fix ? ['', `**Tried in the simulator:** ${r.fix.label}. Then ${share(r.fix.after)} got an answer.`] : []), ...(r.idea ? ['', `**Worth considering:** ${r.idea}`] : []), ''];
+  return [`# Health report: ${d.name}`, '', `One part was broken at a time, from second ${h.at} to second ${h.at + h.duration} of a run of ${h.length} s. The goal: at least ${+(h.goal * 100).toFixed(2)}% of the requests still get an answer meanwhile. When nothing is broken, it is ${share(h.normal.good)}.`, '',
+    `**${once.filter((r) => r.ok).length} of ${once.length} single failures meet the goal.** When every instance of a part fails at once, ${h.results.filter((r) => r.every && r.ok).length} of ${h.results.length - once.length} do.`, '',
+    ...(bad.length ? ['## What misses the goal', '', ...bad.flatMap(part)] : []), ...(lost.length ? ['## Visitors noticed nothing, but work was held up or lost', '', ...lost.flatMap(part)] : []),
+    '## Every test', '', '| What failed | Got an answer | Meets the goal |', '| --- | --- | --- |', ...h.results.map(row), '',
+    '---', '', 'Made with the architecture simulator at https://srath.dk/tools/arkitektur/. Results are estimates based on the settings in the drawing, not measurements of a real system.', ''].join('\n');
+}
 const cell = (t) => String(t).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
 const ms = (v) => (v === null || v === undefined ? '–' : v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${v.toFixed(v < 10 ? 1 : 0)} ms`);
 export function toDocument(d, run) {

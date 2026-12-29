@@ -22,7 +22,14 @@ export function describeResults(s, design) {
   const rows = Object.entries(s.nodes).filter(([id]) => nodeOf(design, id)).sort((a, b) => b[1].peak - a[1].peak).slice(0, 25)
     .map(([id, n]) => `${id}: ${r(n.rps)} req/s, busy ${r(n.use * 100)}% (peak ${r(n.peak * 100)}%), waiting for others ${r(n.held * 100)}%, most in line ${n.mostWait}, turned away ${n.turned}, failed ${n.bad}`);
   return [`${r(s.seconds)} s, ${r(s.rps)} req/s, availability ${s.availability === null ? '-' : (s.availability * 100).toFixed(2)}%, avg ${r(s.avg)} ms, p95 ${r(s.p95)} ms, p99 ${r(s.p99)} ms`,
-    `Failures: ${Object.entries(s.reasons).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, s.bottleneck ? `Bottleneck: ${s.bottleneck.id}` : 'No bottleneck', ...rows].join('\n').slice(0, 5000);
+    `Failures: ${Object.entries(s.reasons).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`, s.bottleneck ? `Bottleneck: ${s.bottleneck.id}` : 'No bottleneck', ...rows].join('\n').slice(0, 4000);
+}
+
+/** The worst of the last health check, short: the relay takes 5000 characters in all. */
+export function describeHealth(h) {
+  if (!h) return '';
+  const p = (v) => `${Math.floor(v * 1000) / 10}%`;
+  return `\n\nHealth check, one part broken at a time, goal ${p(h.goal)}, normally ${p(h.normal.good ?? 0)}:\n${h.results.filter((r) => !r.ok || r.dead).slice(0, 12).map((r) => `${r.title}: ${p(r.good ?? 1)} answered${r.dead ? `, ${r.dead} messages lost` : ''}`).join('\n') || 'everything held'}`;
 }
 
 function readSettings(textual, specs, allowed, problems, where) {

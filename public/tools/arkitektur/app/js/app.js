@@ -4,7 +4,7 @@ import { NODE_W, NODE_H, LIMITS, clone, normalise, emptyDesign, makeNode, makeEd
 import { createCanvas, esc } from './canvas.js';
 import { EXAMPLES } from './examples.js';
 import { review, suggestFaults } from './review.js';
-import { toJSON, toMermaid, toDocument, fileName } from './export.js';
+import { toJSON, toMermaid, toDocument, toHealth, fileName } from './export.js';
 import { otto } from './mascot.js';
 import { STRETCHED } from './traffic.js';
 import { fromHash, isShared } from './share.js';
@@ -17,11 +17,13 @@ const KEY = 'srath-arkitektur', SAVED = 'srath-arkitektur-designs', VIEW = 'srat
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
 const idle = () => ({ status: 'idle', seconds: [], snap: null, recent: null, summary: null, bands: [], duration: 60, shape: '', lag: false });
 
-const S = { d: emptyDesign(), undo: [], redo: [], mark: 0, selection: [], tab: 'settings', sim: idle(), off: new Set(), comparison: null, batch: null, talk: [], draft: '', asking: false, ai: undefined };
+const S = { d: emptyDesign(), undo: [], redo: [], mark: 0, selection: [], tab: 'settings', sim: idle(), off: new Set(), comparison: null, batch: null, talk: [], draft: '', asking: false, ai: undefined, health: null, checking: null };
 
 // ---- Changing the drawing
 const shape = (d) => JSON.stringify([d.nodes.map((n) => [n.id, n.type]), d.edges.map((e) => [e.id, e.from, e.to])]);
 const matters = (d) => JSON.stringify([d.nodes.map((n) => [n.id, n.type, n.params]), d.edges.map((e) => [e.from, e.to, e.params]), d.scenario]);
+/** What a health check depends on: everything but the planned failures and the places. */
+S.healthKey = (d) => matters({ ...d, scenario: { ...d.scenario, faults: [] } });
 let before = null, joined = '';
 function begin() { before = JSON.stringify(S.d); }
 function commit({ panel = true, join = '' } = {}) {
@@ -37,7 +39,7 @@ function changed(panel = true) {
 function travel(from, to) { if (!S[from].length) return; S[to].push(JSON.stringify(S.d)); S.d = JSON.parse(S[from].pop()); joined = ''; S.mark++; changed(); }
 let saving = 0; function save() { clearTimeout(saving); saving = setTimeout(() => store.set(KEY, S.d), 300); }
 function open(design, problems = []) {
-  stop(); begin(); S.d = design; S.selection = []; S.off.clear(); S.comparison = null; commit(); canvas.select([]); canvas.fit(); paintPanel();
+  stop(); stopCheck(); S.health = null; begin(); S.d = design; S.selection = []; S.off.clear(); S.comparison = null; commit(); canvas.select([]); canvas.fit(); paintPanel();
   if (problems.length) say(problems.slice(0, 2).join(' ') + (problems.length > 2 ? ` And ${problems.length - 2} more.` : ''));
 }
 let quiet = 0; function say(text) { $('toast').textContent = text; clearTimeout(quiet); quiet = setTimeout(() => { $('toast').textContent = ''; }, 3500 + text.length * 45); }
@@ -140,6 +142,21 @@ function compareWith(i) {
   plain.postMessage({ do: 'batch', seeds, designs: [{ name: v.name, design: old, scenario: { ...sc, faults } }, { name: 'The drawing', design: now, scenario: sc }] });
 }
 
+// ---- The health check
+let checker = null;
+function stopCheck() { checker?.terminate(); checker = null; S.checking = null; }
+function healthCheck() {
+  stopCheck(); const design = clone({ ...S.d, variants: [] }), key = S.healthKey(S.d); S.health = null; S.checking = { done: 0, total: 1 }; paintPanel();
+  checker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  checker.onerror = () => { stopCheck(); say('The health check could not start in this browser. Try a newer version of it.'); paintPanel(); };
+  checker.onmessage = ({ data: m }) => {
+    if (m.is === 'progress') { S.checking = m; const bar = $('panel').querySelector('.row progress'); if (S.tab === 'failures' && bar) { bar.max = m.total; bar.value = m.done; bar.nextElementSibling.textContent = `${m.done} of ${m.total}`; } }
+    if (m.is === 'health') { stopCheck(); S.health = { key, report: m.report }; if (S.tab === 'failures') paintPanel(); else say('The health check is done. See Failures.'); }
+    if (m.is === 'error') { stopCheck(); say(`The health check stopped: ${m.message}`); paintPanel(); }
+  };
+  checker.postMessage({ do: 'health', design, goal: S.d.scenario.goal / 100 });
+}
+
 // ---- The assistant
 let asking = null;
 async function ask(text) {
@@ -147,7 +164,7 @@ async function ask(text) {
   const history = S.talk.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text })); S.talk.push({ role: 'user', text }); S.draft = ''; S.asking = true; asking = new AbortController(); paintPanel(); toEnd();
   const put = (m) => S.talk.push({ role: 'assistant', ...m });
   try {
-    const send = (t) => AI.ask({ text: t, design: AI.describe(S.d), results: AI.describeResults(S.sim.summary, S.d), history }, asking.signal);
+    const send = (t) => AI.ask({ text: t, design: AI.describe(S.d), results: AI.describeResults(S.sim.summary, S.d) + AI.describeHealth(S.health?.key === S.healthKey(S.d) ? S.health.report : null), history }, asking.signal);
     let a = await send(text), r = AI.applyAnswer(S.d, a);
     if (r.problems.length) { const again = await send(`${text}\n\n[The program could not use all of your last answer: ${r.problems.slice(0, 8).join('; ')}. Give the whole answer again without these mistakes.]`), q = AI.applyAnswer(S.d, again); if (q.problems.length <= r.problems.length) { a = again; r = q; } }
     if (r.changes.length) { const fresh = a.action === 'new'; if (fresh) stop(); begin(); S.d = r.design; commit({ panel: false }); if (fresh) { S.off.clear(); S.comparison = null; canvas.select([], true); S.selection = []; paintChip(); } if (fresh || a.nodes?.length) canvas.fit(); }
@@ -252,6 +269,10 @@ const ACTS = {
   addfault: () => edit((d) => { const list = d.nodes.filter((n) => faultsFor(n.type).length), n = list.find((x) => S.selection.includes(x.id)) || list.find((x) => !isSource(x)) || list[0]; d.scenario.faults.push(cleanFault(d, { node: n.id, kind: faultsFor(n.type)[0], at: Math.round(d.scenario.duration / 3), duration: Math.round(d.scenario.duration / 4) })); }),
   nofault: (b) => edit((d) => { d.scenario.faults.splice(Number(b.dataset.i), 1); }),
   try: (b) => { const x = suggestFaults(S.d)[Number(b.dataset.i)]; edit((d) => { d.scenario.faults = [cleanFault(d, x.fault)]; }); run(true); setTab('results'); },
+  check: healthCheck, stopcheck: () => { stopCheck(); paintPanel(); },
+  report: () => showText('Health report', fileName(S.d, 'md').replace(/\.md$/, '-health.md'), toHealth(S.d, S.health.report), 'text/markdown'),
+  healthfix: (b) => { const { set } = S.health.report.results[Number(b.dataset.i)].fix; edit((d) => { for (const [id, k, v] of set) (nodeOf(d, id) || d.edges.find((e) => e.id === id)).params[k] = v; }); say('Changed. Check again when you are ready. Undo brings it back.'); },
+  watch: (b) => { const f = cleanFault(S.d, S.health.report.results[Number(b.dataset.i)].fault); if (!f) return say('That part is not in the drawing any more.'); edit((d) => { d.scenario.faults = [f]; }); run(true); setTab('results'); },
   keep: () => { if (S.d.variants.length >= LIMITS.variants) return say(`Up to ${LIMITS.variants} copies. Delete one first.`); edit((d) => { d.variants.push({ name: `Copy ${d.variants.length + 1}`, design: clone({ ...d, variants: [] }) }); }); say('Kept. Now change the drawing and compare.'); },
   compare: (b) => compareWith(Number(b.dataset.i)), dropcopy: (b) => { S.comparison = null; edit((d) => { d.variants.splice(Number(b.dataset.i), 1); }); },
   swap: (b) => { S.comparison = null; edit((d) => { const v = d.variants[Number(b.dataset.i)]; S.d = { ...clone(v.design), variants: d.variants }; }); canvas.fit(); say('Opened the copy. Undo brings the other drawing back.'); },
@@ -268,7 +289,7 @@ $('panel').addEventListener('change', (ev) => {
   else if (k.group) edit((d) => { nodeOf(d, k.group).group = el.value; const g = d.groups.find((x) => x.id === el.value); if (g) fitGroup(d, g); });
   else if (k.connect) { if (el.value) connect(k.connect, el.value); }
   else if (k.notes !== undefined) edit((d) => { d.notes = el.value.slice(0, 4000); }, { panel: false });
-  else if (k.scenario) { const [lo, hi] = k.scenario === 'duration' ? [10, 600] : [0, 999999999], v = Math.max(lo, Math.min(hi, Math.round(Number(el.value)))); if (el.value !== '' && Number.isFinite(v)) edit((d) => { d.scenario[k.scenario] = v; }, { panel: false }); el.value = S.d.scenario[k.scenario]; }
+  else if (k.scenario) { const [lo, hi] = { duration: [10, 600], goal: [1, 100] }[k.scenario] || [0, 999999999], n = Number(el.value), v = Math.max(lo, Math.min(hi, k.scenario === 'goal' ? n : Math.round(n))); if (el.value !== '' && Number.isFinite(v)) edit((d) => { d.scenario[k.scenario] = v; }, { panel: false }); el.value = S.d.scenario[k.scenario]; }
   else if (k.fault) edit((d) => { const i = Number(k.fault), f = { ...d.scenario.faults[i], [k.key]: k.key === 'node' || k.key === 'kind' ? el.value : Number(el.value) }; if (k.key === 'node' && !faultsFor(nodeOf(d, f.node).type).includes(f.kind)) f.kind = faultsFor(nodeOf(d, f.node).type)[0]; if (k.key !== 'amount' && (k.key === 'kind' || k.key === 'node')) delete f.amount; d.scenario.faults[i] = cleanFault(d, f) || d.scenario.faults[i]; el.value = d.scenario.faults[i][k.key]; }, { panel: el.tagName === 'SELECT' });
   else if (k.variant) edit((d) => { d.variants[Number(k.variant)].name = el.value.trim() || 'Copy'; }, { panel: false });
 });

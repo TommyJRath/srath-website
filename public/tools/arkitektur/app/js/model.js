@@ -1,6 +1,6 @@
 // The architecture model: plain data, no DOM and no simulation.
 //   { version, name, notes, nodes: [{ id, type, name, x, y, group, params }], edges: [{ id, from, to, params }],
-//     groups: [{ id, name, x, y, w, h }], scenario: { seed, duration, traffic, faults }, variants: [{ name, design }] }
+//     groups: [{ id, name, x, y, w, h }], scenario: { seed, duration, traffic, goal, faults }, variants: [{ name, design }] }
 import { TYPES, PARAMS, EDGE_PARAMS, FAULTS, faultsFor } from './components.js';
 
 export const NODE_W = 190, NODE_H = 80, GRID = 20;
@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function emptyDesign(name = 'New architecture') {
   return { version: 1, name, notes: '', nodes: [], edges: [], groups: [], scenario: defaultScenario(), variants: [] };
 }
-export const defaultScenario = () => ({ seed: 1, duration: 60, traffic: 1, faults: [] });
+export const defaultScenario = () => ({ seed: 1, duration: 60, traffic: 1, goal: 99, faults: [] });
 
 /** One setting, forced into its allowed range. undefined when it can't be read. */
 export function cleanValue(spec, value) {
@@ -115,7 +115,7 @@ export function normalise(raw, withVariants = true) {
   // A file written by hand or by another program may leave out the places.
   if (d.nodes.length > 1 && new Set(d.nodes.map((n) => `${n.x} ${n.y}`)).size === 1) autoLayout(d);
   const s = isObject(raw.scenario) ? raw.scenario : {};
-  d.scenario = { seed: clamp(Math.round(num(s.seed, 1)), 0, 999999999), duration: clamp(Math.round(num(s.duration, 60)), 10, 600), traffic: clamp(num(s.traffic, 1), 0, 100),
+  d.scenario = { seed: clamp(Math.round(num(s.seed, 1)), 0, 999999999), duration: clamp(Math.round(num(s.duration, 60)), 10, 600), traffic: clamp(num(s.traffic, 1), 0, 100), goal: clamp(num(s.goal, 99), 1, 100),
     faults: (Array.isArray(s.faults) ? s.faults : []).slice(0, LIMITS.faults).map((f) => cleanFault(d, isObject(f) ? { ...f, node: idMap.get('n:' + f.node) } : f)).filter(Boolean) };
   if (withVariants && Array.isArray(raw.variants)) {
     for (const v of raw.variants.slice(0, LIMITS.variants)) {

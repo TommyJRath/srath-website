@@ -1,5 +1,6 @@
 // Runs simulations away from the page, so the page never freezes.
 import { Simulation, simulate } from './engine.js';
+import { check } from './health.js';
 
 let sim = null, speed = 1, running = false, timer = 0, lastReal = 0, sentSeconds = 0, lag = false;
 const TICK = 50, SLICE = 20000;      // ms between updates; events between looks at the clock
@@ -33,6 +34,7 @@ const does = {
   fault(m) { sim?.fault(m.fault); },
   summary() { if (sim) self.postMessage({ is: 'summary', summary: sim.summary() }); },
   stop() { running = false; clearTimeout(timer); timer = 0; sim = null; },
+  health(m) { self.postMessage({ is: 'health', report: check(m.design, m.goal, (done, total) => self.postMessage({ is: 'progress', done, total })) }); },
   // Several designs, each with the same seeds, one after another.
   batch(m) {
     const total = m.designs.length * m.seeds.length; let done = 0;

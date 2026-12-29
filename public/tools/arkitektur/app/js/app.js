@@ -6,6 +6,8 @@ import { EXAMPLES } from './examples.js';
 import { review, suggestFaults } from './review.js';
 import { toJSON, toMermaid, toDocument, fileName } from './export.js';
 import { otto } from './mascot.js';
+import { STRETCHED } from './traffic.js';
+import { toLink, fromHash, isShared } from './share.js';
 import * as P from './panels.js';
 import * as AI from './assistant.js';
 
@@ -174,6 +176,11 @@ async function png() {
 let shownText = null;
 function showText(title, name, text, type) { shownText = { name, text, type }; $('th').textContent = title; $('ttext').value = text; $('textout').showModal(); }
 const SAVE = {
+  async link() {
+    if (!S.d.nodes.length) return say('The drawing is empty, so there is nothing to share yet.');
+    let link; try { link = await toLink(S.d); } catch { return say('This browser can’t make a link. Update it, or save the drawing as a file and send that.'); }
+    $('slink').value = link; $('slong').hidden = link.length <= 2000; $('scopied').textContent = S.d.variants.length ? 'Kept copies under Compare are not in the link.' : ''; $('sharebox').showModal(); $('slink').focus(); $('slink').select();
+  },
   browser() { const all = (store.get(SAVED) || []).filter((x) => x.design?.name !== S.d.name); all.unshift({ saved: Date.now(), design: S.d }); say(store.set(SAVED, all.slice(0, 50)) ? `Saved in this browser as “${S.d.name}”. Find it under Examples and files.` : 'This browser does not allow saving here. Save it as a file instead.'); },
   json: () => textFile(fileName(S.d, 'json'), toJSON(S.d), 'application/json'),
   svg: async () => textFile(fileName(S.d, 'svg'), canvas.toSVG(await fontCSS()).text, 'image/svg+xml'),
@@ -254,9 +261,12 @@ const ACTS = {
   ask: () => ask($('ask').value), hint: (b) => ask(b.textContent), stopask: () => asking?.abort(), cleartalk: () => { S.talk = []; paintPanel(); },
 };
 $('panel').addEventListener('click', (ev) => { const b = ev.target.closest('[data-act]'); if (b && !b.disabled) ACTS[b.dataset.act](b); });
+/** A shape brings the highest point that suits it. */
+const setPattern = (p, v) => { if (v !== p.pattern && STRETCHED[v]) p.peak = STRETCHED[v].peak; p.pattern = v; };
 $('panel').addEventListener('change', (ev) => {
   const el = ev.target, k = el.dataset, own = (d) => nodeOf(d, k.owner) || d.edges.find((e) => e.id === k.owner);
-  if (k.set) { const v = cleanValue((nodeOf(S.d, k.owner) ? PARAMS : EDGE_PARAMS)[k.set], el.value); if (v === undefined) { el.value = own(S.d).params[k.set]; return; } edit((d) => { own(d).params[k.set] = v; }, { panel: el.tagName === 'SELECT' }); el.value = v; paintChip(); }
+  if (k.set) { const v = cleanValue((nodeOf(S.d, k.owner) ? PARAMS : EDGE_PARAMS)[k.set], el.value); if (v === undefined) { el.value = own(S.d).params[k.set]; return; } edit((d) => { const p = own(d).params; if (k.set === 'pattern') setPattern(p, v); else p[k.set] = v; }, { panel: el.tagName === 'SELECT' || ['peak', 'rps'].includes(k.set) }); el.value = v; paintChip(); }
+  else if (k.all) { const v = cleanValue(PARAMS[k.all], el.value); if (v !== undefined) edit((d) => { for (const n of d.nodes) if (n.params.pattern !== undefined) { if (k.all === 'pattern') setPattern(n.params, v); else n.params[k.all] = v; } }); else paintPanel(); }
   else if (k.name) { const v = el.value.trim(); if (v) edit((d) => { (nodeOf(d, k.name) || d.groups.find((g) => g.id === k.name)).name = v; }, { panel: false }); else el.value = (nodeOf(S.d, k.name) || S.d.groups.find((g) => g.id === k.name)).name; }
   else if (k.group) edit((d) => { nodeOf(d, k.group).group = el.value; const g = d.groups.find((x) => x.id === el.value); if (g) fitGroup(d, g); });
   else if (k.connect) { if (el.value) connect(k.connect, el.value); }
@@ -290,6 +300,8 @@ $('name').onchange = () => { const v = $('name').value.trim(); if (v) edit((d) =
 $('name').onkeydown = (ev) => { if (ev.key === 'Enter') ev.target.blur(); };
 $('savemenu').addEventListener('click', (ev) => { const k = ev.target.closest('[data-save]')?.dataset.save; if (k) { $('savemenu').open = false; SAVE[k](); } });
 $('tcopy').onclick = async () => { try { await navigator.clipboard.writeText(shownText.text); $('tcopy').textContent = 'Copied'; } catch { $('ttext').select(); $('tcopy').textContent = 'Press Ctrl+C'; } setTimeout(() => { $('tcopy').textContent = 'Copy'; }, 2000); };
+$('scopy').onclick = async () => { try { await navigator.clipboard.writeText($('slink').value); $('scopied').textContent = 'Copied. Paste it where you like.'; } catch { $('slink').focus(); $('slink').select(); $('scopied').textContent = 'Press Ctrl+C to copy it.'; } };
+$('share').onclick = SAVE.link; $('sfile').onclick = SAVE.json;
 $('tsave').onclick = () => textFile(shownText.name, shownText.text, shownText.type);
 $('file').onchange = (ev) => { readFile(ev.target.files[0]); ev.target.value = ''; };
 $('work').addEventListener('dragover', (ev) => ev.preventDefault()); $('work').addEventListener('drop', (ev) => { ev.preventDefault(); readFile(ev.dataTransfer.files[0]); });
@@ -310,5 +322,24 @@ addEventListener('keydown', (ev) => {
   if (step && picked.length && !ev.target.closest('#tabs')) go(() => { begin(); for (const n of picked) { n.x += step[0]; n.y += step[1]; } home(S.d, picked.map((n) => n.id)); commit({ panel: false, join: 'nudge ' + S.selection }); });
 });
 
+// ---- Drawings in a link
+/** Opens the drawing in the address. What the visitor had is kept: Undo brings it back, and it is saved in the browser. */
+async function openLink() {
+  if (!isShared(location.hash)) return;
+  const { design, problems } = await fromHash(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* not allowed in a preview */ }
+  if (!design) return say(problems[0]);
+  if (matters(design) === matters(S.d) && design.name === S.d.name) return;
+  const own = S.d.nodes.length && !EXAMPLES.some((e) => matters(e.make()) === matters(S.d)); let kept = false;
+  if (own) {
+    const all = store.get(SAVED) || []; let name = S.d.name;
+    if (!all.some((x) => x.design?.name === name && matters(x.design) === matters(S.d))) { for (let i = 2; all.some((x) => x.design?.name === name); i++) name = `${S.d.name} (${i})`; all.unshift({ saved: Date.now(), design: { ...S.d, name } }); kept = store.set(SAVED, all.slice(0, 50)); } else kept = true;
+  }
+  open(design, problems); setTab('settings');
+  if (!problems.length) say(`Opened “${design.name}” from a link.${kept ? ' Your own drawing is under Examples and files.' : own ? ' Undo brings your own drawing back.' : ''}`);
+}
+addEventListener('hashchange', openLink);
+
 // ---- Start: the drawing from last time, or the first example.
 { const last = normalise(store.get(KEY)); S.d = last.design?.nodes.length ? last.design : EXAMPLES[0].make(); canvas.render(S.d); canvas.fit(); paintAll(); document.fonts?.ready.then(() => canvas.fit()); }
+openLink();

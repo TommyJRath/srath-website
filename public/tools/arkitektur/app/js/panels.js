@@ -3,6 +3,7 @@ import { TYPES, PARAMS, EDGE_PARAMS, FAULTS, faultsFor } from './components.js';
 import { nodeOf, isBroker, isSource, connectProblem, edgeDefaults } from './model.js';
 import { esc, CATEGORY_COLOURS } from './canvas.js';
 import { review, suggestFaults, expectedLoad, capacityOf } from './review.js';
+import { factor, highest, STRETCHED } from './traffic.js';
 import { otto, remark } from './mascot.js';
 import { lineChart } from './charts.js';
 
@@ -21,6 +22,17 @@ function field(key, spec, value, owner) {
   if (spec.options) return `<div class="f wide"><label for="${id}">${spec.label}</label><select id="${id}" data-set="${key}" data-owner="${owner}">${options(spec.options, value)}</select>${spec.help ? `<p class="help">${spec.help}</p>` : ''}</div>`;
   return `<div class="f"><label for="${id}">${spec.label}${spec.per ? `<small>${spec.per}</small>` : ''}</label><span class="unit" style="--u:${(spec.unit || '').length}"><input id="${id}" type="number" inputmode="decimal" min="${spec.min}" max="${spec.max}" step="${spec.int ? 1 : 'any'}" value="${value}" data-set="${key}" data-owner="${owner}">${spec.unit ? `<span>${spec.unit}</span>` : ''}</span>${spec.help ? `<p class="help">${spec.help}</p>` : ''}</div>`;
 }
+/** A small curve of the traffic from one sender through the run. */
+function curve(p, sc) {
+  const top = highest(p), n = 96, at = (i) => factor(p.pattern, i / n * sc.duration, sc.duration, p.peak), line = Array.from({ length: n + 1 }, (_, i) => `${i ? 'L' : 'M'}${(i / n * 300).toFixed(1)} ${(58 - at(i) / top * 52).toFixed(1)}`).join('');
+  const usual = p.rps * sc.traffic; return `<figure class="curve"><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${line}L300 60L0 60Z"/><path d="${line}"/></svg><figcaption>${Object.hasOwn(STRETCHED, p.pattern) ? `Usually ${rate(usual)} a second, ${rate(usual * top)} at most. Stretched over the run of ${sc.duration} s.` : `Up to ${rate(usual * top)} a second.`}</figcaption></figure>`;
+}
+/** Every client at once, when nothing is selected. */
+function shapeOfAll(d) {
+  const list = d.nodes.filter((n) => n.params.pattern !== undefined); if (!list.length) return '';
+  const p = list[0].params, same = list.every((n) => n.params.pattern === p.pattern && n.params.peak === p.peak);
+  return `<div class="f wide"><label for="f-all-pattern">${PARAMS.pattern.label}</label><select id="f-all-pattern" data-all="pattern">${same ? '' : '<option value="" selected>Different for each</option>'}${options(PARAMS.pattern.options, same ? p.pattern : '')}</select></div>${same && Object.hasOwn(STRETCHED, p.pattern) ? field('peak', PARAMS.peak, p.peak, 'all').replace(/data-set="peak" data-owner="all"/, 'data-all="peak"') : ''}${same && p.pattern !== 'steady' && list.length === 1 ? curve(p, d.scenario) : ''}`;
+}
 const link = (d, e, other) => `<li><button type="button" data-act="select" data-id="${esc(e.id)}">${esc(nodeOf(d, other).name)}</button><button type="button" class="x" data-act="delete" data-id="${esc(e.id)}" aria-label="Remove the connection with ${esc(nodeOf(d, other).name)}">×</button></li>`;
 
 export function settings(S) {
@@ -31,7 +43,7 @@ export function settings(S) {
     const t = TYPES[n.type], out = d.edges.filter((x) => x.from === n.id), into = d.edges.filter((x) => x.to === n.id), to = d.nodes.filter((x) => !connectProblem(d, n.id, x.id));
     const load = expectedLoad(d).get(n.id), cap = capacityOf(d, n.id);
     return `<section><div class="head">${icon(n.type)}<div><input id="f-name" value="${esc(n.name)}" maxlength="48" data-name="${esc(n.id)}" aria-label="Name"><small>${t.label}. ${t.about}.</small></div></div>
-${Object.keys(n.params).filter((k) => !(['routing', 'health'].includes(k) && out.length < 2) && !(k === 'health' && !['one', 'weighted', 'failover'].includes(n.params.routing))).map((k) => field(k, PARAMS[k], n.params[k], n.id)).join('')}
+${Object.keys(n.params).filter((k) => !(k === 'peak' && !Object.hasOwn(STRETCHED, n.params.pattern)) && !(['routing', 'health'].includes(k) && out.length < 2) && !(k === 'health' && !['one', 'weighted', 'failover'].includes(n.params.routing))).map((k) => field(k, PARAMS[k], n.params[k], n.id)).join('')}${n.params.pattern && n.params.pattern !== 'steady' ? curve(n.params, d.scenario) : ''}
 ${Number.isFinite(cap) && load > 0 ? `<p class="soft" style="margin-top:8px">On paper: about ${rate(load)} requests a second reach it, and it can handle about ${rate(cap)}.</p>` : ''}
 ${d.groups.length ? `<div class="f wide"><label for="f-group">Boundary</label><select id="f-group" data-group="${esc(n.id)}"><option value="">None</option>${d.groups.map((x) => `<option value="${esc(x.id)}"${x.id === n.group ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>` : ''}</section>
 <section><h2>Connections</h2>${into.length ? `<h3 class="soft">Called by</h3><ul class="lines">${into.map((x) => link(d, x, x.from)).join('')}</ul>` : ''}${out.length ? `<h3 class="soft" style="margin-top:8px">${isBroker(n) ? 'Hands messages to' : 'Calls'}</h3><ul class="lines">${out.map((x) => link(d, x, x.to)).join('')}</ul>` : ''}
@@ -50,7 +62,7 @@ ${to.length ? `<div class="f wide" style="margin-top:8px"><label for="f-connect"
   }
   if (g) return `<section><h2>Boundary</h2><div class="f wide"><label for="f-name">Name</label><input id="f-name" value="${esc(g.name)}" maxlength="40" data-name="${esc(g.id)}"></div><p class="soft" style="margin:8px 0 12px">Drop components inside it and they move along. It changes nothing in the simulation.</p><div class="row"><button type="button" data-act="delete">Remove the boundary</button></div></section>`;
   return `<section><h2>About this architecture</h2><textarea id="f-notes" rows="12" data-notes aria-label="Notes" placeholder="What is it for? What do you want to find out?">${esc(d.notes)}</textarea></section>
-<section><h2>Traffic in</h2>${d.nodes.filter(isSource).map((n) => field(n.params.rps !== undefined ? 'rps' : 'burst', { ...PARAMS[n.params.rps !== undefined ? 'rps' : 'burst'], label: esc(n.name), unit: n.params.rps !== undefined ? '/s' : 'jobs', help: '' }, n.params.rps ?? n.params.burst, n.id)).join('') || '<p class="soft">Nothing sends requests yet. Add Clients.</p>'}</section>
+<section><h2>Traffic in</h2>${d.nodes.filter(isSource).map((n) => field(n.params.rps !== undefined ? 'rps' : 'burst', { ...PARAMS[n.params.rps !== undefined ? 'rps' : 'burst'], label: esc(n.name), unit: n.params.rps !== undefined ? '/s' : 'jobs', help: '' }, n.params.rps ?? n.params.burst, n.id)).join('') || '<p class="soft">Nothing sends requests yet. Add Clients.</p>'}${shapeOfAll(d)}</section>
 <section><h2>Getting around</h2><p class="soft">Click a component or a line to change it. Drag from the + on a component to connect it. In 3D, drag the ground to turn the drawing and up or down to tilt it, drag with the right mouse button to move it, and double-click the ground to turn it back. In the flat view, drag the background to move. Scroll to zoom, and hold Shift to select several. Ctrl+Z undoes, Delete deletes, Space runs and pauses.</p></section>`;
 }
 

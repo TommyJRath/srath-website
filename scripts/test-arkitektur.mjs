@@ -95,3 +95,34 @@ test('the drawings on project pages hang together', async () => {
     for (const [title, , shown, moving] of a.tour) { for (const p of shown) assert.ok(parts.has(p), `${name}, ${title}: ${p}`); for (const m of moving) assert.ok(lines.has(m.replace('<', '')), `${name}, ${title}: ${m}`); }
   }
 });
+
+test('a drawing survives a trip through a link, and a broken link is refused', async () => {
+  const { toLink, fromHash } = await import(at + 'share.js');
+  const { clone } = await import(at + 'model.js');
+  for (const e of EXAMPLES) {
+    const d = clone(e.make()); for (const o of [...d.nodes, ...d.groups]) for (const k of ['x', 'y', 'w', 'h']) if (k in o) o[k] = Math.round(o[k]);
+    d.scenario.faults = [suggestFaults(d)[0].fault]; const link = await toLink(d, null); assert.ok(link.length < 2000, e.id);
+    const { design, problems } = await fromHash(new URL(link).hash); assert.deepEqual(problems, []); assert.deepEqual(design, normalise(d).design);
+    assert.deepEqual(simulate(design).summary, simulate(d).summary); assert.equal((await fromHash(new URL(link).hash.slice(0, -40))).design, null);
+  }
+  for (const h of ['#d=1', '#d=1%%%', '#d=2abc', '#d=1' + 'A'.repeat(300000)]) assert.equal((await fromHash(h)).design, null);
+  // Something small that unpacks to something huge.
+  const { deflateRawSync } = await import('node:zlib'); assert.equal((await fromHash('#d=1' + deflateRawSync(Buffer.alloc(2e7, 32)).toString('base64url'))).design, null);
+});
+// One old link, kept as it was: it must open for ever.
+test('links made in December 2026 still open', async () => {
+  const { fromHash } = await import(at + 'share.js');
+  const { design } = await fromHash('#d=1hZLPjtsgEMZfpfrOHLxJ2614iR4q9VLtYYLHDjUG7zCksaK8-wqc1lK10p4Y5u_vG7jhwpJ9irBPBpFmhsX30H8KPk4wiEk5w6KZfTV_3eB7WFx89pokw0DXpZa54Dkq_rX5uWdcYb92But2jJLKsjVdSGjOsDfIkmGfu-pSZYmwOAVy0yC-p7WmMk2w3wwkFfVxhEXm18LRMe5388DK57TsSJnl4h3vTD-28BX2ePgAKJBydCvs8Wjw21co2M-dgY9ZKbq6jIOBS9EVkS31S2egZ0llPC9FYTuD18KFYZ-6zmAgH4pw87-r4sWA-_Gx5kHS_N-i065wB51T37Su0VWhrH-STO091c-cKsehq-OFVXxt3hmcyE1pGB5gWYWUxxUWfF1S5KieAgxOwjRV4ajJBvlM8leNoxBym5MW9SlSgEVMm4y20qrjxSA7jiQ-VdjM3Leavghp-3j1BVRoGLxrkYFK0FZ6N7iQeIqP6xs'); assert.equal(design.name, 'Old link'); assert.deepEqual(design.nodes.map((n) => [n.name, n.params.rps ?? n.params.latency]), [['Visitors', 70], ['Shop', 33]]); assert.equal(design.nodes[0].params.pattern, 'blackfriday'); assert.equal(design.edges.length, 1);
+});
+test('traffic shapes reach their highest point, and a queue is judged by the average', async () => {
+  const { factor, highest, average, STRETCHED } = await import(at + 'traffic.js');
+  for (const pattern of Object.keys(STRETCHED)) for (const peak of [1, STRETCHED[pattern].peak, 40]) {
+    const f = Array.from({ length: 6001 }, (_, i) => factor(pattern, i / 100, 60, peak)); assert.ok(f.every((v) => v >= 0 && v <= highest({ pattern, peak }) + 1e-9));
+    near(Math.max(...f), highest({ pattern, peak }), 0.02, `${pattern} top`); near(f.reduce((a, b) => a + b, 0) / f.length, average({ pattern, peak }), 0.02, `${pattern} average`);
+    const { summary } = simulate(build([['c', 'client', { rps: 60, pattern, peak }], ['s', 'service', { latency: 1, instances: 40 }]], [['c', 's']], { duration: 60 })); near(summary.sent, 3600 * average({ pattern, peak }), 0.06, `${pattern} sent`);
+  }
+  const at8 = { rps: 100, pattern: 'blackfriday', peak: 8 }, W = { latency: 100, instances: 5, concurrency: 10 }, full = (d) => review(d).some((x) => /can’t keep up/.test(x.title));
+  assert.ok(full(build([['c', 'client', at8], ['w', 'service', W]], [['c', 'w']]))); assert.ok(!full(build([['c', 'client', at8], ['q', 'queue'], ['w', 'worker', W]], [['c', 'q'], ['q', 'w']])));
+  const shop = example('three-tier'), up = (pattern, peak) => { Object.assign(shop.nodes[0].params, { pattern, peak }); return simulate(shop).summary.availability; };
+  assert.ok(up('steady', 5) > 0.99); assert.ok(up('blackfriday', 8) < 0.9);
+});

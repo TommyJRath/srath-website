@@ -43,6 +43,7 @@ How the simulator behaves:
 - A cache stands in the path: service > cache > database. Only misses go on to the database.
 - For copies of a database, use separate components behind an lb with routing=failover (writes) or routing=one (reads).
 - Queues and brokers answer at once and hand messages on when a receiver has room. A queue gives each message to one receiver, a broker gives every receiver a copy.
+- Clients: rps is the usual traffic. pattern spike, daily and blackfriday stretch over the whole run and reach peak times the usual (typical: spike 5, daily 2, blackfriday 8). Set peak when you choose one. The multiples are assumptions, so say that the visitor should use their own.
 - Circles are not allowed. Traffic must start at a client or cron. Nothing may lead to a client or cron.
 - Not modelled: data size, consistency, cost, security, autoscaling. Say so if it matters to the question.
 

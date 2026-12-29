@@ -12,8 +12,9 @@
 //   icon       path data on a 24 x 24 grid, drawn as strokes
 
 export const PARAMS = {
-  rps:         { label: 'Requests per second', min: 0, max: 20000, def: 50, help: 'Average. They arrive at random, as real visitors do.' },
-  pattern:     { label: 'Traffic shape', options: { steady: 'Steady', ramp: 'Climbs to full', wave: 'Waves, 30 s apart', bursts: 'Bursts of 3×' }, def: 'steady' },
+  rps:         { label: 'Requests per second', min: 0, max: 20000, def: 50, help: 'The usual number. They arrive at random, as real visitors do.' },
+  pattern:     { label: 'Traffic shape', options: { steady: 'Steady', ramp: 'Climbs to full', wave: 'Waves, 30 s apart', bursts: 'Bursts of 3×', spike: 'A sudden spike', daily: 'One day, with peaks', blackfriday: 'Black Friday' }, def: 'steady' },
+  peak:        { label: 'Highest point', unit: '×', min: 1, max: 100, def: 5, help: 'Times the usual traffic.' },
   every:       { label: 'Runs every', unit: 's', min: 0.5, max: 3600, def: 10 },
   burst:       { label: 'Jobs per run', min: 1, max: 100000, int: true, def: 50 },
   latency:     { label: 'Processing time', unit: 'ms', min: 0, max: 600000, def: 20, help: 'Its own work for one request, without waiting for others.' },
@@ -67,7 +68,7 @@ const SERVICE = { latency: 20, jitter: 40, instances: 2, concurrency: 50, throug
 const STORE = { latency: 5, jitter: 50, instances: 1, concurrency: 50, throughput: 0, queue: 200, failure: 0 };
 
 define('client', { label: 'Clients', category: 'source', behaviour: 'source', about: 'People or systems that send requests',
-  params: { rps: 50, pattern: 'steady', routing: 'sequence' }, icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7' });
+  params: { rps: 50, pattern: 'steady', peak: 5, routing: 'sequence' }, icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7' });
 define('cron', { label: 'Scheduled job', category: 'source', behaviour: 'cron', about: 'Starts a batch of work on a timer',
   params: { every: 10, burst: 50, routing: 'sequence' }, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2.500' });
 

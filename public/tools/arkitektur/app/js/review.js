@@ -1,17 +1,18 @@
 // Looks for weak spots in a design by reading the model. No simulation and no AI: rules a reviewer would use.
 import { TYPES } from './components.js';
+import { highest, average } from './traffic.js';
 import { nodeOf, isBroker, isSource, waits } from './model.js';
 
 const ms = (v) => (v >= 10000 ? `${+(v / 1000).toFixed(0)} s` : v >= 1000 ? `${+(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
 
-/** How many requests a second reach each component when nothing fails, worked out along the connections. */
-export function expectedLoad(design, traffic = design.scenario.traffic) {
+/** How many requests a second reach each component when nothing fails, worked out along the connections. times() says how many times the usual traffic a sender is counted with. */
+export function expectedLoad(design, traffic = design.scenario.traffic, times = () => 1) {
   const load = new Map(design.nodes.map((n) => [n.id, 0])), order = [], seen = new Set();
   const visit = (id) => { if (seen.has(id)) return; seen.add(id); for (const e of design.edges) if (e.from === id) visit(e.to); order.unshift(id); };
   design.nodes.forEach((n) => visit(n.id));
   for (const id of order) {
     const n = nodeOf(design, id), out = design.edges.filter((e) => e.from === id), p = n.params;
-    if (p.rps !== undefined) load.set(id, p.rps * traffic);
+    if (p.rps !== undefined) load.set(id, p.rps * traffic * times(p));
     if (p.every !== undefined) load.set(id, p.burst / p.every);
     let rate = load.get(id); if (p.hitRate !== undefined) rate *= 1 - p.hitRate / 100;
     const shares = out.reduce((s, e) => s + e.params.share, 0);
@@ -61,19 +62,24 @@ export function review(design) {
   const out = [], add = (level, title, text, where = {}, fix) => out.push({ level, title, text, nodes: where.nodes || [], edges: where.edges || [], fix });
   const { nodes, edges } = design;
   if (!nodes.length) return out;
-  const load = expectedLoad(design), sources = nodes.filter((n) => TYPES[n.type].behaviour === 'source');
+  const top = expectedLoad(design, undefined, highest), mean = expectedLoad(design, undefined, average), sources = nodes.filter((n) => TYPES[n.type].behaviour === 'source');
   if (!sources.length) add('high', 'Nothing sends requests', 'Add Clients and connect them, so there is traffic to simulate.');
   const linked = new Set(edges.flatMap((e) => [e.from, e.to]));
   for (const n of nodes) if (!linked.has(n.id) && nodes.length > 1) add('low', `${n.name} is not connected`, 'It takes no part in the simulation.', { nodes: [n.id] });
 
+  // Behind a queue, the peaks are evened out.
+  const direct = new Set(nodes.filter(isSource).map((n) => n.id));
+  for (const id of direct) for (const e of edges) if (e.from === id && !isBroker(nodeOf(design, id))) direct.add(e.to);
+  const uneven = sources.some((s) => highest(s.params) > 1);
+
   for (const n of nodes) {
-    const p = n.params;
-    if (p.instances !== undefined && load.get(n.id) > 0) {
-      const cap = capacityOf(design, n.id), r = load.get(n.id);
+    const p = n.params, r = (direct.has(n.id) ? top : mean).get(n.id);
+    if (p.instances !== undefined && r > 0) {
+      const cap = capacityOf(design, n.id);
       if (Number.isFinite(cap) && r > cap * 0.75) {
         const need = Math.ceil(r / (cap / p.instances) / 0.6);
         add(r > cap ? 'high' : 'medium', r > cap ? `${n.name} can’t keep up` : `${n.name} has little room to spare`,
-          `About ${Math.round(r)} requests a second reach it, and it can handle about ${Math.round(cap)} when nothing goes wrong.`, { nodes: [n.id] },
+          `About ${Math.round(r)} requests a second reach it${!uneven ? '' : direct.has(n.id) ? ' when the traffic is highest' : ' on average'}, and it can handle about ${Math.round(cap)} when nothing goes wrong.`, { nodes: [n.id] },
           n.type === 'external' || n.type === 'sql' ? undefined : { label: `Use ${need} instances`, set: [[n.id, 'instances', need]] });
       }
     }

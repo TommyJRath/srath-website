@@ -8,6 +8,7 @@
 //   - A caller that times out stops waiting, but the work it asked for carries on. Retries add to that load.
 //   - A queue answers as soon as a message is stored, and hands it on only when a receiver has a free place.
 // What it leaves out: data itself, network bandwidth, memory, garbage collection, start-up times and autoscaling.
+import { factor } from './traffic.js';
 import { TYPES } from './components.js';
 
 const MAX_DEPTH = 40;
@@ -128,8 +129,7 @@ export class Simulation {
 
   // ---- Traffic
   rate(n) {
-    const s = this.now / 1000, shape = n.p.pattern;
-    const f = shape === 'ramp' ? Math.min(1, s / (this.end / 1000 * 0.8)) : shape === 'wave' ? 1 + 0.6 * Math.sin(s * 2 * Math.PI / 30) : shape === 'bursts' ? (s % 20 < 4 ? 3 : 0.5) : 1;
+    const f = factor(n.p.pattern, this.now / 1000, this.end / 1000, n.p.peak);
     return n.p.rps * f * n.surge * this.traffic;
   }
   nextArrival(n) {

@@ -7,7 +7,8 @@ import { review, suggestFaults } from './review.js';
 import { toJSON, toMermaid, toDocument, fileName } from './export.js';
 import { otto } from './mascot.js';
 import { STRETCHED } from './traffic.js';
-import { toLink, fromHash, isShared } from './share.js';
+import { fromHash, isShared } from './share.js';
+import { shareBox, isShort, fromShort } from './sharebox.js';
 import * as P from './panels.js';
 import * as AI from './assistant.js';
 
@@ -176,11 +177,7 @@ async function png() {
 let shownText = null;
 function showText(title, name, text, type) { shownText = { name, text, type }; $('th').textContent = title; $('ttext').value = text; $('textout').showModal(); }
 const SAVE = {
-  async link() {
-    if (!S.d.nodes.length) return say('The drawing is empty, so there is nothing to share yet.');
-    let link; try { link = await toLink(S.d); } catch { return say('This browser can’t make a link. Update it, or save the drawing as a file and send that.'); }
-    $('slink').value = link; $('slong').hidden = link.length <= 2000; $('scopied').textContent = S.d.variants.length ? 'Kept copies under Compare are not in the link.' : ''; $('sharebox').showModal(); $('slink').focus(); $('slink').select();
-  },
+  link: () => (S.d.nodes.length ? sharing.show() : say('The drawing is empty, so there is nothing to share yet.')),
   browser() { const all = (store.get(SAVED) || []).filter((x) => x.design?.name !== S.d.name); all.unshift({ saved: Date.now(), design: S.d }); say(store.set(SAVED, all.slice(0, 50)) ? `Saved in this browser as “${S.d.name}”. Find it under Examples and files.` : 'This browser does not allow saving here. Save it as a file instead.'); },
   json: () => textFile(fileName(S.d, 'json'), toJSON(S.d), 'application/json'),
   svg: async () => textFile(fileName(S.d, 'svg'), canvas.toSVG(await fontCSS()).text, 'image/svg+xml'),
@@ -300,8 +297,7 @@ $('name').onchange = () => { const v = $('name').value.trim(); if (v) edit((d) =
 $('name').onkeydown = (ev) => { if (ev.key === 'Enter') ev.target.blur(); };
 $('savemenu').addEventListener('click', (ev) => { const k = ev.target.closest('[data-save]')?.dataset.save; if (k) { $('savemenu').open = false; SAVE[k](); } });
 $('tcopy').onclick = async () => { try { await navigator.clipboard.writeText(shownText.text); $('tcopy').textContent = 'Copied'; } catch { $('ttext').select(); $('tcopy').textContent = 'Press Ctrl+C'; } setTimeout(() => { $('tcopy').textContent = 'Copy'; }, 2000); };
-$('scopy').onclick = async () => { try { await navigator.clipboard.writeText($('slink').value); $('scopied').textContent = 'Copied. Paste it where you like.'; } catch { $('slink').focus(); $('slink').select(); $('scopied').textContent = 'Press Ctrl+C to copy it.'; } };
-$('share').onclick = SAVE.link; $('sfile').onclick = SAVE.json;
+const sharing = shareBox({ design: () => S.d, file: () => SAVE.json() }); $('share').onclick = () => SAVE.link();
 $('tsave').onclick = () => textFile(shownText.name, shownText.text, shownText.type);
 $('file').onchange = (ev) => { readFile(ev.target.files[0]); ev.target.value = ''; };
 $('work').addEventListener('dragover', (ev) => ev.preventDefault()); $('work').addEventListener('drop', (ev) => { ev.preventDefault(); readFile(ev.dataTransfer.files[0]); });
@@ -325,11 +321,15 @@ addEventListener('keydown', (ev) => {
 // ---- Drawings in a link
 /** Opens the drawing in the address. What the visitor had is kept: Undo brings it back, and it is saved in the browser. */
 async function openLink() {
-  if (!isShared(location.hash)) return;
-  const { design, problems } = await fromHash(location.hash);
-  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* not allowed in a preview */ }
+  const hash = location.hash, clear = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* not allowed in a preview */ } };
+  let design, problems;
+  if (isShort(hash)) {
+    say('Opening the shared drawing…'); const r = await fromShort(hash); if (!r.again) clear();
+    if (r.remove) { $('toast').textContent = ''; return sharing.confirm(r.remove); } if (r.problem) return say(r.problem);
+    ({ design, problems } = normalise(r.design, false));
+  } else if (isShared(hash)) { ({ design, problems } = await fromHash(hash)); clear(); } else return;
   if (!design) return say(problems[0]);
-  if (matters(design) === matters(S.d) && design.name === S.d.name) return;
+  if (matters(design) === matters(S.d) && design.name === S.d.name) return say(`This is “${design.name}”, the same drawing as in the link.`);
   const own = S.d.nodes.length && !EXAMPLES.some((e) => matters(e.make()) === matters(S.d)); let kept = false;
   if (own) {
     const all = store.get(SAVED) || []; let name = S.d.name;

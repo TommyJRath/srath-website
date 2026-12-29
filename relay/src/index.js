@@ -3,7 +3,7 @@
 // 2. Keeps anonymous global stats for the games (see stats.js), under /stats/.
 // 3. Answers as Inspector Bill, the site's rubber duck (duck.js), under /duck, with a spending cap (see ai.js).
 // 4. Turns descriptions into furniture plans for the drawing board as Bjarne the beaver (furniture.js), under /furniture.
-// 5. Keeps furniture drawings people choose to share with a link (shares.js), under /designs.
+// 5. Keeps the furniture drawings and architectures people choose to share with a link (shares.js), under /designs.
 // 6. Changes and reviews architectures for the architecture simulator (architect.js), under /architect.
 //
 // Each room is one Durable Object, named by its game and invite code. The player who creates the room is the

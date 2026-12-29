@@ -18,6 +18,7 @@ Plain JavaScript modules, no build step and no libraries. `index.html` loads `js
 | `js/export.js` | JSON, Mermaid and the Markdown document | model, review |
 | `js/traffic.js` | How the traffic changes during a run: waves, a spike, a day, Black Friday. Add a shape here and its name in `PARAMS.pattern` | nothing else |
 | `js/share.js` | Packs a drawing into a link and reads it again. Old links must keep working, so never change what `d=1` means | model |
+| `js/sharebox.js` | The Share box: short links through the relay, the long kind, and the list of links made here | share |
 | `js/mascot.js` | Otto the octopus: his drawing, his moods and his fixed lines | nothing else |
 | `js/examples.js` | The seven examples | model |
 

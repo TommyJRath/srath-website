@@ -264,14 +264,15 @@ Otto is the assistant under Advice. His drawing, his moods and his fixed remarks
 - **Spending cap:** its own, `ARCHITECT_DAILY_USD` and `ARCHITECT_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3). Model, key and the off switch are shared with Bill. Set `ARCHITECT_MODEL` to use a stronger model here only.
 - **Local testing:** `npm run dev` in `relay/` gives a test answer without a key.
 
-### Shared furniture drawings
+### Shared drawings
 
-The Share button in the drawing board saves a drawing and gives a short link, `https://srath.dk/m/#<id>` (`relay/src/shares.js`, one Durable Object with SQLite storage; no setup needed).
+The Share button in the furniture drawing board and in the architecture simulator saves a drawing and gives a short link, `https://srath.dk/m/#<id>` for furniture and `https://srath.dk/a/#<id>` for architectures (`relay/src/shares.js`, one Durable Object with SQLite storage; no setup needed).
 
-- **The link:** `public/m/index.html` sends the visitor on to the tool, which fetches the drawing, cleans it like an opened file, and asks before replacing a drawing in progress. The id sits after `#`, so it never reaches GitHub's web server.
-- **Deleting:** whoever makes a link also gets a key for it, kept in their browser. `https://srath.dk/m/#<id>.<key>` deletes the drawing. Drawings nobody has opened for six months are deleted automatically (`KEEP_DAYS`).
+- **The link:** `public/m/index.html` and `public/a/index.html` send the visitor on to the tool, which fetches the drawing and cleans it like an opened file. The drawing board asks before replacing a drawing in progress; the simulator saves it under Examples and files first. The id sits after `#`, so it never reaches GitHub's web server.
+- **Deleting:** whoever makes a link also gets a key for it, kept in their browser. `https://srath.dk/m/#<id>.<key>` (or `/a/`) deletes the drawing. Drawings nobody has opened for six months are deleted automatically (`KEEP_DAYS`).
 - **Deleting one yourself**, for example when somebody asks: Cloudflare dashboard, Durable Objects, `Shares`, Data Studio, object name `shares`: `DELETE FROM designs WHERE id = '<id>'`.
-- **Limits:** 300 KB for a drawing, 20 new links a day from one address, 1,000 a day in all, 2 GB in all.
+- **Limits:** 300 KB for a drawing, 20 new links a day from one address, 1,000 a day in all, 2 GB in all. Both tools share them.
+- **Without the server:** the simulator can also put the whole drawing in the link (`js/share.js`). Such links are long, 1,000 to 25,000 characters.
 
 ### Global rankings
 

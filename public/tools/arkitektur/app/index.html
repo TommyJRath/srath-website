@@ -58,7 +58,7 @@
 </main>
 <dialog id="chooser" aria-labelledby="ch"><form method="dialog"><h2 id="ch">Open an architecture</h2><button aria-label="Close" value="">×</button></form><div id="chbody"></div></dialog>
 <dialog id="textout" aria-labelledby="th"><form method="dialog"><h2 id="th">Export</h2><button aria-label="Close" value="">×</button></form><textarea id="ttext" readonly aria-labelledby="th"></textarea><p class="row"><button type="button" class="main" id="tcopy">Copy</button><button type="button" id="tsave">Save as a file</button></p></dialog>
-<dialog id="sharebox" aria-labelledby="sh"><form method="dialog"><h2 id="sh">Share this architecture</h2><button aria-label="Close" value="">×</button></form><p>Whoever opens the link gets their own copy, with your settings, traffic and planned failures. Later changes here don’t reach them.</p><input id="slink" readonly aria-label="Link"><p class="soft" id="slong" hidden>This link is long, and some chat programs cut long links. If it doesn’t work for the other person, send the file.</p><p class="row"><button type="button" class="main" id="scopy">Copy the link</button><button type="button" id="sfile">Save as a file instead</button><span id="scopied" role="status"></span></p><p class="soft">The drawing is inside the link itself. Nothing is stored on srath.dk, so anyone with the link can see the drawing, and it can’t be taken back.</p></dialog>
+<dialog id="sharebox" aria-labelledby="sh"><form method="dialog"><h2 id="sh">Share this architecture</h2><button id="shx" aria-label="Close" value="">×</button></form><div id="shbody"></div></dialog>
 <div id="picker" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script type="module" src="js/app.js"></script>

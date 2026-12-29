@@ -1,4 +1,5 @@
-// Shared furniture drawings: the short links from the furniture drawing board (/tools/moebeltegner/).
+// Shared drawings: the short links from the furniture drawing board (/tools/moebeltegner/, opened as /m/#<id>)
+// and the architecture simulator (/tools/arkitektur/, opened as /a/#<id>). Both kinds are kept together and share the limits below.
 //
 //   POST /designs            { design }  -> { id, key }          saves a drawing; the key can delete it
 //   GET  /designs/<id>                   -> { design, months }   opens it
@@ -8,14 +9,15 @@
 // A drawing nobody has opened for KEEP_DAYS is deleted. All drawings live in one Durable Object with SQLite
 // storage (included in the Workers Free plan).
 //
-// The page cleans every drawing it opens (clean() in the tool), so nothing in one can run as code there.
+// The page cleans every drawing it opens (clean() in the furniture tool, normalise() in the simulator), so nothing in one can run as code there.
 
 import { DurableObject } from 'cloudflare:workers';
 
 const MONTHS = 6;
 const KEEP_DAYS = 183;
 const MAX_BODY = 300 * 1024;             // a big wall unit is well under 100 KB
-const MAX_PARTS = 500;                   // the tool's own limit
+const MAX_PARTS = 500;                   // the furniture tool's own limit
+const MAX_NODES = 150;                   // the simulator's (LIMITS in its js/model.js)
 const PER_ADDRESS = 20;                  // new links a day from one address (kept in memory only)
 const PER_DAY = 1000;                    // new links a day from everyone together
 const MAX_TOTAL = 2 * 1024 ** 3;         // stop at 2 GB; the free plan has 5 GB for everything in the account
@@ -68,8 +70,8 @@ export async function handleShares(request, env, url) {
     return ok ? json({ deleted: true }, 200, cors) : json({ error: 'gone' }, 404, cors);
   }
 
-  const d = body?.design;
-  if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !d.parts.length || d.parts.length > MAX_PARTS) return json({ error: 'not a design' }, 400, cors);
+  const d = body?.design, list = (l, max) => Array.isArray(l) && l.length > 0 && l.length <= max;
+  if (!d || typeof d !== 'object' || !(list(d.parts, MAX_PARTS) || (d.parts === undefined && list(d.nodes, MAX_NODES)))) return json({ error: 'not a design' }, 400, cors);
   const made = await store.save(JSON.stringify(d), request.headers.get('CF-Connecting-IP') || '');
   return made.error ? json(made, made.error === 'full' ? 507 : 429, cors) : json(made, 200, cors);
 }

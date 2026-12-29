@@ -19,6 +19,8 @@ DAILY_BUDGET_USD = "1"       # the characters stop answering for the rest of the
 MONTHLY_BUDGET_USD = "10"    # ...and for the rest of the month at this one
 FURNITURE_DAILY_USD = "0.3"  # Bjarne, the furniture beaver (src/furniture.js), has a cap of his own
 FURNITURE_MONTHLY_USD = "3"
+ARCHITECT_DAILY_USD = "0.3"  # the assistant in the architecture simulator (src/architect.js), with a cap of its own
+ARCHITECT_MONTHLY_USD = "3"
 AI_ENABLED = "1"             # "0" switches them off without a code change
 
 [[durable_objects.bindings]]

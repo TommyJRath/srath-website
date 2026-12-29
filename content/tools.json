@@ -210,5 +210,32 @@
       "Bjarne: Claude Haiku by Anthropic. Your description is sent, and when you ask him to change something, also the parts of the drawing",
       "localStorage: your drawing, your own materials and settings, so they are there next time"
     ]
+  },
+  {
+    "slug": "arkitektur",
+    "group": "software",
+    "app": true,
+    "name": "Arkitektursimulator",
+    "name_en": "Architecture simulator",
+    "tagline": "Tegn en softwarearkitektur, send trafik igennem den, og se, hvor den går i kø, bryder sammen og kommer sig igen.",
+    "tagline_en": "Draw a software architecture, send traffic through it, and see where it queues, breaks and recovers.",
+    "description": "Træk klienter, services, databaser, caches og køer ind på tegningen, og forbind dem. Hver del har sine egne indstillinger, for eksempel svartid, antal instanser, timeouts og nye forsøg. Du kan se det hele i 3D eller fladt.\n\nTryk på Run, og se forespørgslerne bevæge sig. Du kan skrue op for trafikken, slukke for en database midt i det hele eller gøre en ekstern tjeneste langsom, og følge med i, hvordan problemet breder sig. Bagefter får du at vide, hvor flaskehalsen var.\n\nGem en kopi, lav noget om, og send præcis den samme trafik gennem begge udgaver. Så kan du se, om ændringen hjalp.\n\nOtto er en blæksprutte og holder styr på trafikken. Beskriv et system for ham, så tegner han et første udkast, eller bed ham finde svage punkter og foreslå fejl, der er værd at prøve. Hans skilt og hans kaffe viser, hvordan det går. Otto er en AI og kan tage fejl.\n\nStart med et af de syv eksempler, for eksempel en webshop, et kassesystem eller en monolit, der er ved at blive delt op. Tegningen kan gemmes som fil eller hentes som SVG, PNG, Mermaid eller dokumentation.\n\nTallene er skøn ud fra dine indstillinger, ikke målinger af et rigtigt system.",
+    "description_en": "Drag clients, services, databases, caches and queues onto the drawing and connect them. Each part has its own settings, such as response time, number of instances, timeouts and retries. See it all in 3D or flat.\n\nPress Run and watch the requests move. Turn up the traffic, switch off a database in the middle of it all, or make an external service slow, and follow how the trouble spreads. Afterwards you are told where the bottleneck was.\n\nKeep a copy, change something, and send exactly the same traffic through both versions. Then you can see whether the change helped.\n\nOtto is an octopus and keeps an eye on the traffic. Describe a system to him and he draws a first version, or ask him to find weak points and suggest failures worth testing. His sign and his coffee show how things are going. Otto is an AI and can be wrong.\n\nStart with one of the seven examples, such as a webshop, a point-of-sale system or a monolith that is being split up. Save the drawing as a file, or export it as SVG, PNG, Mermaid or documentation.\n\nThe figures are estimates based on your settings, not measurements of a real system.",
+    "icon": "/tools/arkitektur/icon.svg",
+    "cover": "/tools/arkitektur/betaling.webp",
+    "tech": [
+      "Almindelig JavaScript: ingen frameworks eller biblioteker",
+      "Hændelsesbaseret simulering i en Web Worker, så siden ikke går i stå. Det samme starttal giver den samme kørsel",
+      "SVG til tegningen, også i 3D: hver del er tegnet fra den side, du ser den fra",
+      "Otto: Claude fra Anthropic. Din tekst, tegningen og de seneste resultater bliver sendt, når du spørger",
+      "localStorage: din tegning og dem, du gemmer, så de er der næste gang"
+    ],
+    "tech_en": [
+      "Plain JavaScript: no frameworks or libraries",
+      "Discrete-event simulation in a Web Worker, so the page never freezes. The same random seed gives the same run",
+      "SVG for the drawing, also in 3D: every part is drawn from the side you see it from",
+      "Otto: Claude by Anthropic. Your text, the drawing and the latest results are sent when you ask",
+      "localStorage: your drawing and the ones you save, so they are there next time"
+    ]
   }
 ]

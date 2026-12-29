@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture simulator · SRATH</title>
+<!-- The architecture simulator. The page about it is content/tools/arkitektur.html, and README.md explains how the parts fit together. -->
+<meta name="description" content="Draw a software architecture in your browser, send traffic through it, and see where it queues, breaks and recovers.">
+<link rel="canonical" href="https://srath.dk/tools/arkitektur/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1b1916">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="home" href="/tools/arkitektur/" aria-label="Back to srath.dk"><svg viewBox="422 -1556 2855 1826" aria-hidden="true"><path fill="#a39b8b" d="M422 -1556H930V-1366H688V80H930V270H422ZM3277 -1556V270H2769V80H3011V-1366H2769V-1556Z"/><path fill="#e8a33d" d="M1743 -655Q1520 -740 1441.0 -833.5Q1362 -927 1362 -1085Q1362 -1288 1492.0 -1404.0Q1622 -1520 1849 -1520Q1952 -1520 2055.0 -1496.5Q2158 -1473 2259 -1427V-1139Q2164 -1206 2066.0 -1241.0Q1968 -1276 1872 -1276Q1765 -1276 1708.0 -1233.0Q1651 -1190 1651 -1110Q1651 -1048 1692.5 -1007.5Q1734 -967 1866 -918L1993 -870Q2173 -804 2258.0 -695.0Q2343 -586 2343 -420Q2343 -194 2209.5 -82.5Q2076 29 1806 29Q1695 29 1583.5 2.5Q1472 -24 1368 -76V-381Q1486 -297 1596.5 -256.0Q1707 -215 1815 -215Q1924 -215 1984.0 -264.5Q2044 -314 2044 -403Q2044 -470 2004.0 -520.5Q1964 -571 1888 -600Z"/></svg><svg viewBox="291 -1556 5553 1826" aria-hidden="true"><path fill="currentColor" d="M1151 -811Q1103 -855 1038.5 -877.0Q974 -899 897 -899Q804 -899 734.5 -866.5Q665 -834 627 -772Q603 -734 593.5 -680.0Q584 -626 584 -516V0H291V-1120H584V-946Q627 -1042 716.0 -1094.5Q805 -1147 924 -1147Q984 -1147 1041.5 -1132.5Q1099 -1118 1151 -1090ZM1933 -526Q1769 -526 1704.0 -484.0Q1639 -442 1639 -340Q1639 -264 1684.0 -219.0Q1729 -174 1806 -174Q1922 -174 1986.0 -261.5Q2050 -349 2050 -506V-526ZM2341 -639V0H2050V-125Q1997 -51 1914.0 -11.0Q1831 29 1731 29Q1540 29 1433.5 -72.0Q1327 -173 1327 -354Q1327 -550 1454.0 -643.5Q1581 -737 1847 -737H2050V-786Q2050 -857 1998.5 -893.5Q1947 -930 1847 -930Q1742 -930 1643.5 -903.5Q1545 -877 1438 -819V-1069Q1535 -1109 1635.0 -1128.0Q1735 -1147 1847 -1147Q2120 -1147 2230.5 -1036.0Q2341 -925 2341 -639ZM3156 -1438V-1120H3539V-895H3156V-365Q3156 -290 3192.5 -257.5Q3229 -225 3314 -225H3539V0H3293Q3041 0 2952.0 -80.5Q2863 -161 2863 -379V-895H2577V-1120H2863V-1438ZM4770 -727V0H4479V-682Q4479 -803 4444.5 -855.0Q4410 -907 4332 -907Q4252 -907 4207.0 -836.5Q4162 -766 4162 -641V0H3871V-1556H4162V-952Q4193 -1045 4268.0 -1096.0Q4343 -1147 4449 -1147Q4608 -1147 4689.0 -1041.5Q4770 -936 4770 -727Z"/><rect x="5080" y="-1520" width="764" height="1520" fill="#e8a33d"/></svg></a>
+  <h1><input id="name" maxlength="80" aria-label="Name of the architecture" autocomplete="off"></h1>
+  <div class="acts">
+    <button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button>
+    <button id="open" type="button">Examples and files</button>
+    <details class="menu" id="savemenu"><summary>Save and export</summary><div>
+      <button type="button" data-save="browser">Save in this browser</button>
+      <button type="button" data-save="json">Save as a file (JSON)</button>
+      <button type="button" data-save="svg">Drawing as SVG</button>
+      <button type="button" data-save="png">Drawing as PNG</button>
+      <button type="button" data-save="mermaid">Mermaid diagram</button>
+      <button type="button" data-save="doc">Documentation (Markdown)</button>
+    </div></details>
+  </div>
+</header>
+<main>
+  <nav id="library" aria-label="Component library"><h2>Components</h2><p>Drag onto the drawing, or click to add.</p><div id="kinds"></div></nav>
+  <section id="work" aria-label="Drawing">
+    <div id="host"></div>
+    <div id="tools"><button id="showlib" type="button">+ Add</button><span class="pair" role="group" aria-label="View"><button id="v3d" type="button">3D</button><button id="vflat" type="button">Flat</button></span><span class="pair" id="turns" role="group" aria-label="Turn the drawing"><button id="tl" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10A8 8 0 1 1 4 14"/></svg></button><button id="tr" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10A8 8 0 1 0 20 14"/></svg></button></span><button id="zoomout" type="button" aria-label="Zoom out">−</button><button id="zoomin" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit</button><button id="tidy" type="button">Tidy up</button><button id="bound" type="button">Boundary</button></div>
+    <div id="chip" hidden></div>
+    <div id="empty" hidden><div id="emptyotto"></div><h2>An empty drawing</h2><p>Drag components in from the left and connect them, start from an example, or tell Otto what you want.</p><p><button type="button" id="e1">Choose an example</button> <button type="button" id="e2">Ask Otto</button></p></div>
+    <div id="hint" hidden></div>
+    <div id="legend" hidden><span><i class="go"></i>request</span><span><i class="again"></i>retry</span><span><i class="fail"></i>failure, on its way back</span><small>A sample of the traffic</small></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </section>
+  <aside aria-label="Panel">
+    <div id="tabs" role="tablist" aria-label="Panel">
+      <button role="tab" id="t-settings" aria-controls="panel" data-tab="settings">Settings</button><button role="tab" id="t-results" aria-controls="panel" data-tab="results">Results</button><button role="tab" id="t-failures" aria-controls="panel" data-tab="failures">Failures</button><button role="tab" id="t-compare" aria-controls="panel" data-tab="compare">Compare</button><button role="tab" id="t-advice" aria-controls="panel" data-tab="advice">Advice<b id="nfound"></b></button>
+    </div>
+    <div id="panel" role="tabpanel" tabindex="-1"></div>
+  </aside>
+  <footer id="deck" aria-label="Simulation">
+    <button id="run" type="button" class="main">Run</button><button id="again" type="button">Start over</button>
+    <div class="clock"><b id="clock">0:00</b><span id="clockof">of 1:00</span><progress id="bar" max="1" value="0" aria-label="How far the run is"></progress></div>
+    <label>Speed<select id="speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="0">To the end</option></select></label>
+    <label>Traffic<span class="step"><input id="traffic" type="range" min="0" max="10" step="0.1"><output id="trafficout" for="traffic"></output></span></label>
+    <dl id="now"><div><dt>Requests/s</dt><dd id="n-rps">–</dd></div><div><dt>P95</dt><dd id="n-p95">–</dd></div><div><dt>P99</dt><dd id="n-p99">–</dd></div><div><dt>Failed</dt><dd id="n-bad">–</dd></div><div><dt>Available</dt><dd id="n-up">–</dd></div></dl>
+    <p>Estimates from your settings, not a benchmark of a real system.</p>
+  </footer>
+</main>
+<dialog id="chooser" aria-labelledby="ch"><form method="dialog"><h2 id="ch">Open an architecture</h2><button aria-label="Close" value="">×</button></form><div id="chbody"></div></dialog>
+<dialog id="textout" aria-labelledby="th"><form method="dialog"><h2 id="th">Export</h2><button aria-label="Close" value="">×</button></form><textarea id="ttext" readonly aria-labelledby="th"></textarea><p class="row"><button type="button" class="main" id="tcopy">Copy</button><button type="button" id="tsave">Save as a file</button></p></dialog>
+<div id="picker" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

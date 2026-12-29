@@ -5,7 +5,7 @@ name: Deploy the Trails relay to Cloudflare
 on:
   push:
     branches: [main]
-    paths: ['relay/**', '.github/workflows/relay.yml', 'public/games/gridword/words.js', 'content/*.json']
+    paths: ['relay/**', '.github/workflows/relay.yml', 'public/games/gridword/words.js', 'public/tools/arkitektur/app/js/prompt.js', 'public/tools/arkitektur/app/js/components.js', 'content/*.json']
   workflow_dispatch:
 
 permissions:

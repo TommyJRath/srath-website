@@ -1,0 +1,156 @@
+// Ready-made architectures. Positions are columns and rows, so they are easy to read and change.
+import { emptyDesign, makeNode, makeEdge, fitGroup, normalise } from './model.js';
+
+const COL = 250, ROW = 125;
+function example(name, notes, nodes, edges, groups = [], scenario = {}) {
+  const d = emptyDesign(name); d.notes = notes; Object.assign(d.scenario, scenario);
+  d.groups = groups.map(([id, label]) => ({ id, name: label, x: 0, y: 0, w: 0, h: 0 }));
+  for (const [id, type, label, col, row, params, group] of nodes) d.nodes.push(makeNode(d, type, 60 + col * COL, 60 + row * ROW, { id, name: label, params, group }));
+  for (const [from, to, params] of edges) d.edges.push(makeEdge(d, from, to, params));
+  d.groups.forEach((g) => fitGroup(d, g));
+  return normalise(d).design;
+}
+
+const make = {
+  'three-tier': () => example('Three-tier application',
+    'The classic: a web application, a backend and one database.\n\nTry this: press Run, then raise Traffic to 3×. The database has 40 connections, and they run out before the backend does. More backend instances make it worse, because they send even more to a database that is already full. More room at the database, or a cache in front of it, is what helps.',
+    [
+      ['visitors', 'client', 'Visitors', 0, 1, { rps: 200 }],
+      ['lb', 'lb', 'Load balancer', 1, 1, { instances: 2 }],
+      ['web', 'webapp', 'Web application', 2, 1, { latency: 15, instances: 2, concurrency: 100 }, 'app'],
+      ['backend', 'service', 'Backend', 3, 1, { latency: 25, instances: 2, concurrency: 60 }, 'app'],
+      ['db', 'sql', 'Database', 4, 1, { latency: 35, concurrency: 40, queue: 100 }],
+    ],
+    [['visitors', 'lb', { timeout: 5000 }], ['lb', 'web', { timeout: 5000 }], ['web', 'backend', { timeout: 3000 }], ['backend', 'db', { timeout: 1000, calls: 3 }]],
+    [['app', 'Application servers']]),
+
+  microservices: () => example('Microservices',
+    'An API gateway in front of small services, each with its own data.\n\nTry this: open Failures and make the Payment provider 20 times slower. Orders waits for Payments, Payments waits for the provider, and soon Orders is full too, even for people who only want to look at an order. Then turn on the circuit breaker between Payments and the provider and run again: payments fail at once instead of after seconds, and Orders keeps room for everyone else.',
+    [
+      ['apps', 'client', 'Apps and browsers', 0, 1.5, { rps: 400 }],
+      ['gw', 'gateway', 'API gateway', 1, 1.5, { instances: 2 }],
+      ['users', 'service', 'Users', 2, 0, { latency: 12, instances: 2 }, 'services'],
+      ['catalogue', 'service', 'Catalogue', 2, 1, { latency: 15, instances: 3 }, 'services'],
+      ['orders', 'service', 'Orders', 2, 2, { latency: 20, instances: 2, concurrency: 40 }, 'services'],
+      ['payments', 'service', 'Payments', 2, 3, { latency: 15, instances: 2, concurrency: 40, queue: 50 }, 'services'],
+      ['usersdb', 'sql', 'Users database', 3.3, 0, { latency: 6 }],
+      ['ccache', 'cache', 'Catalogue cache', 3.3, 1, { hitRate: 90 }],
+      ['cdb', 'nosql', 'Catalogue data', 4.3, 1, { latency: 10 }],
+      ['ordersdb', 'sql', 'Orders database', 3.3, 2, { latency: 10 }],
+      ['provider', 'external', 'Payment provider', 3.3, 3, { latency: 250, concurrency: 500 }],
+    ],
+    [['apps', 'gw', { timeout: 6000 }], ['gw', 'users', { share: 20 }], ['gw', 'catalogue', { share: 60 }], ['gw', 'orders', { share: 20, timeout: 5000 }],
+      ['users', 'usersdb', { timeout: 500 }], ['catalogue', 'ccache', { timeout: 500 }], ['ccache', 'cdb', { timeout: 400 }], ['orders', 'ordersdb', { timeout: 500 }],
+      ['orders', 'payments', { share: 50, timeout: 4000 }], ['payments', 'provider', { timeout: 3000, retries: 1 }]],
+    [['services', 'Services']]),
+
+  events: () => example('Event-driven orders',
+    'The order is stored and an event is sent. Everyone who cares gets a copy and works at their own pace.\n\nTry this: press Run and turn off Email sender while it runs. Customers notice nothing. The events wait, and when it comes back it catches up.',
+    [
+      ['customers', 'client', 'Customers', 0, 1, { rps: 80 }],
+      ['api', 'service', 'Order service', 1, 1, { latency: 20, instances: 2 }],
+      ['db', 'sql', 'Orders database', 2, 0, { latency: 10 }],
+      ['events', 'broker', 'Order events', 2, 1.5, { capacity: 50000 }],
+      ['stock', 'worker', 'Stock', 3, 0.5, { latency: 40, instances: 2, concurrency: 10 }, 'consumers'],
+      ['mail', 'worker', 'Email sender', 3, 1.5, { latency: 150, instances: 3, concurrency: 10, failure: 1 }, 'consumers'],
+      ['reports', 'worker', 'Reports', 3, 2.5, { latency: 60, instances: 2, concurrency: 10 }, 'consumers'],
+      ['stockdb', 'nosql', 'Stock levels', 4.1, 0.5, {}],
+      ['mailapi', 'external', 'Email provider', 4.1, 1.5, { latency: 120, failure: 1 }],
+      ['files', 'storage', 'Report files', 4.1, 2.5, {}],
+    ],
+    [['customers', 'api', { timeout: 3000 }], ['api', 'db', { timeout: 1000 }], ['api', 'events', { timeout: 1000 }],
+      ['events', 'stock', { timeout: 30000 }], ['events', 'mail', { timeout: 30000 }], ['events', 'reports', { timeout: 30000 }],
+      ['stock', 'stockdb'], ['mail', 'mailapi', { timeout: 3000, retries: 2, breaker: 'on' }], ['reports', 'files']],
+    [['consumers', 'Each reads at its own pace']]),
+
+  shop: () => example('E-commerce platform',
+    'Browsing goes through a cache. Checkout charges the card and hands the rest to a queue.\n\nTry this: under Failures, empty the Product cache. Ten times as many lookups reach the Product database. Watch whether checkout suffers from it as well.',
+    [
+      ['shoppers', 'client', 'Shoppers', 0, 1.5, { rps: 600, pattern: 'wave' }],
+      ['cdn', 'cache', 'CDN', 1, 0.5, { hitRate: 95, latency: 5, concurrency: 5000 }],
+      ['images', 'storage', 'Product images', 2, 0, {}],
+      ['gw', 'gateway', 'API gateway', 1, 2, { instances: 2 }],
+      ['products', 'service', 'Products', 2, 1, { latency: 12, instances: 3 }, 'core'],
+      ['basket', 'service', 'Basket', 2, 2, { latency: 10, instances: 2 }, 'core'],
+      ['checkout', 'service', 'Checkout', 2, 3, { latency: 30, instances: 2, concurrency: 60 }, 'core'],
+      ['pcache', 'cache', 'Product cache', 3.1, 1, { hitRate: 90 }],
+      ['pdb', 'sql', 'Product database', 4.1, 1, { latency: 40, concurrency: 20, queue: 60 }],
+      ['bdb', 'nosql', 'Baskets', 3.1, 2, {}],
+      ['card', 'external', 'Card payments', 3.1, 3, { latency: 300 }],
+      ['q', 'queue', 'Orders to pack', 3.1, 4, {}],
+      ['pack', 'worker', 'Warehouse', 4.1, 4, { latency: 200, instances: 2, concurrency: 10 }],
+    ],
+    [['shoppers', 'cdn', { timeout: 4000, optional: 'yes' }], ['cdn', 'images'], ['shoppers', 'gw', { timeout: 8000 }],
+      ['gw', 'products', { share: 75 }], ['gw', 'basket', { share: 20 }], ['gw', 'checkout', { share: 5, timeout: 7000 }],
+      ['products', 'pcache', { timeout: 1000 }], ['pcache', 'pdb', { timeout: 800 }], ['basket', 'bdb', { timeout: 500 }],
+      ['checkout', 'bdb', { timeout: 500 }], ['checkout', 'card', { timeout: 5000, breaker: 'on' }], ['checkout', 'q', { timeout: 1000 }], ['q', 'pack', { timeout: 30000 }]],
+    [['core', 'Shop services']]),
+
+  pos: () => example('Distributed POS system',
+    'Tills in the shops keep selling even when the central system is away. Each shop has its own server and queue, and sales travel to head office when they can.\n\nTry this: turn off Central sales while it runs. The tills carry on and the queues grow. Turn it back on and watch them empty.',
+    [
+      ['tills1', 'client', 'Tills, shop 1', 0, 0.5, { rps: 15 }, 's1'],
+      ['srv1', 'service', 'Shop server 1', 1, 0.5, { latency: 10, instances: 1 }, 's1'],
+      ['ldb1', 'sql', 'Local database 1', 2, 0, { latency: 4, concurrency: 20 }, 's1'],
+      ['q1', 'queue', 'Sales to send 1', 2, 1, { capacity: 20000 }, 's1'],
+      ['tills2', 'client', 'Tills, shop 2', 0, 3.2, { rps: 25 }, 's2'],
+      ['srv2', 'service', 'Shop server 2', 1, 3.2, { latency: 10, instances: 1 }, 's2'],
+      ['ldb2', 'sql', 'Local database 2', 2, 2.7, { latency: 4, concurrency: 20 }, 's2'],
+      ['q2', 'queue', 'Sales to send 2', 2, 3.7, { capacity: 20000 }, 's2'],
+      ['terminal', 'external', 'Card terminals', 1, 1.850, { latency: 900, jitter: 50, failure: 0.5 }],
+      ['central', 'service', 'Central sales', 3.2, 2, { latency: 30, instances: 2, concurrency: 20 }, 'hq'],
+      ['cdb', 'sql', 'Central database', 4.2, 1.5, { latency: 12 }, 'hq'],
+      ['prices', 'cron', 'Nightly prices', 3.2, 3.2, { every: 20, burst: 20 }, 'hq'],
+      ['erp', 'external', 'ERP', 4.2, 2.7, { latency: 200, concurrency: 30, queue: 200 }, 'hq'],
+    ],
+    [['tills1', 'srv1', { timeout: 10000, network: 0.5 }], ['srv1', 'ldb1', { network: 0.2 }], ['srv1', 'terminal', { timeout: 8000, network: 20 }], ['srv1', 'q1'], ['q1', 'central', { timeout: 30000, network: 25 }],
+      ['tills2', 'srv2', { timeout: 10000, network: 0.5 }], ['srv2', 'ldb2', { network: 0.2 }], ['srv2', 'terminal', { timeout: 8000, network: 20 }], ['srv2', 'q2'], ['q2', 'central', { timeout: 30000, network: 25 }],
+      ['central', 'cdb', { timeout: 1000 }], ['prices', 'erp', { timeout: 10000 }]],
+    [['s1', 'Shop 1'], ['s2', 'Shop 2'], ['hq', 'Head office']]),
+
+  ha: () => example('High-availability database',
+    'Writes go to the primary, with a standby that takes over. Reads are shared between replicas.\n\nTry this: under Failures, let the Primary stop answering. Every write first waits a full second for it, until the health check notices and the standby takes over. Change “Health check notices after” on Write router and compare.',
+    [
+      ['users', 'client', 'Users', 0, 1.5, { rps: 200 }],
+      ['api', 'service', 'API', 1, 1.5, { latency: 15, instances: 3, routing: 'weighted' }],
+      ['write', 'lb', 'Write router', 2, 0.5, { routing: 'failover', health: 5, instances: 2 }],
+      ['read', 'lb', 'Read router', 2, 2.5, { instances: 2 }],
+      ['primary', 'sql', 'Primary', 3.1, 0, { latency: 12 }, 'cluster'],
+      ['standby', 'sql', 'Standby', 3.1, 1, { latency: 12 }, 'cluster'],
+      ['r1', 'sql', 'Replica 1', 3.1, 2, { latency: 8 }, 'cluster'],
+      ['r2', 'sql', 'Replica 2', 3.1, 3, { latency: 8 }, 'cluster'],
+      ['backup', 'cron', 'Backup job', 1, 4, { every: 15, burst: 20 }],
+      ['store', 'storage', 'Backups', 3.1, 4.200, { latency: 300 }],
+    ],
+    [['users', 'api', { timeout: 4000 }], ['api', 'write', { share: 20, timeout: 2500 }], ['api', 'read', { share: 80, timeout: 1500, retries: 1 }],
+      ['write', 'primary', { timeout: 1000 }], ['write', 'standby', { timeout: 1000 }], ['read', 'r1', { timeout: 500 }], ['read', 'r2', { timeout: 500 }],
+      ['backup', 'store', { timeout: 10000 }]],
+    [['cluster', 'Database cluster']]),
+
+  monolith: () => example('Moving out of a monolith',
+    'A router sends some of the traffic to new services and the rest to the old system. Both still share the old database.\n\nTry this: keep a copy under Compare. Then change the shares on the lines from Router so more traffic goes to the new services, and compare the two.',
+    [
+      ['users', 'client', 'Users', 0, 1, { rps: 150 }],
+      ['router', 'gateway', 'Router', 1, 1, { instances: 2 }],
+      ['mono', 'service', 'Old monolith', 2, 0, { latency: 90, instances: 2, concurrency: 25, queue: 50 }],
+      ['cust', 'service', 'New customer service', 2, 1.200, { latency: 15, instances: 2 }, 'new'],
+      ['inv', 'service', 'New invoice service', 2, 2.200, { latency: 20, instances: 2 }, 'new'],
+      ['olddb', 'sql', 'Old database', 3.2, 0, { latency: 30, concurrency: 30, queue: 80 }],
+      ['newdb', 'nosql', 'Customer data', 3.2, 1.200, {}, 'new'],
+      ['sync', 'queue', 'Changes to copy', 3.2, 2.200, {}, 'new'],
+      ['copier', 'worker', 'Copier', 4.200, 1.500, { latency: 30, instances: 1, concurrency: 10 }],
+    ],
+    [['users', 'router', { timeout: 6000 }], ['router', 'mono', { share: 70, timeout: 5000 }], ['router', 'cust', { share: 20 }], ['router', 'inv', { share: 10 }],
+      ['mono', 'olddb', { timeout: 2000, calls: 2 }], ['cust', 'newdb', { timeout: 500 }], ['inv', 'olddb', { timeout: 1000 }], ['inv', 'sync', { timeout: 500 }],
+      ['sync', 'copier', { timeout: 30000 }], ['copier', 'olddb', { timeout: 5000 }]],
+    [['new', 'New services']]),
+};
+export const EXAMPLES = Object.entries({
+  'three-tier': ['Three-tier application', 'Web, backend and one database'],
+  microservices: ['Microservices', 'Many services behind a gateway'],
+  events: ['Event-driven orders', 'Everyone reads at their own pace'],
+  shop: ['E-commerce platform', 'Browsing, basket and checkout'],
+  pos: ['Distributed POS system', 'Shops that sell while head office is away'],
+  ha: ['High-availability database', 'A standby and two replicas'],
+  monolith: ['Moving out of a monolith', 'Old and new side by side'],
+}).map(([id, [name, about]]) => ({ id, name, about, make: make[id] }));

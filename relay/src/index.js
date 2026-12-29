@@ -4,6 +4,7 @@
 // 3. Answers as Inspector Bill, the site's rubber duck (duck.js), under /duck, with a spending cap (see ai.js).
 // 4. Turns descriptions into furniture plans for the drawing board as Bjarne the beaver (furniture.js), under /furniture.
 // 5. Keeps furniture drawings people choose to share with a link (shares.js), under /designs.
+// 6. Changes and reviews architectures for the architecture simulator (architect.js), under /architect.
 //
 // Each room is one Durable Object, named by its game and invite code. The player who creates the room is the
 // "host": their browser runs the game. The other players ("guests") only send their steering.
@@ -17,6 +18,7 @@ import { handleStats, Stats } from './stats.js';
 import { Budget } from './ai.js';
 import { handleDuck } from './duck.js';
 import { handleFurniture } from './furniture.js';
+import { handleArchitect } from './architect.js';
 import { handleShares, Shares } from './shares.js';
 
 export { Stats, Budget, Shares };
@@ -37,6 +39,7 @@ export default {
     if (url.pathname.startsWith('/stats/')) return handleStats(request, env, url);
     if (url.pathname === '/duck') return handleDuck(request, env);
     if (url.pathname === '/furniture') return handleFurniture(request, env);
+    if (url.pathname === '/architect') return handleArchitect(request, env);
     if (url.pathname === '/designs' || url.pathname.startsWith('/designs/')) return handleShares(request, env, url);
 
     // /room/<game>/<code>; the older /room/<code> is Trails.

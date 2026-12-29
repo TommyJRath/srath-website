@@ -174,6 +174,14 @@ The time tracker and the quote calculator hand lines to the invoice generator wi
 
 In `content/tools.json` its entry has two extra fields: `"app": true` (the tool is `app/index.html` instead of `tool.js`) and `"group": "workshop"` (a wide card at the top of `/tools/` with the picture in `"cover"`, its own row on the home page, and no accountant disclaimer). The pictures were made with the tool's own Render view.
 
+### Architecture simulator
+
+`/tools/arkitektur/` is a page about the tool; the tool itself fills the window at `/tools/arkitektur/app/`. It is plain JavaScript modules without libraries, with its own copy of the Overpass font. `public/tools/arkitektur/app/README.md` explains what each file does and how to add a kind of component. The tool is in English only. `npm test` checks its simulation engine.
+
+Its entry in `content/tools.json` has `"group": "software"`. Groups, with their headings, are listed in `TOOL_GROUPS` in `src/build.mjs`.
+
+**Drawings on project pages:** "How it fits together" on a project, app or game page comes from `js/architectures.js` in the tool, by slug: a list of parts, lines and the steps of Otto's tour. Update it when the project changes. An entry with `draft: true` is left out. The Danish app pages don't have it, because the drawings are in English.
+
 ### CVR lookup
 
 - The CVR lookup calls CVR API (cvrapi.dk) from the visitor's own browser, only when they search. The privacy page describes this (`#cvr-lookup`).
@@ -247,6 +255,14 @@ Bjarne turns a description into a drawing in the furniture drawing board (`publi
 - **How it works:** the page sends the text to `POST /furniture` (`relay/src/furniture.js`). The model only fills in a form: kind, sizes and options. The tool builds the parts from it (`fromPlan`), after checking it (`planFaults`). If the plan can't be built, the faults go back to the model once. When no form fits the wish, the model answers `free` and then lists every part itself (`BUILDER` in `furniture.js`; `freeBuild` and `freeFaults` in the tool). The tool checks for parts in the air, parts inside each other, falling over and fronts that hit something, and sends the faults back, up to three rounds. After such a piece the visitor can press "Step back and have a look": the page then sends a small picture of the drawing too, and he improves what does not look right. Set `FURNITURE_BUILD_MODEL` in `wrangler.toml` to use a stronger model for this part only.
 - **Spending cap:** his own, `FURNITURE_DAILY_USD` and `FURNITURE_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3), on top of Bill's. Model, key and the off switch are shared with Bill.
 - **Local testing:** `npm run dev` in `relay/` gives a test drawing without a key.
+
+### Otto, the octopus in the architecture simulator
+
+Otto is the assistant under Advice. His drawing, his moods and his fixed remarks during a run are in the tool (`js/mascot.js`) and use no AI. When a visitor asks him something, the page sends the question, the drawing as short lines of text and the figures from the last run to `POST /architect` (`relay/src/architect.js`). The model answers with components and connections to add, change or remove, never with a picture. The page checks every part of the answer (`applyAnswer` in the tool's `js/assistant.js`), sends mistakes back once, and applies the rest to the drawing, where it can be undone.
+
+- **Instructions:** `js/prompt.js` in the tool, built from its component library. The relay imports the same file, so a change there also deploys the relay.
+- **Spending cap:** its own, `ARCHITECT_DAILY_USD` and `ARCHITECT_MONTHLY_USD` in `relay/wrangler.toml` (0.3 and 3). Model, key and the off switch are shared with Bill. Set `ARCHITECT_MODEL` to use a stronger model here only.
+- **Local testing:** `npm run dev` in `relay/` gives a test answer without a key.
 
 ### Shared furniture drawings
 
